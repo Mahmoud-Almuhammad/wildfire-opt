@@ -13,6 +13,7 @@ LOADERS = {
     "scenarios.yaml": C.load_scenarios,
     "algorithms.yaml": C.load_algorithms,
     "synthetic.yaml": C.load_synthetic,
+    "paths.yaml": C.load_paths,
 }
 
 _DELETE = object()
@@ -53,13 +54,30 @@ def test_lists_become_tuples_and_configs_are_frozen():
 
 
 def test_todo_placeholders_are_none_and_require_raises():
-    region = C.load_region()
-    assert region.grid.cell_size_m is None
+    scen = C.load_scenarios()
+    assert scen.model.coverage_threshold_min is None
     with pytest.raises(ConfigError) as exc:
-        C.require(region.grid.cell_size_m, "region.yaml", "grid.cell_size_m")
-    assert "region.yaml" in str(exc.value)
-    assert "grid.cell_size_m" in str(exc.value)
-    assert C.require(region.crs, "region.yaml", "crs") == "EPSG:32635"
+        C.require(scen.model.coverage_threshold_min, "scenarios.yaml", "model.coverage_threshold_min")
+    assert "scenarios.yaml" in str(exc.value)
+    assert "model.coverage_threshold_min" in str(exc.value)
+    assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
+
+
+def test_phase2_values_loaded():
+    cfg = C.load_all()
+    assert cfg.region.name == "mugla"
+    assert cfg.region.grid.cell_size_m == 1000.0
+    assert cfg.risk.firms.years == range(2012, 2026)
+    assert cfg.risk.landcover.class_scores[312] == 1.0
+    assert set(cfg.risk.landcover.class_scores) <= set(cfg.risk.landcover.forest_classes)
+    assert cfg.path(cfg.paths.outputs.grid) == cfg.root / "data/processed/grid.gpkg"
+
+
+def test_cell_size_must_be_multiple_of_landcover_resolution(config_dir):
+    _mutate(config_dir / "region.yaml", "grid.cell_size_m", 1050.0)
+    with pytest.raises(ConfigError) as exc:
+        C.load_all(config_dir)
+    assert "region.yaml" in str(exc.value) and exc.value.key == "grid.cell_size_m"
 
 
 INVALID_CASES = [
@@ -71,7 +89,20 @@ INVALID_CASES = [
     ("region.yaml", "crs", "not-a-crs", "crs"),
     ("region.yaml", "sub_regions", [{"name": "a"}], "sub_regions[0].admin_name"),
     ("risk.yaml", "firms.train_years", [2021, 2012], "firms.train_years"),
-    ("risk.yaml", "weights", {"fire_density": 0, "slope": 0, "vegetation": 0}, "weights.fire_density"),
+    ("risk.yaml", "weights", {"fire_density": 0, "slope": 0, "vegetation": 0, "slope_stat": "mean"}, "weights.fire_density"),
+    ("risk.yaml", "weights.slope_stat", "median", "weights.slope_stat"),
+    ("risk.yaml", "landcover.class_scores", {999: 0.5}, "landcover.class_scores"),
+    ("risk.yaml", "landcover.sea_classes", [523, 312], "landcover.sea_classes"),
+    ("risk.yaml", "landcover.pixel_values", "rgb", "landcover.pixel_values"),
+    ("risk.yaml", "firms.url_template", "https://example.org/x.csv", "firms.url_template"),
+    ("risk.yaml", "firms.validation_years", [2020, 2025], "firms.validation_years"),
+    ("risk.yaml", "dem.url_template", "https://example.org/x.tif", "dem.url_template"),
+    ("region.yaml", "boundary.osm_relation_id", -1, "boundary.osm_relation_id"),
+    ("region.yaml", "boundary.overpass_urls", [], "boundary.overpass_urls"),
+    ("region.yaml", "grid.min_land_frac", 1.5, "grid.min_land_frac"),
+    ("region.yaml", "grid.cell_size_m", None, "grid.cell_size_m"),
+    ("paths.yaml", "outputs.grid", "", "outputs.grid"),
+    ("paths.yaml", "raw.dem", _DELETE, "raw.dem"),
     ("risk.yaml", "landcover.class_scores", {311: 1.5}, "landcover.class_scores.311"),
     ("scenarios.yaml", "experiment.n_runs", _DELETE, "experiment.n_runs"),
     ("scenarios.yaml", "experiment.n_runs", 0, "experiment.n_runs"),

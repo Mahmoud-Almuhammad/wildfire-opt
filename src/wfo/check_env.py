@@ -215,7 +215,7 @@ def check_configs(r: Report) -> str | None:
         from wfo.config import default_config_dir, load_all
 
         cfg = load_all()
-        n_files = len(dataclasses.fields(cfg))
+        n_files = sum(dataclasses.is_dataclass(getattr(cfg, f.name)) for f in dataclasses.fields(cfg))
         return f"{n_files} files from {default_config_dir()}"
 
     if r.run("load all configs", load) is None:

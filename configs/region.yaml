@@ -4,23 +4,38 @@
 # Never invent a value: decide it in the relevant phase and record the reason
 # in docs/decisions.md. Comments quote the roadmap's suggestion where one exists.
 
-# TODO(Phase 2): pilot region. Roadmap Phase 2 recommends Muğla.
-name: null
+# Pilot region: Muğla, whole province (decisions.md 2026-12-04).
+name: mugla
 
 # Projected CRS used for all distances (metres). EPSG:32635 = WGS 84 / UTM
-# zone 35N, correct for Muğla (roadmap §4, CLAUDE.md). Revisit if the pilot
-# region changes.
+# zone 35N, correct for Muğla (roadmap §4, CLAUDE.md).
 crs: "EPSG:32635"
 
 boundary:
-  source: null       # TODO(Phase 2): "osm" or "gadm" (roadmap Phase 2)
-  admin_name: null   # TODO(Phase 2): admin unit used as the region boundary
+  source: osm
+  admin_name: "Muğla"
+  osm_query: "Muğla, Türkiye"     # Nominatim query used by osmnx.geocode_to_gdf
+  osm_relation_id: 223136         # the build fails if the query resolves to another relation
+  district_admin_level: 6         # ilçe level in OSM Türkiye
+  expected_districts: 13          # Muğla has 13 districts; the build checks the count
+  # Overpass endpoints, tried in order (the main one is often at capacity).
+  overpass_urls:
+    - "https://overpass-api.de/api"
+    - "https://overpass.kumi.systems/api"
+    - "https://overpass.private.coffee/api"
+  max_retries: 4                  # attempts per endpoint
+  retry_backoff_s: 10.0           # wait before retry k is retry_backoff_s * 2**(k-1)
 
-# TODO(Phase 2/6): sub-regions used to build problem instances. decisions.md
-# suggests Milas and Yatağan if the pilot region is Muğla. Item format:
+# TODO(Phase 6): sub-regions used to build problem instances. decisions.md
+# suggests Milas and Yatağan. District polygons are stored in
+# data/processed/admin.gpkg for this. Item format:
 #   - {name: milas, admin_name: Milas}
 sub_regions: []
 
 grid:
-  cell_size_m: null      # TODO(Phase 2): roadmap suggests 1000 (2000 for sensitivity)
-  min_forest_frac: null  # TODO(Phase 2): roadmap example 0.30; cells below it leave the demand set
+  cell_size_m: 1000.0     # 1 km squares aligned to multiples of the cell size; 2000 for sensitivity (Phase 6)
+  min_forest_frac: 0.30   # demand cell if the share of wildland CORINE pixels >= this
+  # The OSM province polygon includes territorial sea, so a cell is kept only if
+  # its centroid is in the province AND this share of its CORINE pixels is land
+  # (not a sea class, not nodata). Decided 2026-12-04.
+  min_land_frac: 0.5

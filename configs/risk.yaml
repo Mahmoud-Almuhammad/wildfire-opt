@@ -1,26 +1,56 @@
-# Risk grid inputs and weights (roadmap Phase 2).
-# null + TODO = not decided yet (see the convention in region.yaml).
+# Risk grid inputs and weights (roadmap Phase 2). Decisions: docs/decisions.md 2026-12-04.
 
 firms:
-  products: null             # TODO(Phase 2): e.g. [VIIRS_SNPP], optionally MODIS (roadmap Phase 2)
-  train_years: null          # TODO(Phase 2): [first, last]; roadmap example [2012, 2021]
-  validation_years: null     # TODO(Phase 2): [first, last]; roadmap example [2022, 2025]
-  keep_types: null           # TODO(Phase 2): roadmap §2 item 7 suggests [0] (vegetation fires)
-  drop_low_confidence: null  # TODO(Phase 2): roadmap §2 item 7 suggests true (VIIRS low confidence)
+  products: [VIIRS_SNPP]          # VIIRS S-NPP 375 m only (NOAA-20 starts in 2020 and would inflate later years)
+  satellites: ["N"]               # FIRMS `satellite` value(s) kept ("N" = Suomi NPP)
+  train_years: [2012, 2021]       # risk grid (KDE) is built from these years only
+  validation_years: [2022, 2025]  # out-of-sample check in Phase 6; never used in w
+  keep_types: [0]                 # 0 = presumed vegetation fire (roadmap §2 item 7)
+  drop_low_confidence: true
+  low_confidence_values: ["l"]    # VIIRS confidence classes: l(ow) / n(ominal) / h(igh)
+  # FIRMS country yearly summary files (no login). Manually downloaded archive
+  # CSVs placed in the same folder are read too; duplicates are removed.
+  url_template: "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{year}/viirs-snpp_{year}_Turkey.csv"
+  file_glob: "*.csv"
+  buffer_bandwidths: 3.0          # filter 1: province buffered by this many KDE bandwidths (avoids KDE edge effects)
+  wildland_radius_m: 190.0        # filter 4: ~ half of the 375 m VIIRS pixel footprint
+  wildland_min_frac: 0.5          # filter 4: keep if >= this share of CORINE pixels within the radius are wildland
 
 landcover:
-  source: null          # TODO(Phase 2): roadmap suggests CORINE Land Cover 2018, 100 m raster
-  forest_classes: null  # TODO(Phase 2): roadmap §2 item 7 suggests [311, 312, 313, 321, 322, 323, 324]
-  class_scores: null    # TODO(Phase 2): {corine_code: score in [0, 1]} vegetation score per class
+  source: "CORINE Land Cover 2018, raster 100 m, v2020_20u1 (Copernicus Land Monitoring Service)"
+  # Manual download (EU Login): https://land.copernicus.eu/en/products/corine-land-cover/clc2018
+  path: data/raw/corine/U2018_CLC2018_V2020_20u1.tif
+  # The official GeoTIFF stores CLC grid codes 1-44 (48 = nodata), not class codes;
+  # use "clc_code" if your file stores 111..523 directly.
+  pixel_values: grid_code
+  resolution_m: 100.0             # reprojected to the grid CRS at this resolution, nearest neighbour
+  # Wildland class set S (forests 311-313, shrub/herbaceous 321-324). forest_frac = share of S pixels.
+  forest_classes: [311, 312, 313, 321, 322, 323, 324]
+  sea_classes: [523]              # "sea and ocean": not land for grid.min_land_frac
+  # Vegetation score per class (assumption, tested in the Phase 6 sensitivity analysis).
+  # Classes not listed score 0. veg_score = mean score over a cell's pixels.
+  class_scores:
+    312: 1.0   # coniferous forest
+    323: 0.9   # sclerophyllous vegetation (maquis)
+    313: 0.8   # mixed forest
+    324: 0.7   # transitional woodland-shrub
+    322: 0.6   # moors and heathland
+    311: 0.5   # broad-leaved forest
+    321: 0.4   # natural grassland
 
 dem:
-  source: null          # TODO(Phase 2): Copernicus DEM GLO-30 or SRTM
+  source: "Copernicus DEM GLO-30 (public AWS bucket copernicus-dem-30m)"
+  url_template: "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif"
+  resolution_m: 30.0              # reprojected to the grid CRS; slope in degrees, Horn method
+  resampling: bilinear
 
 density:
-  kde_bandwidth_m: null # TODO(Phase 2): kernel density bandwidth for fire detections
+  kde_bandwidth_m: 2000.0         # Gaussian KDE of training detections, fixed bandwidth
 
-# w_i = a*fire_density + b*slope + c*vegetation, each component normalised to [0, 1]
+# w_i = a*density_n + b*slope_n + c*veg_n; each component min-max normalised over
+# demand cells; w = 0 off demand cells; w sums to 1. Assumption, tested in Phase 6.
 weights:
-  fire_density: null    # TODO(Phase 2): a
-  slope: null           # TODO(Phase 2): b
-  vegetation: null      # TODO(Phase 2): c
+  fire_density: 0.5   # a
+  slope: 0.25         # b
+  vegetation: 0.25    # c
+  slope_stat: mean    # which per-cell slope enters w: "mean" or "max"
