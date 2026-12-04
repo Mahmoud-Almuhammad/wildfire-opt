@@ -71,6 +71,9 @@ def test_phase2_values_loaded():
     assert cfg.risk.landcover.class_scores[312] == 1.0
     assert set(cfg.risk.landcover.class_scores) <= set(cfg.risk.landcover.forest_classes)
     assert cfg.path(cfg.paths.outputs.grid) == cfg.root / "data/processed/grid.gpkg"
+    assert cfg.risk.density.unit == "events"
+    assert (cfg.risk.events.link_distance_m, cfg.risk.events.max_day_gap_days) == (1000.0, 1)
+    assert cfg.risk.landcover.gee.asset == "COPERNICUS/CORINE/V20/100m/2018"
 
 
 def test_cell_size_must_be_multiple_of_landcover_resolution(config_dir):
@@ -97,6 +100,12 @@ INVALID_CASES = [
     ("risk.yaml", "firms.url_template", "https://example.org/x.csv", "firms.url_template"),
     ("risk.yaml", "firms.validation_years", [2020, 2025], "firms.validation_years"),
     ("risk.yaml", "dem.url_template", "https://example.org/x.tif", "dem.url_template"),
+    ("risk.yaml", "density.unit", "pixels", "density.unit"),
+    ("risk.yaml", "events.link_distance_m", 0, "events.link_distance_m"),
+    ("risk.yaml", "events.max_day_gap_days", -1, "events.max_day_gap_days"),
+    ("risk.yaml", "events.max_day_gap_days", 1.5, "events.max_day_gap_days"),
+    ("risk.yaml", "landcover.gee.project", "", "landcover.gee.project"),
+    ("risk.yaml", "landcover.gee.asset", _DELETE, "landcover.gee.asset"),
     ("region.yaml", "boundary.osm_relation_id", -1, "boundary.osm_relation_id"),
     ("region.yaml", "boundary.osm_api_relation_url", "https://example.org/x", "boundary.osm_api_relation_url"),
     ("region.yaml", "grid.min_land_frac", 1.5, "grid.min_land_frac"),

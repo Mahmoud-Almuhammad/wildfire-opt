@@ -33,6 +33,7 @@ dependencies:
   - pyproj
   - osmnx
   - networkx
+  - earthengine-api   # CORINE via Google Earth Engine (decisions.md 2026-12-05)
   # optimisation and statistics
   - pymoo
   - mealpy

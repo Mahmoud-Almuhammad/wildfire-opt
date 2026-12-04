@@ -12,7 +12,11 @@ outputs:
   admin: data/processed/admin.gpkg                         # layers: province, districts
   grid: data/processed/grid.gpkg                           # layer: grid
   firms_filtered: data/processed/firms_filtered.gpkg       # layer: firms
+  firms_events: data/processed/firms_events.gpkg           # layer: events
   firms_filter_counts: results/summary/firms_filter_counts.csv
+  firms_events_by_year: results/summary/firms_events_by_year.csv
+  firms_largest_events: results/summary/firms_largest_events.csv
+  firms_persistence: results/summary/firms_persistence_check.csv
   kaggle_comparison: results/summary/kaggle_vs_firms.csv
   manifest: results/summary/phase2_manifest.json
   risk_map: results/figures/phase2_risk_map.png

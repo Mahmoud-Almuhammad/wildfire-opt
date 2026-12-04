@@ -43,21 +43,38 @@ def world(cfg):
     slope_mean, slope_max = slope_stats(dem, x0, y0, res, lattice)
 
     rng = np.random.default_rng(0)
+
+    def dated(df, days):
+        return df.assign(acq_date=pd.to_datetime((df["year"] * 1000 + days).astype(str), format="%Y%j"))
+
+    # 60 scattered single-detection fires in the west (one per year-day) ...
     n = 60
-    train = pd.DataFrame({"x": rng.normal(12000, 400, n), "y": rng.normal(15000, 400, n),
-                          "year": rng.integers(2012, 2022, n), "type": 0, "confidence": "n"})
-    val = pd.DataFrame({"x": rng.normal(13000, 300, 20), "y": rng.normal(13000, 300, 20),
-                        "year": 2023, "type": 0, "confidence": "h"})
-    noise = pd.DataFrame({"x": [17000.0, 12000.0, 40000.0], "y": [15000.0, 15000.0, 15000.0],
-                          "year": [2015, 2015, 2015], "type": [0, 2, 0], "confidence": ["n", "n", "n"]})
+    years, days = np.divmod(rng.choice(10 * 360, n, replace=False), 360)
+    scattered = dated(pd.DataFrame({"x": rng.normal(12000, 400, n), "y": rng.normal(15000, 400, n),
+                                    "year": 2012 + years, "type": 0, "confidence": "n"}), 1 + days)
+    # ... and one large 3-day fire of 150 detections in the north-west in 2021
+    nb = 150
+    burst = dated(pd.DataFrame({"x": rng.uniform(11000, 11600, nb), "y": rng.uniform(17000, 17600, nb),
+                                "year": 2021, "type": 0, "confidence": "h"}), 200 + np.arange(nb) % 3)
+    train = pd.concat([scattered, burst], ignore_index=True)
+    val = dated(pd.DataFrame({"x": rng.normal(13000, 300, 20), "y": rng.normal(13000, 300, 20),
+                              "year": 2023, "type": 0, "confidence": "h"}), 150 + 7 * np.arange(20))
+    noise = dated(pd.DataFrame({"x": [17000.0, 12000.0, 40000.0], "y": [15000.0, 15000.0, 15000.0],
+                                "year": [2015, 2015, 2015], "type": [0, 2, 0], "confidence": ["n", "n", "n"]}),
+                  np.array([100, 101, 102]))
     points = pd.concat([train, val, noise], ignore_index=True)
     return dict(province=province, lattice=lattice, clc=clc, slope_mean=slope_mean, slope_max=slope_max,
-                points=points, train=train, val=val)
+                points=points, train=train, val=val, n_scattered=n)
 
 
 def _run(cfg, world, points=None):
     return compute_grid(world["province"], world["lattice"], world["clc"], world["slope_mean"],
                         world["slope_max"], world["points"] if points is None else points, cfg)
+
+
+def _with_unit(cfg, unit):
+    return dataclasses.replace(cfg, risk=dataclasses.replace(
+        cfg.risk, density=dataclasses.replace(cfg.risk.density, unit=unit)))
 
 
 def test_grid_cells_land_and_demand(cfg, world):
@@ -93,18 +110,50 @@ def test_points_filters_counts_and_density(cfg, world):
     assert counts.loc["wildland", "total"] == len(world["points"]) - 3
     assert g["fire_count_train"].sum() == len(world["train"])
     assert g["fire_count_val"].sum() == len(world["val"])
-    peak = g.loc[g["fire_density"].idxmax()].geometry.centroid
+    peak = g.loc[g["fire_density"].idxmax()].geometry.centroid  # event density peaks at the scattered cluster
     assert abs(peak.x - 12000) <= 1000 and abs(peak.y - 15000) <= 1000
     # slope rises eastwards in the synthetic DEM
     assert g.loc[g.geometry.centroid.x.idxmax(), "slope_mean"] > g.loc[g.geometry.centroid.x.idxmin(), "slope_mean"]
 
 
+def test_events_and_density_unit(cfg, world):
+    res = _run(cfg, world)
+    g, ev = res.grid, res.events
+    n_train_events = world["n_scattered"] + 1  # the 150-detection burst is one event
+    assert (ev["split"] == "train").sum() == n_train_events
+    assert (ev["split"] == "val").sum() == len(world["val"])  # one week apart: separate events
+    assert ev["n_detections"].max() == 150 and ev.loc[ev["n_detections"].idxmax(), "duration_days"] == 3
+    assert g["event_count_train"].sum() == n_train_events
+    assert g["event_count_val"].sum() == len(world["val"])
+    assert res.points["event_id"].isin(ev["event_id"]).all()
+    # events: the scattered cluster dominates; detections: the burst does
+    cell_of = lambda x, y: g.loc[g.geometry.contains(shapely.Point(x, y)).to_numpy(), "fire_density"].iloc[0]
+    det = _run(_with_unit(cfg, "detections"), world).grid
+    det_of = lambda x, y: det.loc[det.geometry.contains(shapely.Point(x, y)).to_numpy(), "fire_density"].iloc[0]
+    assert cell_of(11500, 15500) > cell_of(11500, 17500)
+    assert det_of(11500, 17500) > det_of(11500, 15500)
+    assert not np.array_equal(g["w"], det["w"])
+    assert abs(det.loc[det["is_demand"], "w"].sum() - 1.0) <= W_SUM_ATOL
+
+
+def test_persistence_table(cfg, world):
+    res = _run(cfg, world)
+    p = res.persistence
+    assert p["n_kept"].sum() == len(res.points)
+    # the farmland point at x = 17 km passes filters 1-3 but not the wildland mask
+    assert p["n_detections"].sum() == len(res.points) + 1
+    assert (p["nearest_static_m"] >= 0).all() and np.isfinite(p["nearest_static_m"]).all()
+
+
 def test_validation_points_never_enter_w(cfg, world):
-    with_val = _run(cfg, world).grid
-    without_val = _run(cfg, world, world["points"][world["points"]["year"] != 2023]).grid
-    assert np.array_equal(with_val["w"], without_val["w"])
-    assert np.array_equal(with_val["fire_density"], without_val["fire_density"])
-    assert with_val["fire_count_val"].sum() > 0 and without_val["fire_count_val"].sum() == 0
+    for unit in ("events", "detections"):
+        c = _with_unit(cfg, unit)
+        with_val = _run(c, world).grid
+        without_val = _run(c, world, world["points"][world["points"]["year"] != 2023]).grid
+        assert np.array_equal(with_val["w"], without_val["w"])
+        assert np.array_equal(with_val["fire_density"], without_val["fire_density"])
+        assert with_val["fire_count_val"].sum() > 0 and without_val["fire_count_val"].sum() == 0
+        assert with_val["event_count_val"].sum() > 0 and without_val["event_count_val"].sum() == 0
 
 
 def test_kaggle_compare_and_skip(cfg, world, tmp_path):

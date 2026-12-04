@@ -27,6 +27,7 @@ PACKAGES = [
     ("pyproj", "pyproj"),
     ("osmnx", "osmnx"),
     ("networkx", "networkx"),
+    ("earthengine-api", "ee"),
     ("pymoo", "pymoo"),
     ("mealpy", "mealpy"),
     ("scikit-posthocs", "scikit_posthocs"),

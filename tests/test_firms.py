@@ -107,3 +107,31 @@ def test_district_ids_from_relation_members():
         {"type": "relation", "ref": 12, "role": "subarea"},
     ]}]}
     assert district_ids(rel, "subarea") == [11, 12]
+
+
+def test_persistence_check_bins_years_and_static_distance(fcfg):
+    b = fcfg.persistence_bin_m
+    pts = pd.DataFrame({
+        "x": [10.0, 20.0, 30.0, 5 * b + 10.0],
+        "y": [10.0, 15.0, 20.0, 10.0],
+        "acq_date": pd.to_datetime(["2013-08-01", "2016-07-01", "2016-07-01", "2021-07-30"]),
+        "year": [2013, 2016, 2016, 2021],
+    })  # fmt: skip
+    static = pd.DataFrame({"x": [20.0], "y": [115.0]})
+    t = firms.persistence_check(pts, np.array([False, False, True, True]), static, b)
+    assert t["n_years"].tolist() == [2, 1]
+    top = t.iloc[0]
+    assert (top["n_detections"], top["n_kept"], top["n_days"], top["years"]) == (3, 1, 2, "2013 2016")
+    assert top["nearest_static_m"] == pytest.approx(100.0)
+    dist = firms.persistence_distribution(t)
+    assert dist.loc[2, "bins"] == 1 and dist.loc[2, "kept"] == 1 and dist.loc[1, "detections"] == 1
+    assert firms.persistence_check(pts.iloc[:0], np.zeros(0, bool), static, b).empty
+
+
+def test_prefilter_keeps_index_and_apply_filters_reports_source_rows(fcfg):
+    pts = _points().set_index(pd.Index(range(100, 107)))
+    pre = firms.prefilter(pts, shapely.box(0, 0, 1000, 1000), fcfg)
+    assert sorted(pre["name"]) == ["before_period", "keep_train", "keep_val", "not_wild"]
+    assert set(pre.index) <= set(pts.index)
+    kept, _ = firms.apply_filters(pts, shapely.box(0, 0, 1000, 1000), _wild_west, fcfg)
+    assert pts.loc[kept["src_index"], "name"].tolist() == kept["name"].tolist()

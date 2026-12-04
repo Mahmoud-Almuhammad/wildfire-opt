@@ -1,9 +1,9 @@
 """CORINE Land Cover: read onto the grid, per-cell statistics, point mask.
 
-The CORINE raster is downloaded manually (EU Login) and its path comes from
-``landcover.path`` in configs/risk.yaml. It is read through a WarpedVRT onto a
+The CORINE raster comes from wfo.data.corine_gee (Earth Engine) or a manual
+download, and its path from ``landcover.path`` in configs/risk.yaml. It is read through a WarpedVRT onto a
 north-up raster aligned with the grid lattice (nearest neighbour), so only the
-window around the region is read from the Europe-wide file. Pixels are decoded
+window around the region is read (also from the Europe-wide file). Pixels are decoded
 to 3-digit CLC codes; 0 means no data.
 """
 
@@ -26,13 +26,14 @@ _CENTRE = 0.5
 
 MISSING_MESSAGE = """CORINE Land Cover raster not found: {path}
 
-Download it manually (an EU Login account is required):
-  1. https://land.copernicus.eu/en/products/corine-land-cover/clc2018
-  2. Download "CORINE Land Cover 2018 (vector/raster 100 m), Europe, 6-yearly",
-     raster, 100 m, GeoTIFF (file U2018_CLC2018_V2020_20u1.tif inside the zip).
-  3. Unzip it and put the .tif at the path above, or set landcover.path in
-     configs/risk.yaml to where you saved it.
-  4. Record the download in docs/data_log.md (date, version, file name)."""
+Get it from Google Earth Engine (asset COPERNICUS/CORINE/V20/100m/2018):
+  1. Authenticate once:  earthengine authenticate
+  2. Download the region:  python -m wfo.data.corine_gee --config-dir configs
+     (writes landcover.path from configs/risk.yaml, with a .source.json record)
+Alternatively use the official GeoTIFF (EU Login required):
+  https://land.copernicus.eu/en/products/corine-land-cover/clc2018 -> raster 100 m,
+  U2018_CLC2018_V2020_20u1.tif; set landcover.path to it and pixel_values: grid_code.
+Record the download in docs/data_log.md (date, version, file name)."""
 
 
 class LandcoverError(RuntimeError):
