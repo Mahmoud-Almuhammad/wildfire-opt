@@ -17,3 +17,9 @@ outputs:
   manifest: results/summary/phase2_manifest.json
   risk_map: results/figures/phase2_risk_map.png
   log: data/interim/grid_build.log
+
+# HTTP downloads (FIRMS, DEM): retries with exponential backoff.
+download:
+  max_retries: 4
+  retry_backoff_s: 5.0      # wait before retry k is retry_backoff_s * 2**(k-1)
+  timeout_s: 300.0

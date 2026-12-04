@@ -16,14 +16,14 @@ boundary:
   admin_name: "Muğla"
   osm_query: "Muğla, Türkiye"     # Nominatim query used by osmnx.geocode_to_gdf
   osm_relation_id: 223136         # the build fails if the query resolves to another relation
-  district_admin_level: 6         # ilçe level in OSM Türkiye
-  expected_districts: 13          # Muğla has 13 districts; the build checks the count
-  # Overpass endpoints, tried in order (the main one is often at capacity).
-  overpass_urls:
-    - "https://overpass-api.de/api"
-    - "https://overpass.kumi.systems/api"
-    - "https://overpass.private.coffee/api"
-  max_retries: 4                  # attempts per endpoint
+  # Districts = the province relation's "subarea" members (read from the OSM API),
+  # polygons fetched from Nominatim by OSM ID. Overpass is not used: it was
+  # repeatedly at capacity (decisions.md 2026-12-04).
+  osm_api_relation_url: "https://api.openstreetmap.org/api/0.6/relation/{id}.json"
+  district_role: subarea
+  expected_districts: 13          # Muğla has 13 districts (ilçe); the build checks the count
+  http_user_agent: "wfo-research-client/0.1"
+  max_retries: 4
   retry_backoff_s: 10.0           # wait before retry k is retry_backoff_s * 2**(k-1)
 
 # TODO(Phase 6): sub-regions used to build problem instances. decisions.md
