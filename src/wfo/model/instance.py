@@ -1,0 +1,267 @@
+"""Problem instance shared by synthetic (Phase 1) and real (Phase 3) data.
+
+One instance = one ``.npz`` file (see docs/decisions.md):
+
+==========  ======================  =======  ==========================================
+key         shape                   dtype    meaning
+==========  ======================  =======  ==========================================
+w           (n_cells,)              float64  risk weights, >= 0, sum to 1
+cell_xy     (n_cells, 2)            float64  cell centres, metres, projected CRS
+T_h         (n_cells, n_heli)       float64  minutes from helibase candidate j to cell i
+T_a         (n_cells, n_engine)     float64  minutes from engine candidate j to cell i
+V           (n_tower, n_cells)      bool     tower candidate k sees cell i
+heli_xy     (n_heli, 2)             float64  candidate coordinates
+engine_xy   (n_engine, 2)           float64
+tower_xy    (n_tower, 2)            float64
+cell_id     (n_cells,)              int64    unique IDs; map rows to grid.gpkg
+heli_id     (n_heli,)               int64    unique candidate IDs
+engine_id   (n_engine,)             int64
+tower_id    (n_tower,)              int64
+meta_json   ()                      str      JSON: name, crs, source, seed, created (+ extras)
+format_ver  ()                      int      FORMAT_VERSION
+==========  ======================  =======  ==========================================
+
+A candidate type may have zero candidates (e.g. ``T_h`` of shape (n_cells, 0)),
+but n_cells >= 1 and n_heli + n_engine >= 1.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from dataclasses import dataclass, fields
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+FORMAT_VERSION = 1
+
+# Numerical tolerance for sum(w) == 1 (a floating-point tolerance, not a model parameter).
+W_SUM_ATOL = 1e-9
+
+META_REQUIRED = ("name", "crs", "source", "seed", "created")
+
+_FLOAT, _BOOL, _INT = "float", "bool", "int"
+ARRAY_KINDS = {
+    "w": _FLOAT,
+    "cell_xy": _FLOAT,
+    "T_h": _FLOAT,
+    "T_a": _FLOAT,
+    "V": _BOOL,
+    "heli_xy": _FLOAT,
+    "engine_xy": _FLOAT,
+    "tower_xy": _FLOAT,
+    "cell_id": _INT,
+    "heli_id": _INT,
+    "engine_id": _INT,
+    "tower_id": _INT,
+}
+_DTYPES = {_FLOAT: np.float64, _BOOL: np.bool_, _INT: np.int64}
+_META_KEY = "meta_json"
+_VERSION_KEY = "format_version"
+_XY_DIM = 2
+
+
+class InstanceError(ValueError):
+    """Invalid instance data or file. The message names the field (and file)."""
+
+
+def make_meta(name: str, crs: str, source: str, seed: int | None, **extra: Any) -> dict:
+    """Build a meta dict with a UTC ``created`` timestamp."""
+    meta = {
+        "name": name,
+        "crs": crs,
+        "source": source,
+        "seed": seed,
+        "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    meta.update(extra)
+    return meta
+
+
+def _as_array(name: str, value: Any) -> np.ndarray:
+    kind = ARRAY_KINDS[name]
+    arr = np.asarray(value)
+    if arr.size > 0:  # empty arrays of any dtype are accepted and cast
+        dk = arr.dtype.kind
+        if kind == _FLOAT and dk not in "fiu":
+            raise InstanceError(f"{name}: expected a numeric array, got dtype {arr.dtype}")
+        if kind == _BOOL and dk != "b":
+            raise InstanceError(f"{name}: expected a bool array, got dtype {arr.dtype}")
+        if kind == _INT and dk not in "iu":
+            raise InstanceError(f"{name}: expected an integer array, got dtype {arr.dtype}")
+    out = np.array(arr, dtype=_DTYPES[kind], copy=True)
+    out.setflags(write=False)
+    return out
+
+
+def _check_shape(name: str, arr: np.ndarray, expected: tuple) -> None:
+    if arr.shape != expected:
+        raise InstanceError(f"{name}: expected shape {expected}, got {arr.shape}")
+
+
+def _check_meta(meta: Any) -> dict:
+    if not isinstance(meta, dict):
+        raise InstanceError(f"meta: expected a dict, got {type(meta).__name__}")
+    missing = [k for k in META_REQUIRED if k not in meta]
+    if missing:
+        raise InstanceError(f"meta: missing keys {missing}")
+    for key in ("name", "crs", "source"):
+        if not isinstance(meta[key], str) or not meta[key].strip():
+            raise InstanceError(f"meta.{key}: expected a non-empty string, got {meta[key]!r}")
+    seed = meta["seed"]
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise InstanceError(f"meta.seed: expected an integer or null, got {seed!r}")
+    try:
+        datetime.fromisoformat(meta["created"])
+    except (TypeError, ValueError):
+        raise InstanceError(f"meta.created: expected an ISO-8601 timestamp, got {meta['created']!r}") from None
+    try:
+        # JSON round trip: checks serialisability and decouples from the caller's dict.
+        return json.loads(json.dumps(meta, allow_nan=False))
+    except (TypeError, ValueError) as exc:
+        raise InstanceError(f"meta: not JSON-serialisable ({exc})") from None
+
+
+@dataclass(frozen=True, eq=False)
+class Instance:
+    w: np.ndarray
+    cell_xy: np.ndarray
+    T_h: np.ndarray
+    T_a: np.ndarray
+    V: np.ndarray
+    heli_xy: np.ndarray
+    engine_xy: np.ndarray
+    tower_xy: np.ndarray
+    cell_id: np.ndarray
+    heli_id: np.ndarray
+    engine_id: np.ndarray
+    tower_id: np.ndarray
+    meta: dict
+
+    def __post_init__(self) -> None:
+        for name in ARRAY_KINDS:
+            object.__setattr__(self, name, _as_array(name, getattr(self, name)))
+        object.__setattr__(self, "meta", _check_meta(self.meta))
+
+        # Dimensions
+        for name, ndim in (("w", 1), ("T_h", 2), ("T_a", 2), ("V", 2)):
+            arr = getattr(self, name)
+            if arr.ndim != ndim:
+                raise InstanceError(f"{name}: expected {ndim}-D array, got shape {arr.shape}")
+        n = self.w.shape[0]
+        n_heli, n_engine, n_tower = self.T_h.shape[1], self.T_a.shape[1], self.V.shape[0]
+        if n < 1:
+            raise InstanceError("w: an instance needs at least one cell")
+        if n_heli + n_engine < 1:
+            raise InstanceError("T_h, T_a: n_heli + n_engine must be at least 1")
+
+        _check_shape("cell_xy", self.cell_xy, (n, _XY_DIM))
+        _check_shape("T_h", self.T_h, (n, n_heli))
+        _check_shape("T_a", self.T_a, (n, n_engine))
+        _check_shape("V", self.V, (n_tower, n))
+        _check_shape("heli_xy", self.heli_xy, (n_heli, _XY_DIM))
+        _check_shape("engine_xy", self.engine_xy, (n_engine, _XY_DIM))
+        _check_shape("tower_xy", self.tower_xy, (n_tower, _XY_DIM))
+        for name, size in (("cell_id", n), ("heli_id", n_heli), ("engine_id", n_engine), ("tower_id", n_tower)):
+            arr = getattr(self, name)
+            _check_shape(name, arr, (size,))
+            if np.unique(arr).size != arr.size:
+                raise InstanceError(f"{name}: IDs must be unique")
+
+        # Values
+        for name, kind in ARRAY_KINDS.items():
+            arr = getattr(self, name)
+            if kind == _FLOAT and not np.all(np.isfinite(arr)):
+                raise InstanceError(f"{name}: contains NaN or inf")
+        for name in ("T_h", "T_a"):
+            if np.any(getattr(self, name) < 0):
+                raise InstanceError(f"{name}: travel times must be >= 0")
+        if np.any(self.w < 0):
+            raise InstanceError("w: risk weights must be >= 0")
+        total = float(self.w.sum())
+        if abs(total - 1.0) > W_SUM_ATOL:
+            raise InstanceError(f"w: risk weights must sum to 1 (got {total!r})")
+
+    @property
+    def n_cells(self) -> int:
+        return self.w.shape[0]
+
+    @property
+    def n_heli(self) -> int:
+        return self.T_h.shape[1]
+
+    @property
+    def n_engine(self) -> int:
+        return self.T_a.shape[1]
+
+    @property
+    def n_tower(self) -> int:
+        return self.V.shape[0]
+
+    def arrays(self) -> dict[str, np.ndarray]:
+        return {name: getattr(self, name) for name in ARRAY_KINDS}
+
+    def equals(self, other: "Instance") -> bool:
+        """Exact equality of all arrays (values, shapes, dtypes) and meta."""
+        if not isinstance(other, Instance):
+            return False
+        for name in ARRAY_KINDS:
+            a, b = getattr(self, name), getattr(other, name)
+            if a.dtype != b.dtype or not np.array_equal(a, b):
+                return False
+        return self.meta == other.meta
+
+    def summary(self) -> str:
+        return (
+            f"{self.meta['name']}: {self.n_cells} cells, {self.n_heli} heli, "
+            f"{self.n_engine} engine, {self.n_tower} tower candidates"
+        )
+
+
+def save_instance(path: str | os.PathLike, inst: Instance) -> Path:
+    """Write ``inst`` to one compressed ``.npz`` file (parent dirs are created)."""
+    path = Path(path)
+    if path.suffix != ".npz":
+        raise InstanceError(f"{path}: instance files must end in .npz")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(
+        path,
+        **inst.arrays(),
+        **{_META_KEY: np.array(json.dumps(inst.meta)), _VERSION_KEY: np.array(FORMAT_VERSION)},
+    )
+    return path
+
+
+def load_instance(path: str | os.PathLike) -> Instance:
+    """Read and validate an instance written by :func:`save_instance`."""
+    path = Path(path)
+    if not path.is_file():
+        raise FileNotFoundError(f"{path}: instance file not found")
+    expected = set(ARRAY_KINDS) | {_META_KEY, _VERSION_KEY}
+    try:
+        with np.load(path, allow_pickle=False) as z:
+            keys = set(z.files)
+            if _VERSION_KEY not in keys:
+                raise InstanceError(f"missing '{_VERSION_KEY}'; not an instance file?")
+            version = int(z[_VERSION_KEY])
+            if version != FORMAT_VERSION:
+                raise InstanceError(f"format_version {version} is not supported (expected {FORMAT_VERSION})")
+            if keys != expected:
+                raise InstanceError(
+                    f"keys do not match format {FORMAT_VERSION}: "
+                    f"missing {sorted(expected - keys)}, unexpected {sorted(keys - expected)}"
+                )
+            arrays = {name: z[name] for name in ARRAY_KINDS}
+            meta = json.loads(str(z[_META_KEY]))
+        return Instance(**arrays, meta=meta)
+    except InstanceError as exc:
+        raise InstanceError(f"{path}: {exc}") from None
+    except (ValueError, OSError) as exc:  # corrupt zip, bad JSON, pickled object arrays
+        raise InstanceError(f"{path}: cannot read instance ({exc})") from None
+
+
+# Field order check: every dataclass field except meta is a known array.
+assert [f.name for f in fields(Instance)][:-1] == list(ARRAY_KINDS)
