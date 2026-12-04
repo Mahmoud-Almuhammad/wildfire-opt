@@ -423,6 +423,35 @@ class KaggleConfig:
     match_radius_m: float = checked(POSITIVE)
 
 
+HAZARD_VARIANTS = ("slope", "vegetation", "slope_vegetation")
+
+
+@dataclass(frozen=True)
+class CalibrationConfig:
+    fit_years: tuple[int, int]
+    test_years: tuple[int, int]
+    exclude_years: tuple[int, ...]
+    density_bandwidths_m: tuple[float, ...] = checked(POSITIVE)
+    background_shares: tuple[float, ...] = checked(UNIT_INTERVAL)
+    hazard_variants: tuple[str, ...]
+    combined_density_weights: tuple[float, ...] = checked(UNIT_INTERVAL)
+    combined_bandwidths_m: tuple[float, ...] = checked(POSITIVE)
+    capture_top_fracs: tuple[float, ...] = checked(UNIT_INTERVAL)
+    bootstrap_resamples: int = checked(POSITIVE)
+    ci_level: float = checked(UNIT_INTERVAL)
+    seed: int = checked(NON_NEGATIVE)
+    curve_points: int = checked(POSITIVE)
+
+    def __post_init__(self) -> None:
+        _check_range(self.fit_years, "fit_years")
+        _check_range(self.test_years, "test_years")
+        if self.fit_years[1] >= self.test_years[0]:
+            raise _Invalid("test_years", "the test window must start after the fit window")
+        bad = set(self.hazard_variants) - set(HAZARD_VARIANTS)
+        if bad:
+            raise _Invalid("hazard_variants", f"unknown variants {sorted(bad)}; allowed {HAZARD_VARIANTS}")
+
+
 @dataclass(frozen=True)
 class RiskConfig:
     firms: FirmsConfig
@@ -432,6 +461,17 @@ class RiskConfig:
     density: DensityConfig
     weights: RiskWeightsConfig
     kaggle: KaggleConfig
+    calibration: CalibrationConfig
+
+    def __post_init__(self) -> None:
+        lo, hi = self.firms.train_years
+        c = self.calibration
+        if c.fit_years[0] < lo or c.test_years[1] > hi:
+            raise _Invalid(
+                "calibration.test_years" if c.test_years[1] > hi else "calibration.fit_years",
+                f"calibration windows {c.fit_years}, {c.test_years} must lie inside firms.train_years "
+                f"{self.firms.train_years}; validation years are never used for calibration",
+            )
 
 
 # --------------------------------------------------------------------------
@@ -629,6 +669,9 @@ class OutputPathsConfig:
     firms_persistence: str = checked(NON_EMPTY)
     kaggle_comparison: str = checked(NON_EMPTY)
     manifest: str = checked(NON_EMPTY)
+    risk_calibration: str = checked(NON_EMPTY)
+    risk_calibration_summary: str = checked(NON_EMPTY)
+    capture_curves: str = checked(NON_EMPTY)
     risk_map: str = checked(NON_EMPTY)
     log: str = checked(NON_EMPTY)
 

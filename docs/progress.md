@@ -7,6 +7,29 @@ FIRMS, CORINE (Earth Engine) and Copernicus DEM data. A second run with `--no-do
 exactly. 152 tests pass. Next: Phase 3 (candidates, travel times) and/or Phase 4 (problem model on synthetic data).
 
 ## Done
+### Phase 2b — risk-weight calibration (evaluation only) — 2026-12-05
+- **Command**: `python -m wfo.grid.calibrate --config-dir configs` (reads grid.gpkg and firms_events.gpkg; the
+  candidate grids are in `configs/risk.yaml` → `calibration`). The baseline config is **unchanged**; Mahmud
+  decides the baseline and records it in decisions.md.
+- **Setup**: density rebuilt from 136 fit events (start 2012–2017); scored on test events (start 2018–2021) in
+  demand cells. Validation years 2022–2025 are never read (the config refuses windows outside 2012–2021; the
+  latest event year read is 2021). No fit event chains into the test window.
+- **Test events**: 121, of which 24 (19.8 %) lie outside demand cells (16 outside the grid, i.e. in the buffer or
+  at sea, and 8 in non-demand cells). Scored: 97 (56 without 2021).
+- **Results** (`results/summary/risk_calibration.csv`, `results/figures/phase2b_capture_curves.png`): log-score gain
+  over uniform w (95 % bootstrap CI, 1000 resamples), all test events / without 2021:
+  - best V1 density only, h = 5 km, ε = 0.5: +0.265 [0.131, 0.409] / +0.368 [0.181, 0.568]; top-10 % capture
+    37 % / 39 %; max/mean 7.0. h = 8 km, ε = 0.25 is equivalent (+0.263 / +0.373).
+  - best V3 combined, a = 0.75, h = 5 km: +0.169 [0.072, 0.279] / +0.199 [0.057, 0.349]; capture 25 % / 27 %.
+  - current baseline (V3 a = 0.5, h = 2 km): −0.021 [−0.099, 0.061] / −0.046 [−0.159, 0.075]; capture 24 % / 27 %;
+    max/mean 2.4.
+  - best V2 hazard only, (slope_n + veg_n)/2: −0.195 [−0.299, −0.103] / −0.310; capture 10 % / 11 %, i.e. worse than
+    uniform in log score and no better in capture.
+  - V1 with ε = 0 and small h is heavily penalised (h = 1 km: −22.0), because test events fall where the
+    fit-window density is almost zero.
+- **Tests**: log score of uniform w = log(1/N); capture rate on a toy grid (including ties); the fit/test split
+  never includes years after 2021; candidate weights sum to 1; bootstrap CI covers the gain. 162 tests pass.
+
 ### Phase 2 — 2026-12-04/05
 - **Commands**: `python -m wfo.data.corine_gee --config-dir configs` (CORINE from Earth Engine, once), then
   `python -m wfo.grid.build --config-dir configs` (OSM, FIRMS and DEM are downloaded and cached under `data/raw/`
@@ -64,6 +87,10 @@ python -m wfo.grid.build --config-dir configs
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
+- **Baseline w (Phase 2b, for Mahmud)**: on 2018–2021 events, density-only w with a wide bandwidth and a uniform
+  background (h = 5–8 km, ε = 0.25–0.5) is best; the current baseline is not better than uniform, and slope and
+  vegetation (V2) point the wrong way. The best candidates are picked on the same test set (32 candidates, 97
+  events), so their gains are optimistic, and the top V1 candidates are within each other's CIs.
 - **w varies little** (max/mean 2.3; the middle 50 % of demand cells lie between 0.78× and 1.16× the median). Slope and
   vegetation (half of w) are spread fairly evenly across forested terrain, and event density with h = 2 km is
   smooth. Coverage objectives will therefore reward covering forest area broadly. Worth checking in Phase 4 (does
