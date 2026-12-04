@@ -14,9 +14,19 @@ from wfo.grid.build import GRID_COLUMNS, compute_grid, make_lattice, slope_stats
 from wfo.model.instance import W_SUM_ATOL
 
 
+WORLD_BANDWIDTH_M = 2000.0  # the synthetic world's geometry (clusters ~2.3 km apart) is laid out for this
+
+
 @pytest.fixture(scope="module")
 def cfg():
-    return load_all()
+    c = load_all()
+    return dataclasses.replace(c, risk=dataclasses.replace(
+        c.risk, density=dataclasses.replace(c.risk.density, kde_bandwidth_m=WORLD_BANDWIDTH_M)))
+
+
+def _with_weights(cfg, **kw):
+    return dataclasses.replace(cfg, risk=dataclasses.replace(
+        cfg.risk, weights=dataclasses.replace(cfg.risk.weights, **kw)))
 
 
 @pytest.fixture(scope="module")
@@ -98,6 +108,32 @@ def test_w_properties(cfg, world):
     assert (g.loc[~d, "w"] == 0).all() and (g["w"] >= 0).all()
     s = w_summary(g)
     assert s["n_demand"] == 35 and s["sum"] == pytest.approx(1.0)
+
+
+def test_baseline_w_is_density_plus_background(cfg, world):
+    c = _with_weights(cfg, form="density_background")
+    g = _run(c, world).grid
+    d = g["is_demand"].to_numpy()
+    dens = g.loc[d, "fire_density"].to_numpy()
+    eps, n = c.risk.weights.background_share, int(d.sum())
+    assert np.allclose(g.loc[d, "w"], (1 - eps) * dens / dens.sum() + eps / n)
+    assert g.loc[d, "w"].min() >= eps / n
+    # slope and vegetation do not enter w (but are still stored)
+    flat = dict(world, slope_mean=np.zeros_like(world["slope_mean"]), slope_max=np.zeros_like(world["slope_max"]))
+    assert np.array_equal(_run(c, flat).grid["w"], g["w"])
+    assert {"slope_mean", "slope_max", "veg_score"} <= set(g.columns) and g["slope_mean"].notna().all()
+
+
+def test_weighted_form_still_available(cfg, world):
+    from wfo.grid.risk import risk_weights
+
+    c = _with_weights(cfg, form="weighted")
+    g = _run(c, world).grid
+    wc = c.risk.weights
+    expect, _ = risk_weights(g["fire_density"].to_numpy(), g["slope_mean"].to_numpy(), g["veg_score"].to_numpy(),
+                             g["is_demand"].to_numpy(), wc.fire_density, wc.slope, wc.vegetation)
+    assert np.allclose(g["w"], expect)
+    assert not np.allclose(g["w"], _run(_with_weights(cfg, form="density_background"), world).grid["w"])
 
 
 def test_points_filters_counts_and_density(cfg, world):

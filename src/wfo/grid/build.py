@@ -2,7 +2,7 @@
 
 Steps: OSM boundary -> aligned lattice -> CORINE (land, forest_frac, veg_score)
 -> DEM slope -> FIRMS filters and train/val split -> fire events -> KDE fire
-density (events or detections, density.unit) -> risk weights -> outputs
+density (events or detections, density.unit) -> risk weights (weights.form) -> outputs
 (grid.gpkg, admin.gpkg, firms_filtered.gpkg, firms_events.gpkg, filter, event
 and persistence tables, manifest, risk map). Missing OSM, FIRMS and DEM files
 are downloaded and cached under data/raw/; CORINE comes from
@@ -30,7 +30,7 @@ from wfo.config import ProjectConfig, default_config_dir, load_all
 from wfo.data import boundary, dem, events, firms, kaggle, landcover
 from wfo.data.download import file_record
 from wfo.grid.build_grid import Lattice, aggregate_by_centre
-from wfo.grid.risk import M2_PER_KM2, kde_gaussian, risk_weights
+from wfo.grid.risk import M2_PER_KM2, density_background_weights, kde_gaussian, risk_weights
 
 log = logging.getLogger("wfo.grid.build")
 
@@ -120,11 +120,12 @@ def compute_grid(
     persistence = firms.persistence_check(pre, pre.index.isin(kept["src_index"]), static, f.persistence_bin_m)
 
     is_demand = forest_frac[ids] >= g.min_forest_frac
-    slope_for_w = (slope_mean if risk.weights.slope_stat == "mean" else slope_max)[ids]
-    w, _ = risk_weights(
-        density, slope_for_w, veg[ids], is_demand,
-        risk.weights.fire_density, risk.weights.slope, risk.weights.vegetation,
-    )
+    wc = risk.weights
+    if wc.form == "density_background":
+        w = density_background_weights(density, is_demand, wc.background_share)
+    else:
+        slope_for_w = (slope_mean if wc.slope_stat == "mean" else slope_max)[ids]
+        w, _ = risk_weights(density, slope_for_w, veg[ids], is_demand, wc.fire_density, wc.slope, wc.vegetation)
 
     grid = gpd.GeoDataFrame(
         {

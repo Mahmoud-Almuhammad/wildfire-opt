@@ -54,7 +54,8 @@ Entry template:
   Type-2 counts stay at 10.0k–13.1k per year, which argues against a change in labelling between years.
   There is no type-2 detection inside Muğla's bounding box (lat 36.2–37.65, lon 27.1–29.8) in any year.
 - **Filters** (in order; counts per step and year in `results/summary/firms_filter_counts.csv`):
-  1. inside the OSM province polygon buffered by 3 × 2000 m;
+  1. inside the OSM province polygon buffered by 3 × KDE bandwidth = 3 × 5000 m = 15 km (6 km before the
+     2026-12-05 baseline change to h = 5 km);
   2. `type == 0`;
   3. `confidence != l`;
   4. ≥ 50 % of the CORINE pixels with data whose centre is within 190 m are wildland (classes 311–313, 321–324);
@@ -63,19 +64,24 @@ Entry template:
   | step | 2012 | 2013 | 2014 | 2015 | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | total |
   |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
   | raw (Türkiye) | 35,462 | 52,089 | 33,276 | 66,801 | 57,581 | 43,688 | 37,316 | 39,859 | 44,396 | 42,993 | 26,567 | 39,155 | 47,005 | 39,421 | 605,609 |
-  | in buffer | 103 | 160 | 254 | 89 | 181 | 146 | 86 | 207 | 162 | 3,775 | 403 | 68 | 451 | 260 | 6,345 |
-  | type 0 | 101 | 158 | 244 | 85 | 181 | 145 | 86 | 205 | 159 | 3,757 | 403 | 68 | 451 | 257 | 6,300 |
-  | conf ≠ low | 90 | 153 | 234 | 81 | 162 | 135 | 80 | 192 | 150 | 3,505 | 368 | 63 | 419 | 244 | 5,876 |
-  | wildland | 29 | 78 | 105 | 29 | 50 | 52 | 28 | 134 | 75 | 3,041 | 294 | 17 | 302 | 178 | 4,412 |
+  | in buffer (15 km) | 147 | 199 | 289 | 126 | 246 | 176 | 132 | 241 | 231 | 3,813 | 445 | 94 | 530 | 328 | 6,997 |
+  | type 0 | 145 | 197 | 279 | 122 | 246 | 175 | 132 | 239 | 227 | 3,795 | 445 | 94 | 530 | 325 | 6,951 |
+  | conf ≠ low | 130 | 189 | 265 | 114 | 223 | 163 | 122 | 222 | 216 | 3,541 | 408 | 88 | 490 | 301 | 6,472 |
+  | wildland | 41 | 85 | 113 | 37 | 53 | 56 | 36 | 145 | 101 | 3,044 | 298 | 18 | 323 | 191 | 4,541 |
+
+  With the earlier 6 km buffer (build of 2026-12-05 before the baseline change): 6,345 in buffer → 4,412 after
+  the wildland mask (git history, commit 73fa2b6).
 
 - **Persistent-detection check** (diagnostic, nothing removed; `results/summary/firms_persistence_check.csv`):
-  detections after filters 1–3 binned on a 375 m grid, distinct years per bin. 24 bins were detected in ≥ 3 years
-  (119 detections); only 7 of these detections pass the wildland mask (3 bins, ≤ 4 detections each). The most
-  persistent bins (5 years: Kaş coast in Antalya, inside the buffer; 4 years: Ortaca, Milas, Seydikemer) are
-  all removed by the wildland mask.
-- **Fire events** (`data/processed/firms_events.gpkg`, decision 2026-12-05): 4,412 filtered detections →
-  337 events (257 train from 3,621 detections, 80 validation from 791). Per-year table:
-  `results/summary/firms_events_by_year.csv`; largest events: `results/summary/firms_largest_events.csv`.
+  detections after filters 1–3 binned on a 375 m grid, distinct years per bin. 28 bins were detected in ≥ 3 years
+  (140 detections); only 7 of these detections pass the wildland mask (3 bins, ≤ 4 detections each). The most
+  persistent bins (5 years: near Didim (Aydın province) and on the Kaş coast (Antalya), both in the buffer;
+  4 years: Ortaca, Milas, Seydikemer) are all removed by the wildland mask.
+- **Fire events** (`data/processed/firms_events.gpkg`, decision 2026-12-05): 4,541 filtered detections →
+  414 events (319 train from 3,711 detections, 95 validation from 830). 2021 = 82.0 % of training detections,
+  15.4 % of training events. Per-year table: `results/summary/firms_events_by_year.csv`; largest events:
+  `results/summary/firms_largest_events.csv` (top: 2021-08-04 Menteşe 923 detections / 4 days; 2021-07-29
+  Marmaris 704 / 6 days; 2021-07-29 Köyceğiz 597 / 15 days).
 - **Licence**: NASA open data; cite "NASA FIRMS, VIIRS S-NPP 375 m active fire product (VNP14IMG)"; check the exact citation on the FIRMS citation page before publication.
 - **Command**: `python -m wfo.grid.build --config-dir configs`.
 
@@ -88,20 +94,23 @@ Entry template:
 - **Source**: Google Earth Engine asset `COPERNICUS/CORINE/V20/100m/2018`, band `landcover`
   (CLC class codes 111–523, int16), **version V20**. land.copernicus.eu (official
   `U2018_CLC2018_V2020_20u1.tif`) was unavailable on 2026-12-04 (decision 2026-12-05).
-- **Downloaded on**: 2026-12-04 22:55 UTC (2026-12-05 local), with `python -m wfo.data.corine_gee --config-dir configs`.
+- **Downloaded on**: 2026-12-04 22:55 UTC (window for the 6 km buffer), downloaded again 2026-12-04 23:41 UTC
+  (2026-12-05 02:41 local) for the larger window that the 15 km buffer needs, with
+  `python -m wfo.data.corine_gee --config-dir configs`. The two files are pixel-identical on their overlap.
   Earth Engine Cloud project `wildfire-opt` (non-commercial, Community tier); authenticated with
   `earthengine authenticate` (credentials in the user profile, not in the repo).
 - **Extent / grid**: native projection EPSG:3035, crsTransform [100, 0, 900000, 0, −100, 5500000], no resampling.
-  Window = the grid lattice (province bounds + 3 × 2000 m, rounded out to whole 1 km cells) + 190 m, snapped
-  outwards to native pixels: 2783 × 2164 px, origin (5822000, 1846400), one request (no tiling needed).
-- **File**: `data/raw/corine/clc2018_mugla_3035.tif` (uint16, deflate, 504,180 bytes,
-  sha256 c4a31285cfb1a776614867467a349a25ce9ced18aae428ed2caf38c3f09c3106), with `.source.json`
+  Window = the grid lattice (province bounds + 3 × 5000 m, rounded out to whole 1 km cells) + 190 m, snapped
+  outwards to native pixels: 2994 × 2381 px, origin (5811400, 1857300), one request (no tiling needed).
+- **File**: `data/raw/corine/clc2018_mugla_3035.tif` (uint16, deflate, 573,909 bytes,
+  sha256 8cd10bfbf698f0027bef83ff65c14156b50bf127387cd0e7747f06b62d5fa430), with `.source.json`
   (asset, version, URLs, date, checksum, pixel value counts).
-- **Masked pixels**: written as 0 (`unmask(0)`), nodata = 0, decoded as no data = not land. 456,937 px are
-  masked, all in the southern half (open sea beyond CORINE's coastal sea class); none lie inside the OSM district
-  polygons. Only 1,524 px (0.1 %) inside the districts are sea (523).
+- **Masked pixels**: written as 0 (`unmask(0)`), nodata = 0, decoded as no data = not land. In the first
+  window 456,937 px were masked, all in the southern half (open sea beyond CORINE's coastal sea class), none
+  inside the OSM district polygons; the larger window has 654,548 masked px. Only 1,524 px (0.1 %) inside the districts are sea (523).
 - **Use in the build**: read through a WarpedVRT onto the 100 m pixel lattice of the grid (EPSG:32635, aligned to the
-  1 km cells), nearest neighbour; nodata share on that lattice 2.2 %.
+  1 km cells), nearest neighbour with a near-exact transformer (tolerance 1e-6 px, so pixels do not depend on
+  the output extent); nodata share on that lattice 3.3 %.
 - **To do**: compare with the official 20u1 GeoTIFF if land.copernicus.eu comes back (set `landcover.path` and
   `pixel_values: grid_code`, rerun, compare `grid.gpkg`).
 - **Licence**: Copernicus Land Monitoring Service, free, full and open access; cite "© European Union,

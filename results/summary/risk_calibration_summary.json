@@ -1,5 +1,5 @@
 {
-  "n_demand_cells": 9823,
+  "n_demand_cells": 9822,
   "fit_years": [
     2012,
     2017
@@ -8,12 +8,12 @@
     2018,
     2021
   ],
-  "n_fit_events": 136,
+  "n_fit_events": 167,
   "n_fit_events_ending_in_test_window": 0,
-  "n_test_events": 121,
-  "n_test_events_outside_grid": 16,
+  "n_test_events": 152,
+  "n_test_events_outside_grid": 47,
   "n_test_events_in_grid_not_demand": 8,
-  "share_test_events_outside_demand": 0.19834710743801653,
+  "share_test_events_outside_demand": 0.3618421052631579,
   "n_test_events_in_demand": {
     "all": 97,
     "excl2021": 56
@@ -31,52 +31,52 @@
       {
         "family": "V0 uniform",
         "candidate": "uniform",
-        "log_score_all": -9.192481853674872,
+        "log_score_all": -9.192380046599192,
         "gain_all": 0.0
       },
       {
         "family": "V1 density",
         "candidate": "h=5km eps=0.5",
-        "log_score_all": -8.927149192534824,
-        "gain_all": 0.26533266114004833
+        "log_score_all": -8.92345022116287,
+        "gain_all": 0.2689298254363193
       },
       {
         "family": "V2 hazard",
         "candidate": "slope_vegetation",
-        "log_score_all": -9.387513343550761,
-        "gain_all": -0.19503148987589336
+        "log_score_all": -9.387108891866687,
+        "gain_all": -0.19472884526749515
       },
       {
         "family": "V3 combined",
         "candidate": "a=0.75 h=5km",
-        "log_score_all": -9.023264434571121,
-        "gain_all": 0.16921741910374918
+        "log_score_all": -9.020292794587423,
+        "gain_all": 0.17208725201176803
       }
     ],
     "excl2021": [
       {
         "family": "V0 uniform",
         "candidate": "uniform",
-        "log_score_excl2021": -9.192481853674868,
+        "log_score_excl2021": -9.192380046599189,
         "gain_excl2021": 0.0
       },
       {
         "family": "V1 density",
         "candidate": "h=3km eps=0.5",
-        "log_score_excl2021": -8.796394342376528,
-        "gain_excl2021": 0.39608751129834147
+        "log_score_excl2021": -8.791672121332468,
+        "gain_excl2021": 0.40070792526672333
       },
       {
         "family": "V2 hazard",
         "candidate": "slope_vegetation",
-        "log_score_excl2021": -9.502415817784103,
-        "gain_excl2021": -0.3099339641092341
+        "log_score_excl2021": -9.50299110552606,
+        "gain_excl2021": -0.3106110589268686
       },
       {
         "family": "V3 combined",
         "candidate": "a=0.75 h=5km",
-        "log_score_excl2021": -8.99331485537608,
-        "gain_excl2021": 0.19916699829879064
+        "log_score_excl2021": -8.991183205138432,
+        "gain_excl2021": 0.2011968414607574
       }
     ]
   },

@@ -1,11 +1,11 @@
 {
-  "created_utc": "2026-12-04T23:01:51+00:00",
+  "created_utc": "2026-12-04T23:45:31+00:00",
   "command": "python -m wfo.grid.build --config-dir configs --no-download",
   "python": "3.11.18",
   "summary": {
-    "n_lattice_cells": 40913,
+    "n_lattice_cells": 48689,
     "n_grid_cells": 12424,
-    "n_demand_cells": 9823,
+    "n_demand_cells": 9822,
     "land_filter_vs_districts": {
       "province_polygon_km2": 17762.40162332898,
       "districts_km2": 12429.347040546503,
@@ -13,130 +13,130 @@
       "n_cells_centroid_in_province_polygon": 17760,
       "n_cells_centroid_in_districts": 12426,
       "n_grid_cells": 12424,
-      "n_grid_cells_in_districts": 12366,
-      "n_grid_cells_outside_districts": 58,
-      "n_district_cells_dropped_by_land_filter": 60
+      "n_grid_cells_in_districts": 12365,
+      "n_grid_cells_outside_districts": 59,
+      "n_district_cells_dropped_by_land_filter": 61
     },
     "w": {
-      "n_demand": 9823,
+      "n_demand": 9822,
       "sum": 1.0,
-      "mean": 0.00010180189351521938,
+      "mean": 0.00010181225819588678,
       "quantiles": {
-        "0.0": 6.769294259607822e-06,
-        "0.25": 8.24650130314032e-05,
-        "0.5": 0.00010520155517666901,
-        "0.75": 0.0001221619538935983,
-        "0.9": 0.00013639041555940157,
-        "0.99": 0.00016603615777958746,
-        "1.0": 0.00023767037072338647
+        "0.0": 5.103241778529039e-05,
+        "0.25": 6.59924306156844e-05,
+        "0.5": 8.348682825225566e-05,
+        "0.75": 0.00011233488629764138,
+        "0.9": 0.00016377561660474085,
+        "0.99": 0.0003654375577484864,
+        "1.0": 0.0005166507929711623
       },
-      "max_over_mean": 2.334636051615825,
+      "max_over_mean": 5.074544088562756,
       "n_zero": 0
     },
     "density_unit": "events",
-    "points_train": 3621,
-    "points_val": 791,
-    "events_train": 257,
-    "events_val": 80,
+    "points_train": 3711,
+    "points_val": 830,
+    "events_train": 319,
+    "events_val": 95,
     "peak_train_year_share": {
       "year": 2021,
       "split": "train",
-      "detections_share": 0.83982325324496,
-      "events_share": 0.1828793774319066,
-      "detections": 3041,
-      "events": 47,
-      "detections_total": 3621,
-      "events_total": 257
+      "detections_share": 0.8202640797628672,
+      "events_share": 0.1536050156739812,
+      "detections": 3044,
+      "events": 49,
+      "detections_total": 3711,
+      "events_total": 319
     },
     "events_by_year": {
       "2012": {
-        "detections": 29,
-        "events": 19,
-        "detections_per_event": 1.53,
+        "detections": 41,
+        "events": 26,
+        "detections_per_event": 1.58,
         "split": "train"
       },
       "2013": {
-        "detections": 78,
-        "events": 26,
-        "detections_per_event": 3.0,
+        "detections": 85,
+        "events": 33,
+        "detections_per_event": 2.58,
         "split": "train"
       },
       "2014": {
-        "detections": 105,
-        "events": 25,
-        "detections_per_event": 4.2,
+        "detections": 113,
+        "events": 30,
+        "detections_per_event": 3.77,
         "split": "train"
       },
       "2015": {
-        "detections": 29,
-        "events": 20,
-        "detections_per_event": 1.45,
+        "detections": 37,
+        "events": 27,
+        "detections_per_event": 1.37,
         "split": "train"
       },
       "2016": {
-        "detections": 50,
-        "events": 25,
-        "detections_per_event": 2.0,
+        "detections": 53,
+        "events": 28,
+        "detections_per_event": 1.89,
         "split": "train"
       },
       "2017": {
-        "detections": 52,
-        "events": 21,
-        "detections_per_event": 2.48,
+        "detections": 56,
+        "events": 23,
+        "detections_per_event": 2.43,
         "split": "train"
       },
       "2018": {
-        "detections": 28,
-        "events": 16,
-        "detections_per_event": 1.75,
+        "detections": 36,
+        "events": 24,
+        "detections_per_event": 1.5,
         "split": "train"
       },
       "2019": {
-        "detections": 134,
-        "events": 31,
-        "detections_per_event": 4.32,
+        "detections": 145,
+        "events": 38,
+        "detections_per_event": 3.82,
         "split": "train"
       },
       "2020": {
-        "detections": 75,
-        "events": 27,
-        "detections_per_event": 2.78,
+        "detections": 101,
+        "events": 41,
+        "detections_per_event": 2.46,
         "split": "train"
       },
       "2021": {
-        "detections": 3041,
-        "events": 47,
-        "detections_per_event": 64.7,
+        "detections": 3044,
+        "events": 49,
+        "detections_per_event": 62.12,
         "split": "train"
       },
       "2022": {
-        "detections": 294,
-        "events": 22,
-        "detections_per_event": 13.36,
+        "detections": 298,
+        "events": 23,
+        "detections_per_event": 12.96,
         "split": "val"
       },
       "2023": {
-        "detections": 17,
-        "events": 11,
-        "detections_per_event": 1.55,
+        "detections": 18,
+        "events": 12,
+        "detections_per_event": 1.5,
         "split": "val"
       },
       "2024": {
-        "detections": 302,
-        "events": 31,
-        "detections_per_event": 9.74,
+        "detections": 323,
+        "events": 35,
+        "detections_per_event": 9.23,
         "split": "val"
       },
       "2025": {
-        "detections": 178,
-        "events": 16,
-        "detections_per_event": 11.12,
+        "detections": 191,
+        "events": 25,
+        "detections_per_event": 7.64,
         "split": "val"
       }
     },
     "largest_events": [
       {
-        "event_id": 239,
+        "event_id": 300,
         "start_date": "2021-08-04",
         "end_date": "2021-08-07",
         "duration_days": 4,
@@ -147,18 +147,18 @@
         "longitude": 28.360854653193357
       },
       {
-        "event_id": 220,
+        "event_id": 281,
         "start_date": "2021-07-29",
         "end_date": "2021-08-03",
         "duration_days": 6,
         "n_detections": 704,
         "split": "train",
         "district": "Marmaris",
-        "latitude": 36.77177272860878,
-        "longitude": 28.19049684893127
+        "latitude": 36.77143926061989,
+        "longitude": 28.190357750439237
       },
       {
-        "event_id": 221,
+        "event_id": 282,
         "start_date": "2021-07-29",
         "end_date": "2021-08-12",
         "duration_days": 15,
@@ -169,7 +169,7 @@
         "longitude": 28.739475018502876
       },
       {
-        "event_id": 226,
+        "event_id": 287,
         "start_date": "2021-08-01",
         "end_date": "2021-08-07",
         "duration_days": 7,
@@ -180,7 +180,7 @@
         "longitude": 27.73672466511064
       },
       {
-        "event_id": 262,
+        "event_id": 325,
         "start_date": "2022-06-22",
         "end_date": "2022-06-23",
         "duration_days": 2,
@@ -191,7 +191,7 @@
         "longitude": 28.1212294995008
       },
       {
-        "event_id": 335,
+        "event_id": 411,
         "start_date": "2025-09-18",
         "end_date": "2025-09-21",
         "duration_days": 4,
@@ -202,7 +202,7 @@
         "longitude": 28.87710392053013
       },
       {
-        "event_id": 244,
+        "event_id": 305,
         "start_date": "2021-08-06",
         "end_date": "2021-08-07",
         "duration_days": 2,
@@ -213,18 +213,18 @@
         "longitude": 28.02713190762094
       },
       {
-        "event_id": 305,
+        "event_id": 374,
         "start_date": "2024-08-16",
         "end_date": "2024-08-18",
         "duration_days": 3,
-        "n_detections": 96,
+        "n_detections": 110,
         "split": "val",
         "district": "(outside districts)",
-        "latitude": 37.576538844419545,
-        "longitude": 28.331136383927635
+        "latitude": 37.57968983739691,
+        "longitude": 28.333858397637897
       },
       {
-        "event_id": 317,
+        "event_id": 385,
         "start_date": "2024-10-18",
         "end_date": "2024-10-19",
         "duration_days": 2,
@@ -235,7 +235,7 @@
         "longitude": 28.169804700253135
       },
       {
-        "event_id": 160,
+        "event_id": 201,
         "start_date": "2019-07-11",
         "end_date": "2019-07-11",
         "duration_days": 1,
@@ -248,16 +248,16 @@
     ],
     "persistence_distribution": {
       "1": {
-        "bins": 4243,
-        "detections": 5353,
-        "kept": 4206,
-        "bins_with_kept": 3283
+        "bins": 4706,
+        "detections": 5845,
+        "kept": 4322,
+        "bins_with_kept": 3390
       },
       "2": {
-        "bins": 164,
-        "detections": 404,
-        "kept": 199,
-        "bins_with_kept": 86
+        "bins": 205,
+        "detections": 487,
+        "kept": 212,
+        "bins_with_kept": 93
       },
       "3": {
         "bins": 13,
@@ -266,19 +266,34 @@
         "bins_with_kept": 1
       },
       "4": {
-        "bins": 9,
-        "detections": 48,
+        "bins": 10,
+        "detections": 52,
         "kept": 6,
         "bins_with_kept": 2
       },
       "5": {
-        "bins": 2,
-        "detections": 13,
+        "bins": 5,
+        "detections": 30,
         "kept": 0,
         "bins_with_kept": 0
       }
     },
     "persistence_top": [
+      {
+        "bin_x": 1395,
+        "bin_y": 11038,
+        "x": 523183.8349229438,
+        "y": 4139388.3999713813,
+        "n_detections": 7,
+        "n_kept": 0,
+        "n_days": 6,
+        "n_years": 5,
+        "years": "2014 2017 2019 2023 2024",
+        "nearest_static_m": 43730.46152291768,
+        "latitude": 37.40098285820896,
+        "longitude": 27.26194428735675,
+        "district": "(outside districts)"
+      },
       {
         "bin_x": 1899,
         "bin_y": 10727,
@@ -307,6 +322,36 @@
         "nearest_static_m": 134138.8216281107,
         "latitude": 36.30374333620474,
         "longitude": 29.364900000388253,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1394,
+        "bin_y": 11038,
+        "x": 523055.35837695206,
+        "y": 4139430.107072199,
+        "n_detections": 5,
+        "n_kept": 0,
+        "n_days": 5,
+        "n_years": 5,
+        "years": "2016 2017 2018 2019 2020",
+        "nearest_static_m": 43736.22576897178,
+        "latitude": 37.40136200137992,
+        "longitude": 27.26049400057803,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1398,
+        "bin_y": 11046,
+        "x": 524418.389902434,
+        "y": 4142507.528928672,
+        "n_detections": 5,
+        "n_kept": 0,
+        "n_days": 5,
+        "n_years": 5,
+        "years": "2018 2020 2021 2022 2024",
+        "nearest_static_m": 40376.76537311681,
+        "latitude": 37.429066001884784,
+        "longitude": 27.275995998225387,
         "district": "(outside districts)"
       },
       {
@@ -352,6 +397,21 @@
         "nearest_static_m": 132764.61641449356,
         "latitude": 36.33159800922715,
         "longitude": 29.36199200678113,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1394,
+        "bin_y": 11037,
+        "x": 522943.7481981548,
+        "y": 4139092.869198531,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2014 2017 2020 2021",
+        "nearest_static_m": 44091.1914049289,
+        "latitude": 37.398325002567944,
+        "longitude": 27.259222499622915,
         "district": "(outside districts)"
       },
       {
@@ -443,66 +503,6 @@
         "latitude": 36.32395750279108,
         "longitude": 29.368684995582697,
         "district": "(outside districts)"
-      },
-      {
-        "bin_x": 1439,
-        "bin_y": 10937,
-        "x": 539794.8465344227,
-        "y": 4101524.3295549974,
-        "n_detections": 9,
-        "n_kept": 1,
-        "n_days": 9,
-        "n_years": 3,
-        "years": "2016 2017 2018",
-        "nearest_static_m": 78847.23166152727,
-        "latitude": 37.059118892991165,
-        "longitude": 27.447598892103507,
-        "district": "Bodrum"
-      },
-      {
-        "bin_x": 1899,
-        "bin_y": 10729,
-        "x": 712270.9882336898,
-        "y": 4023514.9467861974,
-        "n_detections": 9,
-        "n_kept": 0,
-        "n_days": 9,
-        "n_years": 3,
-        "years": "2015 2020 2021",
-        "nearest_static_m": 132434.06526155808,
-        "latitude": 36.33331000215974,
-        "longitude": 29.365017779245118,
-        "district": "(outside districts)"
-      },
-      {
-        "bin_x": 1760,
-        "bin_y": 10864,
-        "x": 660185.3944267232,
-        "y": 4074190.220049922,
-        "n_detections": 7,
-        "n_kept": 0,
-        "n_days": 7,
-        "n_years": 3,
-        "years": "2018 2019 2021",
-        "nearest_static_m": 128172.21848630255,
-        "latitude": 36.80000286751639,
-        "longitude": 28.795544296296644,
-        "district": "Dalaman"
-      },
-      {
-        "bin_x": 1895,
-        "bin_y": 10717,
-        "x": 710788.0643295072,
-        "y": 4019090.12991001,
-        "n_detections": 4,
-        "n_kept": 0,
-        "n_days": 4,
-        "n_years": 3,
-        "years": "2014 2016 2017",
-        "nearest_static_m": 136064.3655471993,
-        "latitude": 36.29377750672848,
-        "longitude": 29.347312494909957,
-        "district": "(outside districts)"
       }
     ]
   },
@@ -525,89 +525,89 @@
       "total": 605609
     },
     "in_buffer": {
-      "2012": 103,
-      "2013": 160,
-      "2014": 254,
-      "2015": 89,
-      "2016": 181,
-      "2017": 146,
-      "2018": 86,
-      "2019": 207,
-      "2020": 162,
-      "2021": 3775,
-      "2022": 403,
-      "2023": 68,
-      "2024": 451,
-      "2025": 260,
-      "total": 6345
+      "2012": 147,
+      "2013": 199,
+      "2014": 289,
+      "2015": 126,
+      "2016": 246,
+      "2017": 176,
+      "2018": 132,
+      "2019": 241,
+      "2020": 231,
+      "2021": 3813,
+      "2022": 445,
+      "2023": 94,
+      "2024": 530,
+      "2025": 328,
+      "total": 6997
     },
     "type0": {
-      "2012": 101,
-      "2013": 158,
-      "2014": 244,
-      "2015": 85,
-      "2016": 181,
-      "2017": 145,
-      "2018": 86,
-      "2019": 205,
-      "2020": 159,
-      "2021": 3757,
-      "2022": 403,
-      "2023": 68,
-      "2024": 451,
-      "2025": 257,
-      "total": 6300
+      "2012": 145,
+      "2013": 197,
+      "2014": 279,
+      "2015": 122,
+      "2016": 246,
+      "2017": 175,
+      "2018": 132,
+      "2019": 239,
+      "2020": 227,
+      "2021": 3795,
+      "2022": 445,
+      "2023": 94,
+      "2024": 530,
+      "2025": 325,
+      "total": 6951
     },
     "conf_not_low": {
-      "2012": 90,
-      "2013": 153,
-      "2014": 234,
-      "2015": 81,
-      "2016": 162,
-      "2017": 135,
-      "2018": 80,
-      "2019": 192,
-      "2020": 150,
-      "2021": 3505,
-      "2022": 368,
-      "2023": 63,
-      "2024": 419,
-      "2025": 244,
-      "total": 5876
+      "2012": 130,
+      "2013": 189,
+      "2014": 265,
+      "2015": 114,
+      "2016": 223,
+      "2017": 163,
+      "2018": 122,
+      "2019": 222,
+      "2020": 216,
+      "2021": 3541,
+      "2022": 408,
+      "2023": 88,
+      "2024": 490,
+      "2025": 301,
+      "total": 6472
     },
     "wildland": {
-      "2012": 29,
-      "2013": 78,
-      "2014": 105,
-      "2015": 29,
-      "2016": 50,
-      "2017": 52,
-      "2018": 28,
-      "2019": 134,
-      "2020": 75,
-      "2021": 3041,
-      "2022": 294,
-      "2023": 17,
-      "2024": 302,
-      "2025": 178,
-      "total": 4412
+      "2012": 41,
+      "2013": 85,
+      "2014": 113,
+      "2015": 37,
+      "2016": 53,
+      "2017": 56,
+      "2018": 36,
+      "2019": 145,
+      "2020": 101,
+      "2021": 3044,
+      "2022": 298,
+      "2023": 18,
+      "2024": 323,
+      "2025": 191,
+      "total": 4541
     },
     "labelled": {
-      "2012": 29,
-      "2013": 78,
-      "2014": 105,
-      "2015": 29,
-      "2016": 50,
-      "2017": 52,
-      "2018": 28,
-      "2019": 134,
-      "2020": 75,
-      "2021": 3041,
-      "2022": 294,
-      "2023": 17,
-      "2024": 302,
-      "2025": 178,
-      "total": 4412
+      "2012": 41,
+      "2013": 85,
+      "2014": 113,
+      "2015": 37,
+      "2016": 53,
+      "2017": 56,
+      "2018": 36,
+      "2019": 145,
+      "2020": 101,
+      "2021": 3044,
+      "2022": 298,
+      "2023": 18,
+      "2024": 323,
+      "2025": 191,
+      "total": 4541
     }
   },
   "inputs": {
@@ -662,10 +662,10 @@
         100.0
       ],
       "size": [
-        2783,
-        2164
+        2994,
+        2381
       ],
-      "share_nodata": 0.022046537775279252,
+      "share_nodata": 0.03286676662079731,
       "source": "Google Earth Engine",
       "asset": "COPERNICUS/CORINE/V20/100m/2018",
       "version": "V20",
@@ -689,74 +689,74 @@
         }
       },
       "window": {
-        "col0": 49220,
-        "row0": 36536,
-        "ncols": 2783,
-        "nrows": 2164
+        "col0": 49114,
+        "row0": 36427,
+        "ncols": 2994,
+        "nrows": 2381
       },
       "file_crs_transform": [
         100,
         0,
-        5822000,
+        5811400,
         0,
         -100,
-        1846400
+        1857300
       ],
       "required_bounds_grid_crs": {
         "crs": "EPSG:32635",
         "bounds": [
-          503810.0,
-          4005810.0,
-          755190.0,
-          4169190.0
+          494810.0,
+          3996810.0,
+          764190.0,
+          4178190.0
         ]
       },
       "masked_value": 0,
       "n_tiles": 1,
       "url_note": "temporary signed Earth Engine download URLs; they expire",
       "pixel_value_counts": {
-        "0": 456937,
-        "111": 4798,
-        "112": 44163,
-        "121": 6514,
-        "122": 1451,
-        "123": 418,
-        "124": 1489,
-        "131": 12325,
-        "132": 89,
-        "133": 2073,
+        "0": 654548,
+        "111": 5034,
+        "112": 53333,
+        "121": 11312,
+        "122": 1746,
+        "123": 445,
+        "124": 1674,
+        "131": 13033,
+        "132": 153,
+        "133": 2184,
         "141": 132,
-        "142": 13270,
-        "211": 141987,
-        "212": 303843,
-        "221": 4164,
-        "222": 24550,
-        "223": 125298,
-        "231": 12248,
-        "242": 242520,
-        "243": 327595,
-        "311": 40322,
-        "312": 775456,
-        "313": 79394,
-        "321": 130160,
-        "323": 406577,
-        "324": 626390,
-        "331": 10815,
-        "332": 56919,
-        "333": 200027,
+        "142": 13501,
+        "211": 192822,
+        "212": 366341,
+        "221": 5902,
+        "222": 33987,
+        "223": 146757,
+        "231": 15960,
+        "242": 283726,
+        "243": 383228,
+        "311": 52771,
+        "312": 840338,
+        "313": 89757,
+        "321": 141632,
+        "323": 437910,
+        "324": 717518,
+        "331": 11838,
+        "332": 63505,
+        "333": 238500,
         "334": 573,
-        "411": 6891,
-        "421": 2467,
-        "422": 83,
+        "411": 8704,
+        "421": 2492,
+        "422": 1061,
         "511": 2207,
-        "512": 26962,
+        "512": 31118,
         "521": 251,
         "522": 68,
-        "523": 1930986
+        "523": 2302653
       },
-      "downloaded_utc": "2026-12-04T22:55:50+00:00",
-      "bytes": 504180,
-      "sha256": "c4a31285cfb1a776614867467a349a25ce9ced18aae428ed2caf38c3f09c3106",
+      "downloaded_utc": "2026-12-04T23:41:53+00:00",
+      "bytes": 573909,
+      "sha256": "8cd10bfbf698f0027bef83ff65c14156b50bf127387cd0e7747f06b62d5fa430",
       "licence": "Copernicus Land Monitoring Service data policy (free, full and open access)"
     },
     "dem": {
@@ -1034,6 +1034,9 @@
     "firms_persistence": "results\\summary\\firms_persistence_check.csv",
     "kaggle_comparison": "results\\summary\\kaggle_vs_firms.csv",
     "manifest": "results\\summary\\phase2_manifest.json",
+    "risk_calibration": "results\\summary\\risk_calibration.csv",
+    "risk_calibration_summary": "results\\summary\\risk_calibration_summary.json",
+    "capture_curves": "results\\figures\\phase2b_capture_curves.png",
     "risk_map": "results\\figures\\phase2_risk_map.png",
     "log": "data\\interim\\grid_build.log"
   },
@@ -1137,10 +1140,12 @@
         "resampling": "bilinear"
       },
       "density": {
-        "kde_bandwidth_m": 2000.0,
+        "kde_bandwidth_m": 5000.0,
         "unit": "events"
       },
       "weights": {
+        "form": "density_background",
+        "background_share": 0.5,
         "fire_density": 0.5,
         "slope": 0.25,
         "vegetation": 0.25,
@@ -1152,6 +1157,55 @@
           "N"
         ],
         "match_radius_m": 375.0
+      },
+      "calibration": {
+        "fit_years": [
+          2012,
+          2017
+        ],
+        "test_years": [
+          2018,
+          2021
+        ],
+        "exclude_years": [
+          2021
+        ],
+        "density_bandwidths_m": [
+          1000.0,
+          2000.0,
+          3000.0,
+          5000.0,
+          8000.0
+        ],
+        "background_shares": [
+          0.0,
+          0.1,
+          0.25,
+          0.5
+        ],
+        "hazard_variants": [
+          "slope",
+          "vegetation",
+          "slope_vegetation"
+        ],
+        "combined_density_weights": [
+          0.25,
+          0.5,
+          0.75,
+          1.0
+        ],
+        "combined_bandwidths_m": [
+          2000.0,
+          5000.0
+        ],
+        "capture_top_fracs": [
+          0.1,
+          0.25
+        ],
+        "bootstrap_resamples": 1000,
+        "ci_level": 0.95,
+        "seed": 0,
+        "curve_points": 201
       }
     },
     "paths": {
@@ -1172,6 +1226,9 @@
         "firms_persistence": "results/summary/firms_persistence_check.csv",
         "kaggle_comparison": "results/summary/kaggle_vs_firms.csv",
         "manifest": "results/summary/phase2_manifest.json",
+        "risk_calibration": "results/summary/risk_calibration.csv",
+        "risk_calibration_summary": "results/summary/risk_calibration_summary.json",
+        "capture_curves": "results/figures/phase2b_capture_curves.png",
         "risk_map": "results/figures/phase2_risk_map.png",
         "log": "data/interim/grid_build.log"
       },

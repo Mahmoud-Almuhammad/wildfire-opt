@@ -125,3 +125,31 @@ Format: date — decision — reason — status. Changes that deviate from the a
 
 - **Decision:** The Earth Engine download window = grid lattice (province bounds + 3 × KDE bandwidth, rounded out to whole cells) + wildland radius (190 m), transformed to EPSG:3035 with densified edges and snapped outwards to native pixels. Too-large requests are split into four tiles recursively (`gee.max_split_depth: 4`). Earth Engine credentials stay in the user profile; the Cloud project ID is in `landcover.gee.project`. Signed download URLs are kept only in the git-ignored `.source.json`.
 - **Status:** Active.
+
+## 2026-12-05 — Phase 2: baseline risk weight from the Phase 2b calibration (decided by Mahmud)
+- **Decision ★:** Baseline w = 0.5·(event KDE share, h = 5 km, train years 2012–2021) + 0.5·uniform over demand cells, i.e. w = (1 − ε)·d/Σd + ε/N with ε = 0.5 (`weights.form: density_background`, `density.kde_bandwidth_m: 5000`). Slope and vegetation are removed from w (slope_mean, slope_max and veg_score are still computed and stored in grid.gpkg). The previous form stays available as `weights.form: weighted`.
+- **Reason:** Phase 2b out-of-sample calibration (fit 2012–2017, test 2018–2021, 2022–2025 untouched): the previous form (a = 0.5, h = 2 km) was no better than uniform (gain −0.021, CI −0.099…0.061); hazard-only candidates were worse than uniform; density with a wide bandwidth plus a uniform background was best (h = 5 km, ε = 0.5: gain +0.265, CI 0.131…0.409; without 2021 +0.368). Exact h and ε were chosen from the best family as round values; the winner was selected on the same test events, so its gain is optimistic. Deviates from the approved proposal; **report to instructor**.
+  - Note: these numbers are from the 6 km-buffer build (commit 9d0c0f0). Rerun on the 15 km-buffer events (below): the baseline ranks first, gain +0.269 (CI 0.133…0.411), without 2021 +0.372 (CI 0.184…0.572); top-10 % capture 37 % (39 % without 2021); same 97 scored test events.
+- **Status:** Active.
+
+- **Decision:** Phase 6 sensitivity of w: h ∈ {3, 8} km, ε = 0.25, and the old weighted form with slope and vegetation.
+- **Status:** To do in Phase 6.
+
+- **Decision (option):** In Phase 4, slope and vegetation may enter the burned-area indicator A(t) as a cell-specific growth rate (risk = likelihood × consequence) instead of w.
+- **Status:** Option for Phase 4.
+
+- **Decision:** Limitation to report: 19.8 % of 2018–2021 test events fell outside demand cells (16 outside the grid, 8 in non-demand cells).
+  - Note: the events outside the grid are almost all in the FIRMS buffer, i.e. outside Muğla, not gaps in the demand definition. With the 15 km buffer: 152 test events, 47 outside the grid (46 outside the province polygon, 1 in a coastal cell dropped by the land filter), 8 in non-demand cells. Within the province, 9 of 106 test events (8.5 %) are outside demand cells; that is the figure that measures the demand definition.
+- **Status:** Active (limitation).
+
+- **Decision:** The FIRMS buffer stays at 3 × KDE bandwidth, so with h = 5 km it is 15 km (was 6 km). The grid lattice padding and the Earth Engine CORINE window follow the same rule; CORINE was downloaded again for the larger window (pixel-identical on the overlap).
+- **Reason:** The 2026-12-04 rule avoids KDE edge effects: at 6 km a 5 km kernel still has about half its peak weight at the buffer edge, so border cells would be biased low. Chosen by Mahmud on 2026-12-05. Result: 6,997 detections in the buffer → 4,541 after all filters; 319 training events (2021: 15.4 %), 95 validation events.
+- **Status:** Active.
+
+## 2026-12-05 — Phase 2, implementation decisions
+- **Decision:** CORINE is reprojected onto the grid's 100 m lattice with a near-exact transformer (WarpedVRT `tolerance = 1e-6` px instead of GDAL's 0.125 px).
+- **Reason:** With the default, ~0.1 % of nearest-neighbour pixels (4,399 of 4.09 million) changed when the output extent changed (6 km vs 15 km padding), which moved 1–2 demand cells. With 1e-6 the pixels are identical on the overlap (tested). rasterio rejects 0.
+- **Status:** Active.
+
+- **Decision:** One function, `wfo.grid.risk.density_background_weights`, computes the baseline w in the grid build and the V1 candidates in the calibration, so the baseline is exactly the calibrated candidate.
+- **Status:** Active.

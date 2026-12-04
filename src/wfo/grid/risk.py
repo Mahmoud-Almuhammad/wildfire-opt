@@ -1,7 +1,11 @@
 """Fire density (Gaussian KDE) and risk weights.
 
-w_i = a*density_n + b*slope_n + c*veg_n, where each component is min-max
-normalised over demand cells; w = 0 off demand cells and sums to 1 over them.
+Two forms (configs/risk.yaml, weights.form); w = 0 off demand cells and sums to
+1 over the N demand cells:
+
+* density_background (baseline): w_i = (1 - eps) d_i / sum(d) + eps / N
+* weighted: w_i = a*density_n + b*slope_n + c*veg_n, each component min-max
+  normalised over demand cells
 """
 
 from __future__ import annotations
@@ -86,3 +90,24 @@ def risk_weights(
         raise ValueError("risk is zero on every demand cell")
     w = np.where(demand, raw / total, 0.0)
     return w, comps
+
+
+def density_background_weights(density: np.ndarray, demand: np.ndarray, background_share: float) -> np.ndarray:
+    """w = (1 - eps) d / sum(d) + eps / N over demand cells (sum 1), 0 elsewhere."""
+    demand = np.asarray(demand, bool)
+    n = int(demand.sum())
+    if n == 0:
+        raise ValueError("no demand cells: cannot build risk weights")
+    d = np.asarray(density, float)[demand]
+    if np.isnan(d).any() or (d < 0).any():
+        raise ValueError("fire density must be finite and >= 0 on demand cells")
+    total = d.sum()
+    if total <= 0:
+        if background_share < 1:
+            raise ValueError("fire density is zero on every demand cell; only background_share = 1 is defined")
+        share = np.zeros(n)
+    else:
+        share = d / total
+    w = np.zeros(demand.shape)
+    w[demand] = (1 - background_share) * share + background_share / n
+    return w

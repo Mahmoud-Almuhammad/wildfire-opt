@@ -10,7 +10,7 @@ from wfo.config import load_risk
 from wfo.data import dem, landcover
 from wfo.data.landcover import ClassRaster, LandcoverError
 from wfo.grid.build_grid import Lattice, aggregate_by_centre, blocks
-from wfo.grid.risk import M2_PER_KM2, kde_gaussian, minmax_over, risk_weights
+from wfo.grid.risk import M2_PER_KM2, density_background_weights, kde_gaussian, minmax_over, risk_weights
 
 
 @pytest.fixture(scope="module")
@@ -226,3 +226,44 @@ def test_risk_weights_sum_and_zero_outside():
         risk_weights(np.ones(3), np.ones(3), np.ones(3), np.zeros(3, bool), 0.5, 0.25, 0.25)
     with pytest.raises(ValueError, match="zero"):
         risk_weights(np.ones(3), np.ones(3), np.ones(3), np.ones(3, bool), 0.5, 0.25, 0.25)
+
+
+def test_density_background_weights():
+    d = np.array([3.0, 1.0, 0.0, 99.0])
+    demand = np.array([True, True, True, False])
+    w = density_background_weights(d, demand, 0.5)
+    assert w.tolist() == pytest.approx([0.5 * 0.75 + 0.5 / 3, 0.5 * 0.25 + 0.5 / 3, 0.5 / 3, 0.0])
+    assert w[demand].sum() == pytest.approx(1.0)
+    assert density_background_weights(d, demand, 0.0)[2] == 0.0
+    assert np.allclose(density_background_weights(d, demand, 1.0)[demand], 1 / 3)  # uniform
+    assert np.allclose(density_background_weights(np.zeros(3), np.ones(3, bool), 1.0), 1 / 3)
+    with pytest.raises(ValueError, match="zero on every demand cell"):
+        density_background_weights(np.zeros(3), np.ones(3, bool), 0.5)
+    with pytest.raises(ValueError, match="no demand"):
+        density_background_weights(d, np.zeros(4, bool), 0.5)
+
+
+def test_read_clc_does_not_depend_on_output_extent(lc_cfg, tmp_path):
+    import dataclasses
+
+    import rasterio
+    from rasterio.transform import from_origin
+
+    from pyproj import Transformer
+
+    # random classes in EPSG:3035 around the lattices; read onto two EPSG:32635 lattices of different extent
+    cx, cy = Transformer.from_crs("EPSG:32635", "EPSG:3035", always_xy=True).transform(631000.0, 4124000.0)
+    x0, y0 = round(cx / 100) * 100 - 15000, round(cy / 100) * 100 + 15000
+    rng = np.random.default_rng(5)
+    src = rng.choice([211, 312, 323, 523], size=(300, 300)).astype(np.uint16)
+    path = tmp_path / "clc3035.tif"
+    with rasterio.open(path, "w", driver="GTiff", height=300, width=300, count=1, dtype="uint16",
+                       crs="EPSG:3035", transform=from_origin(x0, y0, 100, 100), nodata=0) as dst:
+        dst.write(src, 1)
+    cfg = dataclasses.replace(lc_cfg, pixel_values="clc_code")
+    small = Lattice(x0=620000.0, y0=4130000.0, cell=100.0, nrows=120, ncols=120)
+    big = Lattice(x0=615000.0, y0=4135000.0, cell=100.0, nrows=200, ncols=200)
+    a, _ = landcover.read_clc(cfg, path, "EPSG:32635", small)
+    b, _ = landcover.read_clc(cfg, path, "EPSG:32635", big)
+    assert (a.codes != 0).mean() > 0.9
+    assert np.array_equal(b.codes[50:170, 50:170], a.codes)

@@ -400,16 +400,21 @@ class DensityConfig:
 
 
 SLOPE_STATS = ("mean", "max")
+WEIGHT_FORMS = ("density_background", "weighted")
 
 
 @dataclass(frozen=True)
 class RiskWeightsConfig:
+    form: str
+    background_share: float = checked(UNIT_INTERVAL)
     fire_density: float = checked(NON_NEGATIVE)
     slope: float = checked(NON_NEGATIVE)
     vegetation: float = checked(NON_NEGATIVE)
     slope_stat: str
 
     def __post_init__(self) -> None:
+        if self.form not in WEIGHT_FORMS:
+            raise _Invalid("form", f"must be one of {WEIGHT_FORMS}, got {self.form!r}")
         if self.fire_density + self.slope + self.vegetation <= 0:
             raise _Invalid("fire_density", "risk weights must not all be zero")
         if self.slope_stat not in SLOPE_STATS:
