@@ -1,0 +1,26 @@
+# Risk grid inputs and weights (roadmap Phase 2).
+# null + TODO = not decided yet (see the convention in region.yaml).
+
+firms:
+  products: null             # TODO(Phase 2): e.g. [VIIRS_SNPP], optionally MODIS (roadmap Phase 2)
+  train_years: null          # TODO(Phase 2): [first, last]; roadmap example [2012, 2021]
+  validation_years: null     # TODO(Phase 2): [first, last]; roadmap example [2022, 2025]
+  keep_types: null           # TODO(Phase 2): roadmap §2 item 7 suggests [0] (vegetation fires)
+  drop_low_confidence: null  # TODO(Phase 2): roadmap §2 item 7 suggests true (VIIRS low confidence)
+
+landcover:
+  source: null          # TODO(Phase 2): roadmap suggests CORINE Land Cover 2018, 100 m raster
+  forest_classes: null  # TODO(Phase 2): roadmap §2 item 7 suggests [311, 312, 313, 321, 322, 323, 324]
+  class_scores: null    # TODO(Phase 2): {corine_code: score in [0, 1]} vegetation score per class
+
+dem:
+  source: null          # TODO(Phase 2): Copernicus DEM GLO-30 or SRTM
+
+density:
+  kde_bandwidth_m: null # TODO(Phase 2): kernel density bandwidth for fire detections
+
+# w_i = a*fire_density + b*slope + c*vegetation, each component normalised to [0, 1]
+weights:
+  fire_density: null    # TODO(Phase 2): a
+  slope: null           # TODO(Phase 2): b
+  vegetation: null      # TODO(Phase 2): c

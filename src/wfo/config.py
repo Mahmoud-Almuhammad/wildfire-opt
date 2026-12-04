@@ -1,0 +1,576 @@
+"""YAML configuration -> frozen dataclasses with validation.
+
+Every file in configs/ has a schema here. Loading checks that
+
+* every key in the schema is present (missing key -> error),
+* no key outside the schema is present (typo -> error),
+* every value has the declared type and passes its field check,
+* cross-field rules in ``__post_init__`` hold.
+
+Errors are :class:`ConfigError` and name the file and the dotted key, e.g.
+``configs/region.yaml: key 'grid.cell_size_m': expected a number > 0, got -5``.
+
+TODO convention: a value that is not known yet is written as ``null`` with a
+``# TODO(Phase N)`` comment. Only fields typed ``Optional`` accept null. Code
+that needs such a value calls :func:`require`, which raises if it is still null.
+
+YAML lists become tuples so that configs are immutable; mappings stay dicts.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+import types
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Callable, Optional, Union, get_args, get_origin, get_type_hints
+
+import yaml
+
+CONFIG_DIR_ENV = "WFO_CONFIG_DIR"
+
+REGION_FILE = "region.yaml"
+RISK_FILE = "risk.yaml"
+SCENARIOS_FILE = "scenarios.yaml"
+ALGORITHMS_FILE = "algorithms.yaml"
+SYNTHETIC_FILE = "synthetic.yaml"
+
+
+# --------------------------------------------------------------------------
+# Errors and field checks
+# --------------------------------------------------------------------------
+
+
+class ConfigError(ValueError):
+    """Invalid or missing configuration. The message names the file and key."""
+
+    def __init__(self, file: str | os.PathLike, key: str | None, message: str):
+        self.file = str(file)
+        self.key = key
+        where = f"{self.file}: key '{key}'" if key else self.file
+        super().__init__(f"{where}: {message}")
+
+
+class _Invalid(Exception):
+    """Raised inside ``__post_init__``; key is relative to the dataclass."""
+
+    def __init__(self, key: str, message: str):
+        self.key = key
+        self.message = message
+        super().__init__(message)
+
+
+@dataclass(frozen=True)
+class Rule:
+    description: str
+    test: Callable[[Any], bool]
+
+
+POSITIVE = Rule("a number > 0", lambda v: v > 0)
+NON_NEGATIVE = Rule("a number >= 0", lambda v: v >= 0)
+UNIT_INTERVAL = Rule("a number in [0, 1]", lambda v: 0 <= v <= 1)
+AT_LEAST_ONE = Rule("a number >= 1", lambda v: v >= 1)
+NON_EMPTY = Rule("a non-empty string", lambda v: len(v.strip()) > 0)
+
+
+def checked(rule: Rule) -> Any:
+    """Dataclass field with a value check (applied element-wise to sequences)."""
+    return field(metadata={"check": rule})
+
+
+def require(value: Any, file: str, key: str) -> Any:
+    """Return ``value``; raise if it is a TODO placeholder (None)."""
+    if value is None:
+        raise ConfigError(
+            file, key, "is a TODO placeholder (null); set it in the config before use"
+        )
+    return value
+
+
+# --------------------------------------------------------------------------
+# Generic builder
+# --------------------------------------------------------------------------
+
+
+def _join(path: str, name: str) -> str:
+    return f"{path}.{name}" if path else name
+
+
+def _type_name(tp: Any) -> str:
+    return {bool: "a boolean", int: "an integer", float: "a number", str: "a string"}.get(
+        tp, getattr(tp, "__name__", str(tp))
+    )
+
+
+def _is_optional(tp: Any) -> bool:
+    return get_origin(tp) in (Union, types.UnionType) and type(None) in get_args(tp)
+
+
+def _convert(tp: Any, value: Any, file: str, key: str) -> Any:
+    origin = get_origin(tp)
+
+    if origin in (Union, types.UnionType):
+        args = [a for a in get_args(tp) if a is not type(None)]
+        if value is None:
+            if _is_optional(tp):
+                return None
+        if len(args) != 1:
+            raise TypeError(f"unsupported union type {tp} for {key}")
+        return _convert(args[0], value, file, key)
+
+    if value is None:
+        raise ConfigError(
+            file, key, "is null, but this key is required (only optional keys may be TODO)"
+        )
+
+    if tp is Any:
+        return value
+
+    if dataclasses.is_dataclass(tp):
+        return _build(tp, value, file, key)
+
+    if tp is bool:
+        if not isinstance(value, bool):
+            raise ConfigError(file, key, f"expected a boolean, got {value!r}")
+        return value
+
+    if tp is int:
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise ConfigError(file, key, f"expected an integer, got {value!r}")
+        return value
+
+    if tp is float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ConfigError(file, key, f"expected a number, got {value!r}")
+        return float(value)
+
+    if tp is str:
+        if not isinstance(value, str):
+            raise ConfigError(file, key, f"expected a string, got {value!r}")
+        return value
+
+    if origin is tuple:
+        if not isinstance(value, (list, tuple)):
+            raise ConfigError(file, key, f"expected a list, got {value!r}")
+        args = get_args(tp)
+        if len(args) == 2 and args[1] is Ellipsis:
+            item_types = [args[0]] * len(value)
+        else:
+            if len(value) != len(args):
+                raise ConfigError(
+                    file, key, f"expected a list of {len(args)} items, got {len(value)}"
+                )
+            item_types = list(args)
+        return tuple(
+            _convert(t, v, file, f"{key}[{i}]") for i, (t, v) in enumerate(zip(item_types, value))
+        )
+
+    if origin is dict:
+        if not isinstance(value, dict):
+            raise ConfigError(file, key, f"expected a mapping, got {value!r}")
+        key_type, value_type = get_args(tp)
+        return {
+            _convert(key_type, k, file, f"{key}.{k}"): _convert(value_type, v, file, f"{key}.{k}")
+            for k, v in value.items()
+        }
+
+    raise TypeError(f"unsupported type {tp} for {key}")
+
+
+def _apply_rule(rule: Rule, value: Any, file: str, key: str) -> None:
+    if value is None:
+        return
+    if isinstance(value, tuple):
+        for i, v in enumerate(value):
+            _apply_rule(rule, v, file, f"{key}[{i}]")
+        return
+    if isinstance(value, dict):
+        for k, v in value.items():
+            _apply_rule(rule, v, file, f"{key}.{k}")
+        return
+    if not rule.test(value):
+        raise ConfigError(file, key, f"expected {rule.description}, got {value!r}")
+
+
+def _build(cls: type, data: Any, file: str, path: str = "") -> Any:
+    if not isinstance(data, dict):
+        raise ConfigError(file, path or None, f"expected a mapping, got {data!r}")
+    hints = get_type_hints(cls)
+    fields = {f.name: f for f in dataclasses.fields(cls)}
+
+    unknown = sorted(set(data) - set(fields), key=str)
+    if unknown:
+        raise ConfigError(file, _join(path, str(unknown[0])), "unknown key (typo?)")
+
+    kwargs = {}
+    for name, f in fields.items():
+        key = _join(path, name)
+        if name not in data:
+            raise ConfigError(file, key, "missing key")
+        value = _convert(hints[name], data[name], file, key)
+        rule = f.metadata.get("check")
+        if rule is not None:
+            _apply_rule(rule, value, file, key)
+        kwargs[name] = value
+
+    try:
+        return cls(**kwargs)
+    except _Invalid as exc:
+        raise ConfigError(file, _join(path, exc.key), exc.message) from None
+
+
+def _load_yaml(path: Path) -> Any:
+    if not path.is_file():
+        raise ConfigError(path, None, "config file not found")
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        raise ConfigError(path, None, f"invalid YAML: {exc}") from None
+    return {} if data is None else data
+
+
+def _check_range(rng: tuple | None, key: str) -> None:
+    if rng is not None and rng[0] > rng[1]:
+        raise _Invalid(key, f"range start {rng[0]} is greater than end {rng[1]}")
+
+
+# --------------------------------------------------------------------------
+# region.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BoundaryConfig:
+    source: Optional[str]
+    admin_name: Optional[str]
+
+
+@dataclass(frozen=True)
+class SubRegionConfig:
+    name: str = checked(NON_EMPTY)
+    admin_name: Optional[str]
+
+
+@dataclass(frozen=True)
+class GridConfig:
+    cell_size_m: Optional[float] = checked(POSITIVE)
+    min_forest_frac: Optional[float] = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class RegionConfig:
+    name: Optional[str]
+    crs: str
+    boundary: BoundaryConfig
+    sub_regions: tuple[SubRegionConfig, ...]
+    grid: GridConfig
+
+    def __post_init__(self) -> None:
+        from pyproj import CRS
+        from pyproj.exceptions import CRSError
+
+        try:
+            crs = CRS.from_user_input(self.crs)
+        except CRSError as exc:
+            raise _Invalid("crs", f"not a valid CRS ({exc})") from None
+        if not crs.is_projected:
+            raise _Invalid("crs", f"{self.crs} is not a projected CRS (distances must be metres)")
+        names = [s.name for s in self.sub_regions]
+        if len(names) != len(set(names)):
+            raise _Invalid("sub_regions", f"duplicate sub-region names in {names}")
+
+
+# --------------------------------------------------------------------------
+# risk.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class FirmsConfig:
+    products: Optional[tuple[str, ...]]
+    train_years: Optional[tuple[int, int]]
+    validation_years: Optional[tuple[int, int]]
+    keep_types: Optional[tuple[int, ...]]
+    drop_low_confidence: Optional[bool]
+
+    def __post_init__(self) -> None:
+        _check_range(self.train_years, "train_years")
+        _check_range(self.validation_years, "validation_years")
+        if self.train_years and self.validation_years:
+            if self.train_years[1] >= self.validation_years[0]:
+                raise _Invalid(
+                    "validation_years", "validation years must start after the training years"
+                )
+
+
+@dataclass(frozen=True)
+class LandcoverConfig:
+    source: Optional[str]
+    forest_classes: Optional[tuple[int, ...]]
+    class_scores: Optional[dict[int, float]] = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class DemConfig:
+    source: Optional[str]
+
+
+@dataclass(frozen=True)
+class DensityConfig:
+    kde_bandwidth_m: Optional[float] = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
+class RiskWeightsConfig:
+    fire_density: Optional[float] = checked(NON_NEGATIVE)
+    slope: Optional[float] = checked(NON_NEGATIVE)
+    vegetation: Optional[float] = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        values = (self.fire_density, self.slope, self.vegetation)
+        if all(v is not None for v in values) and sum(values) <= 0:
+            raise _Invalid("fire_density", "risk weights must not all be zero")
+
+
+@dataclass(frozen=True)
+class RiskConfig:
+    firms: FirmsConfig
+    landcover: LandcoverConfig
+    dem: DemConfig
+    density: DensityConfig
+    weights: RiskWeightsConfig
+
+
+# --------------------------------------------------------------------------
+# scenarios.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class DetectionDelayConfig:
+    with_tower: Optional[float] = checked(NON_NEGATIVE)
+    without_tower: Optional[float] = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class BurnedAreaConfig:
+    form: Optional[str]
+    params: Optional[dict[str, float]]
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    detection_delay_min: DetectionDelayConfig
+    burned_area: BurnedAreaConfig
+    coverage_threshold_min: Optional[float] = checked(POSITIVE)
+    tower_min_coverage_frac: Optional[float] = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class ScenarioInstanceConfig:
+    name: str = checked(NON_EMPTY)
+    sub_region: Optional[str]
+    K_h: int = checked(NON_NEGATIVE)
+    K_a: int = checked(NON_NEGATIVE)
+    K_t: int = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class ExperimentConfig:
+    n_runs: int = checked(POSITIVE)
+    budget_evaluations: Optional[int] = checked(POSITIVE)
+    n_weight_vectors: Optional[int] = checked(POSITIVE)
+    instances: tuple[ScenarioInstanceConfig, ...]
+
+    def __post_init__(self) -> None:
+        names = [i.name for i in self.instances]
+        if len(names) != len(set(names)):
+            raise _Invalid("instances", f"duplicate instance names in {names}")
+
+
+@dataclass(frozen=True)
+class ScenariosConfig:
+    model: ModelConfig
+    experiment: ExperimentConfig
+
+
+# --------------------------------------------------------------------------
+# algorithms.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class CommonAlgorithmConfig:
+    log_every_evaluations: Optional[int] = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
+class GAConfig:
+    pop_size: Optional[int] = checked(POSITIVE)
+    crossover: Optional[str]
+    crossover_prob: Optional[float] = checked(UNIT_INTERVAL)
+    mutation: Optional[str]
+    mutation_prob: Optional[float] = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class PSOConfig:
+    implementation: Optional[str]
+    swarm_size: Optional[int] = checked(POSITIVE)
+    inertia: Optional[float] = checked(NON_NEGATIVE)
+    c1: Optional[float] = checked(NON_NEGATIVE)
+    c2: Optional[float] = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class NSGA2Config:
+    pop_size: Optional[int] = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
+class TuningConfig:
+    instance: Optional[str]
+
+
+@dataclass(frozen=True)
+class AlgorithmsConfig:
+    encoding: Optional[str]
+    common: CommonAlgorithmConfig
+    ga: GAConfig
+    pso: PSOConfig
+    nsga2: NSGA2Config
+    tuning: TuningConfig
+
+
+# --------------------------------------------------------------------------
+# synthetic.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class SyntheticTravelConfig:
+    heli_setup_min: float = checked(NON_NEGATIVE)
+    heli_speed_kmh: float = checked(POSITIVE)
+    engine_setup_min: float = checked(NON_NEGATIVE)
+    engine_speed_kmh: float = checked(POSITIVE)
+    engine_detour_factor: float = checked(AT_LEAST_ONE)
+
+
+@dataclass(frozen=True)
+class SyntheticVisibilityConfig:
+    tower_radius_m: float = checked(POSITIVE)
+    occlusion_prob: float = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class HotspotsConfig:
+    count: int = checked(NON_NEGATIVE)
+    sigma_m: tuple[float, float] = checked(POSITIVE)
+    amplitude: tuple[float, float] = checked(NON_NEGATIVE)
+    background: float = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        _check_range(self.sigma_m, "sigma_m")
+        _check_range(self.amplitude, "amplitude")
+        if self.background <= 0 and (self.count == 0 or self.amplitude[1] <= 0):
+            raise _Invalid("background", "risk would be zero everywhere; set background > 0")
+
+
+@dataclass(frozen=True)
+class SyntheticInstanceConfig:
+    seed: int = checked(NON_NEGATIVE)
+    n_rows: int = checked(POSITIVE)
+    n_cols: int = checked(POSITIVE)
+    cell_size_m: float = checked(POSITIVE)
+    n_heli: int = checked(NON_NEGATIVE)
+    n_engine: int = checked(NON_NEGATIVE)
+    n_tower: int = checked(NON_NEGATIVE)
+    hotspots: HotspotsConfig
+    out: str = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        if self.n_heli + self.n_engine < 1:
+            raise _Invalid("n_heli", "n_heli + n_engine must be at least 1")
+
+
+@dataclass(frozen=True)
+class SyntheticConfig:
+    crs: str = checked(NON_EMPTY)
+    travel: SyntheticTravelConfig
+    visibility: SyntheticVisibilityConfig
+    default_instance: str
+    instances: dict[str, SyntheticInstanceConfig]
+
+    def __post_init__(self) -> None:
+        if not self.instances:
+            raise _Invalid("instances", "at least one instance must be defined")
+        if self.default_instance not in self.instances:
+            raise _Invalid(
+                "default_instance",
+                f"'{self.default_instance}' is not one of the instances {sorted(self.instances)}",
+            )
+
+
+# --------------------------------------------------------------------------
+# Public loaders
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ProjectConfig:
+    region: RegionConfig
+    risk: RiskConfig
+    scenarios: ScenariosConfig
+    algorithms: AlgorithmsConfig
+    synthetic: SyntheticConfig
+
+
+def default_config_dir() -> Path:
+    """``$WFO_CONFIG_DIR`` if set, else ``<repo>/configs`` (src layout)."""
+    env = os.environ.get(CONFIG_DIR_ENV)
+    if env:
+        return Path(env)
+    return Path(__file__).resolve().parents[2] / "configs"
+
+
+def _resolve(path: str | os.PathLike | None, filename: str) -> Path:
+    return Path(path) if path is not None else default_config_dir() / filename
+
+
+def load_config(cls: type, path: str | os.PathLike) -> Any:
+    """Load one YAML file into the dataclass ``cls``."""
+    path = Path(path)
+    return _build(cls, _load_yaml(path), str(path))
+
+
+def load_region(path: str | os.PathLike | None = None) -> RegionConfig:
+    return load_config(RegionConfig, _resolve(path, REGION_FILE))
+
+
+def load_risk(path: str | os.PathLike | None = None) -> RiskConfig:
+    return load_config(RiskConfig, _resolve(path, RISK_FILE))
+
+
+def load_scenarios(path: str | os.PathLike | None = None) -> ScenariosConfig:
+    return load_config(ScenariosConfig, _resolve(path, SCENARIOS_FILE))
+
+
+def load_algorithms(path: str | os.PathLike | None = None) -> AlgorithmsConfig:
+    return load_config(AlgorithmsConfig, _resolve(path, ALGORITHMS_FILE))
+
+
+def load_synthetic(path: str | os.PathLike | None = None) -> SyntheticConfig:
+    return load_config(SyntheticConfig, _resolve(path, SYNTHETIC_FILE))
+
+
+def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
+    """Load every config file from ``config_dir`` (default: :func:`default_config_dir`)."""
+    d = Path(config_dir) if config_dir is not None else default_config_dir()
+    return ProjectConfig(
+        region=load_region(d / REGION_FILE),
+        risk=load_risk(d / RISK_FILE),
+        scenarios=load_scenarios(d / SCENARIOS_FILE),
+        algorithms=load_algorithms(d / ALGORITHMS_FILE),
+        synthetic=load_synthetic(d / SYNTHETIC_FILE),
+    )

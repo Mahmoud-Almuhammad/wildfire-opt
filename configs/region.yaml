@@ -1,0 +1,26 @@
+# Pilot region and spatial grid (roadmap Phase 2).
+#
+# Convention for all configs: `null` + "TODO(Phase N)" = not decided yet.
+# Never invent a value: decide it in the relevant phase and record the reason
+# in docs/decisions.md. Comments quote the roadmap's suggestion where one exists.
+
+# TODO(Phase 2): pilot region. Roadmap Phase 2 recommends Muğla.
+name: null
+
+# Projected CRS used for all distances (metres). EPSG:32635 = WGS 84 / UTM
+# zone 35N, correct for Muğla (roadmap §4, CLAUDE.md). Revisit if the pilot
+# region changes.
+crs: "EPSG:32635"
+
+boundary:
+  source: null       # TODO(Phase 2): "osm" or "gadm" (roadmap Phase 2)
+  admin_name: null   # TODO(Phase 2): admin unit used as the region boundary
+
+# TODO(Phase 2/6): sub-regions used to build problem instances. decisions.md
+# suggests Milas and Yatağan if the pilot region is Muğla. Item format:
+#   - {name: milas, admin_name: Milas}
+sub_regions: []
+
+grid:
+  cell_size_m: null      # TODO(Phase 2): roadmap suggests 1000 (2000 for sensitivity)
+  min_forest_frac: null  # TODO(Phase 2): roadmap example 0.30; cells below it leave the demand set

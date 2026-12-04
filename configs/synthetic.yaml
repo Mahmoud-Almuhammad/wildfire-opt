@@ -1,0 +1,55 @@
+# Synthetic instances for developing the model and algorithms (Phases 4-5)
+# before the real matrices exist (Phase 3).
+#
+# These values are ILLUSTRATIVE ONLY. They are not real data and are not
+# used in the paper's results. Generate with:
+#   python -m wfo.data.synthetic --config configs/synthetic.yaml --instance all
+
+# Label stored in instance meta. Synthetic coordinates are local metres from
+# an origin at (0, 0); they are not georeferenced.
+crs: "local-metres"
+
+travel:
+  heli_setup_min: 10.0       # T_h = heli_setup_min + distance / heli_speed_kmh
+  heli_speed_kmh: 200.0
+  engine_setup_min: 3.0      # T_a = engine_setup_min + distance * detour / engine_speed_kmh
+  engine_speed_kmh: 50.0
+  engine_detour_factor: 1.4  # road distance / straight-line distance
+
+visibility:
+  tower_radius_m: 6000.0     # tower k may see cell i if within this radius...
+  occlusion_prob: 0.3        # ...and is not randomly occluded (stand-in for terrain)
+
+# Instance generated when the CLI is called without --instance.
+default_instance: small
+
+instances:
+  small:                   # 14 x 14 = 196 cells, 8 + 15 + 7 = 30 candidates
+    seed: 1
+    n_rows: 14
+    n_cols: 14
+    cell_size_m: 1000.0
+    n_heli: 8
+    n_engine: 15
+    n_tower: 7
+    hotspots:                # w = background + sum_k a_k * exp(-d^2 / (2 sigma_k^2)), normalised
+      count: 3
+      sigma_m: [1500.0, 3500.0]   # sigma_k drawn uniformly from this range
+      amplitude: [0.5, 1.0]       # a_k drawn uniformly from this range
+      background: 0.05
+    out: data/processed/synthetic_small.npz
+
+  tiny:                      # 4 x 5 = 20 cells, 3 + 3 + 2 = 8 candidates (brute-force tests)
+    seed: 2
+    n_rows: 4
+    n_cols: 5
+    cell_size_m: 1000.0
+    n_heli: 3
+    n_engine: 3
+    n_tower: 2
+    hotspots:
+      count: 1
+      sigma_m: [1000.0, 2000.0]
+      amplitude: [0.5, 1.0]
+      background: 0.05
+    out: data/processed/synthetic_tiny.npz

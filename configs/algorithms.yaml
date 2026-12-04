@@ -1,0 +1,28 @@
+# Algorithm settings (roadmap Phase 5). Tuned only on the tuning instance.
+# null + TODO = not decided yet (see the convention in region.yaml).
+# These keys are placeholders; Phase 5 may reshape them.
+
+encoding: null  # TODO(Phase 4): roadmap §2 item 6 suggests "random_key"
+
+common:
+  log_every_evaluations: null  # TODO(Phase 5): roadmap suggests 500
+
+ga:
+  pop_size: null
+  crossover: null       # TODO(Phase 5): roadmap suggests SBX or uniform on random keys
+  crossover_prob: null
+  mutation: null        # TODO(Phase 5): roadmap suggests polynomial or Gaussian
+  mutation_prob: null
+
+pso:
+  implementation: null  # TODO(Phase 5): "mealpy" or own; record the choice in decisions.md
+  swarm_size: null
+  inertia: null
+  c1: null
+  c2: null
+
+nsga2:
+  pop_size: null        # same operators as GA (roadmap Phase 5)
+
+tuning:
+  instance: null        # TODO(Phase 5): name of the held-out tuning instance

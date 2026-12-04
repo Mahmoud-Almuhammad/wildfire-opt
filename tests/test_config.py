@@ -1,0 +1,124 @@
+import dataclasses
+from pathlib import Path
+
+import pytest
+import yaml
+
+from wfo import config as C
+from wfo.config import ConfigError
+
+LOADERS = {
+    "region.yaml": C.load_region,
+    "risk.yaml": C.load_risk,
+    "scenarios.yaml": C.load_scenarios,
+    "algorithms.yaml": C.load_algorithms,
+    "synthetic.yaml": C.load_synthetic,
+}
+
+_DELETE = object()
+
+
+def _mutate(path: Path, dotted: str, value) -> None:
+    """Set (or delete, with _DELETE) a dotted key in a YAML file."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    *parents, last = dotted.split(".")
+    node = data
+    for p in parents:
+        node = node[p]
+    if value is _DELETE:
+        del node[last]
+    else:
+        node[last] = value
+    path.write_text(yaml.safe_dump(data, sort_keys=False), encoding="utf-8")
+
+
+def test_all_real_configs_load():
+    cfg = C.load_all()
+    assert cfg.region.crs == "EPSG:32635"
+    assert cfg.scenarios.experiment.n_runs == 20
+    assert set(cfg.synthetic.instances) >= {"small", "tiny"}
+
+
+def test_load_all_respects_env_var(config_dir, monkeypatch):
+    monkeypatch.setenv(C.CONFIG_DIR_ENV, str(config_dir))
+    assert C.default_config_dir() == config_dir
+    C.load_all()
+
+
+def test_lists_become_tuples_and_configs_are_frozen():
+    syn = C.load_synthetic()
+    assert isinstance(syn.instances["small"].hotspots.sigma_m, tuple)
+    with pytest.raises(dataclasses.FrozenInstanceError):
+        syn.travel.heli_speed_kmh = 1.0
+
+
+def test_todo_placeholders_are_none_and_require_raises():
+    region = C.load_region()
+    assert region.grid.cell_size_m is None
+    with pytest.raises(ConfigError) as exc:
+        C.require(region.grid.cell_size_m, "region.yaml", "grid.cell_size_m")
+    assert "region.yaml" in str(exc.value)
+    assert "grid.cell_size_m" in str(exc.value)
+    assert C.require(region.crs, "region.yaml", "crs") == "EPSG:32635"
+
+
+INVALID_CASES = [
+    # (file, dotted key to change, new value, key expected in the error)
+    ("region.yaml", "crs", _DELETE, "crs"),
+    ("region.yaml", "grid.cell_size_m", -5, "grid.cell_size_m"),
+    ("region.yaml", "grid.cel_size_m", 1000, "grid.cel_size_m"),
+    ("region.yaml", "crs", "EPSG:4326", "crs"),
+    ("region.yaml", "crs", "not-a-crs", "crs"),
+    ("region.yaml", "sub_regions", [{"name": "a"}], "sub_regions[0].admin_name"),
+    ("risk.yaml", "firms.train_years", [2021, 2012], "firms.train_years"),
+    ("risk.yaml", "weights", {"fire_density": 0, "slope": 0, "vegetation": 0}, "weights.fire_density"),
+    ("risk.yaml", "landcover.class_scores", {311: 1.5}, "landcover.class_scores.311"),
+    ("scenarios.yaml", "experiment.n_runs", _DELETE, "experiment.n_runs"),
+    ("scenarios.yaml", "experiment.n_runs", 0, "experiment.n_runs"),
+    ("scenarios.yaml", "experiment.n_runs", None, "experiment.n_runs"),
+    ("scenarios.yaml", "experiment.budget_evaluations", 1.5, "experiment.budget_evaluations"),
+    ("algorithms.yaml", "ga.crossover_prob", 1.5, "ga.crossover_prob"),
+    ("algorithms.yaml", "pso", "x", "pso"),
+    ("synthetic.yaml", "instances.small.n_rows", "14", "instances.small.n_rows"),
+    ("synthetic.yaml", "instances.small.seed", None, "instances.small.seed"),
+    ("synthetic.yaml", "instances.small.n_rows", True, "instances.small.n_rows"),
+    ("synthetic.yaml", "instances.small.n_heli", 0, None),  # set n_engine below too
+    ("synthetic.yaml", "travel.engine_detour_factor", 0.9, "travel.engine_detour_factor"),
+    ("synthetic.yaml", "instances.tiny.hotspots.sigma_m", [3.0, 1.0], "instances.tiny.hotspots.sigma_m"),
+    ("synthetic.yaml", "instances.tiny.hotspots.sigma_m", [1.0], "instances.tiny.hotspots.sigma_m"),
+    ("synthetic.yaml", "instances", {}, "instances"),
+]
+
+
+@pytest.mark.parametrize("filename, dotted, value, expected_key", INVALID_CASES)
+def test_invalid_config_names_file_and_key(config_dir, filename, dotted, value, expected_key):
+    path = config_dir / filename
+    _mutate(path, dotted, value)
+    if expected_key is None:  # n_heli + n_engine == 0
+        _mutate(path, "instances.small.n_engine", 0)
+        expected_key = "instances.small.n_heli"
+    with pytest.raises(ConfigError) as exc:
+        LOADERS[filename](path)
+    msg = str(exc.value)
+    assert filename in msg
+    assert f"key '{expected_key}'" in msg
+    assert exc.value.key == expected_key
+
+
+def test_invalid_yaml_names_file(config_dir):
+    path = config_dir / "region.yaml"
+    path.write_text("crs: [unclosed\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match=r"region\.yaml.*invalid YAML"):
+        C.load_region(path)
+
+
+def test_missing_file_names_file(tmp_path):
+    with pytest.raises(ConfigError, match=r"nope\.yaml.*not found"):
+        C.load_region(tmp_path / "nope.yaml")
+
+
+def test_top_level_must_be_mapping(config_dir):
+    path = config_dir / "risk.yaml"
+    path.write_text("- a\n- b\n", encoding="utf-8")
+    with pytest.raises(ConfigError, match=r"risk\.yaml.*expected a mapping"):
+        C.load_risk(path)

@@ -1,0 +1,22 @@
+# Model parameters (roadmap Phase 4) and experiment design (roadmap Phase 6).
+# null + TODO = not decided yet (see the convention in region.yaml).
+
+model:
+  # t_i = delta_i + min(helicopter arrival, engine arrival)   (roadmap §2 item 2)
+  detection_delay_min:
+    with_tower: null      # TODO(Phase 4): delta when cell i is seen by a selected tower
+    without_tower: null   # TODO(Phase 4): delta otherwise
+  # Burned-area indicator A(t) for f2. The f2 decision (roadmap §2 item 1) is due in Phase 4.
+  burned_area:
+    form: null            # TODO(Phase 4): e.g. "quadratic" for A(t) = c*t^2
+    params: null          # TODO(Phase 4): {name: value}
+  coverage_threshold_min: null   # TODO(Phase 4/6): T for "covered within T minutes"
+  tower_min_coverage_frac: null  # TODO(Phase 4): minimum share of cells seen by towers
+
+experiment:
+  n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)
+  budget_evaluations: null  # TODO(Phase 6): proposal example 10000
+  n_weight_vectors: null    # TODO(Phase 5): M for GA/PSO weighted sums; roadmap §2 item 3 example 5
+  # TODO(Phase 6): sub-region x resource-count scenarios (at least 8-12). Item format:
+  #   - {name: milas_h2_a10, sub_region: milas, K_h: 2, K_a: 10, K_t: 3}
+  instances: []
