@@ -1,0 +1,44 @@
+# Conda environment for wildfire-opt.
+# Create from the repo root (the pip section installs this repo with `-e .`):
+#   conda env create -f environment.yml
+#
+# Channels: conda-forge only. `nodefaults` keeps Anaconda's "defaults" channel
+# out, so channel priority is effectively strict. GDAL, rasterio, geopandas and
+# osmnx must come from conda-forge on Windows (pip wheels bundle their own GDAL).
+#
+# Pins: only python=3.11 (project requirement). Everything else is left to the
+# solver; a dry-run solve on 2026-12-04 resolved without further pins.
+# mealpy and its dependency opfunu are on conda-forge, so pip installs only
+# the local package.
+name: wildfire
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - pip
+  - setuptools
+  # numerics and data
+  - numpy
+  - pandas
+  - scipy
+  - pyarrow
+  - pyyaml
+  - joblib
+  # geospatial
+  - gdal
+  - rasterio
+  - geopandas
+  - shapely
+  - pyproj
+  - osmnx
+  - networkx
+  # optimisation and statistics
+  - pymoo
+  - mealpy
+  - scikit-posthocs
+  # plotting and testing
+  - matplotlib
+  - pytest
+  - pip:
+      - -e .
