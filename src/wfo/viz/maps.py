@@ -28,6 +28,13 @@ CHECK_YEAR = 2021
 DPI = 300
 
 
+def _w_formula(cfg) -> str:
+    wc = cfg.risk.weights
+    if wc.form == "density_background":
+        return f"w = {1 - wc.background_share:g}·d/Σd + {wc.background_share:g}/N"
+    return f"w = {wc.fire_density:g}·d_n + {wc.slope:g}·slope_n + {wc.vegetation:g}·veg_n (min–max normalised)"
+
+
 def risk_map(grid, points, province, districts, cfg, out_path: Path) -> None:
     import matplotlib
 
@@ -90,9 +97,8 @@ def risk_map(grid, points, province, districts, cfg, out_path: Path) -> None:
     n_dem = len(demand)
     ax.set_title(
         f"Muğla risk grid: {len(grid):,} cells of {cfg.region.grid.cell_size_m / M_PER_KM:.0f} km, "
-        f"{n_dem:,} demand cells; w = {cfg.risk.weights.fire_density}·density + "
-        f"{cfg.risk.weights.slope}·slope + {cfg.risk.weights.vegetation}·vegetation\n"
-        f"density = Gaussian KDE (h = {cfg.risk.density.kde_bandwidth_m / M_PER_KM:.0f} km) of FIRMS fire "
+        f"{n_dem:,} demand cells (N); {_w_formula(cfg)}\n"
+        f"d = Gaussian KDE (h = {cfg.risk.density.kde_bandwidth_m / M_PER_KM:g} km) of FIRMS fire "
         f"{cfg.risk.density.unit}, {cfg.risk.firms.train_years[0]}–{cfg.risk.firms.train_years[1]}",
         fontsize=9, color=TEXT_PRIMARY, loc="left",
     )

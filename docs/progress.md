@@ -1,16 +1,36 @@
 # Progress
 
 ## Current state
-**Phase 2 (data and risk grid) is complete** as of 2026-12-05. One command,
-`python -m wfo.grid.build --config-dir configs`, rebuilds `data/processed/grid.gpkg` for Muğla from raw OSM,
-FIRMS, CORINE (Earth Engine) and Copernicus DEM data. A second run with `--no-download` reproduces every output
-exactly. 152 tests pass. Next: Phase 3 (candidates, travel times) and/or Phase 4 (problem model on synthetic data).
+**Phase 2 (data and risk grid) is done** as of 2026-12-05, including the Phase 2b calibration and the baseline
+risk weight chosen from it (decisions.md 2026-12-05 ★). `python -m wfo.grid.build --config-dir configs`
+rebuilds `data/processed/grid.gpkg` for Muğla from raw OSM, FIRMS, CORINE (Earth Engine) and Copernicus DEM data;
+a second run with `--no-download` reproduces every output exactly. 168 tests pass. Phase 3 has not been started.
+Next: Phase 3 (candidates, travel times) and/or Phase 4 (problem model on synthetic data).
 
 ## Done
+### Phase 2 closed — baseline risk weight applied — 2026-12-05
+- **Baseline w** (`weights.form: density_background`): w = 0.5·d/Σd + 0.5/N over the N demand cells, d = Gaussian
+  KDE (h = 5 km) of training events 2012–2021. Slope and vegetation are no longer in w but stay in grid.gpkg
+  (slope_mean, slope_max, veg_score). The old form remains available as `weights.form: weighted` (Phase 6).
+- **FIRMS buffer** now 3 × 5 km = 15 km (Mahmud, 2026-12-05); CORINE downloaded again for the larger window
+  (pixel-identical on the overlap). 6,997 detections in the buffer → 4,541 after all filters; 414 events
+  (319 train, 95 validation); 2021 = 82.0 % of training detections, 15.4 % of training events.
+- **Grid**: 12,424 cells (lattice now 181 × 269, so **cell_id values changed**; nothing downstream used them yet),
+  9,822 demand cells. Land filter vs OSM district land unchanged (12,424 vs 12,429 km²).
+- **w** over demand cells: Σ = 1, min 5.10e-5 (= the 0.5/N floor), median 8.35e-5, p90 1.64e-4, p99 3.65e-4,
+  max 5.17e-4, max/mean 5.07 (was 2.33 with the old form).
+- **Calibration rerun** on the 15 km-buffer events: the baseline ranks first, gain +0.269 (CI 0.133…0.411), without
+  2021 +0.372 (CI 0.184…0.572); same 97 scored test events. Within the province, 9 of 106 test events (8.5 %) are
+  outside demand cells (the 19.8 % / 36.2 % figures are dominated by buffer events outside Muğla).
+- **Fix**: CORINE reprojection now uses a near-exact transformer (tolerance 1e-6 px); with GDAL's default ~0.1 % of
+  pixels depended on the output extent. Tested.
+- **Outputs regenerated**: grid.gpkg, firms_*.gpkg/csv, phase2_manifest.json, phase2_risk_map.png (title states the
+  formula), risk_calibration.csv/json, phase2b_capture_curves.png.
+
 ### Phase 2b — risk-weight calibration (evaluation only) — 2026-12-05
 - **Command**: `python -m wfo.grid.calibrate --config-dir configs` (reads grid.gpkg and firms_events.gpkg; the
-  candidate grids are in `configs/risk.yaml` → `calibration`). The baseline config is **unchanged**; Mahmud
-  decides the baseline and records it in decisions.md.
+  candidate grids are in `configs/risk.yaml` → `calibration`). Evaluation only; the numbers below are from the
+  6 km-buffer build (commit 9d0c0f0). Mahmud chose the baseline from them (decisions.md 2026-12-05).
 - **Setup**: density rebuilt from 136 fit events (start 2012–2017); scored on test events (start 2018–2021) in
   demand cells. Validation years 2022–2025 are never read (the config refuses windows outside 2012–2021; the
   latest event year read is 2021). No fit event chains into the test window.
@@ -31,6 +51,8 @@ exactly. 152 tests pass. Next: Phase 3 (candidates, travel times) and/or Phase 4
   never includes years after 2021; candidate weights sum to 1; bootstrap CI covers the gain. 162 tests pass.
 
 ### Phase 2 — 2026-12-04/05
+(First build with h = 2 km, a 6 km buffer and the weighted w; numbers below are from that build and superseded
+by "Phase 2 closed" above.)
 - **Commands**: `python -m wfo.data.corine_gee --config-dir configs` (CORINE from Earth Engine, once), then
   `python -m wfo.grid.build --config-dir configs` (OSM, FIRMS and DEM are downloaded and cached under `data/raw/`
   on the first run; `--no-download` uses the cache only, `--refresh` downloads again).
@@ -87,14 +109,10 @@ python -m wfo.grid.build --config-dir configs
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
-- **Baseline w (Phase 2b, for Mahmud)**: on 2018–2021 events, density-only w with a wide bandwidth and a uniform
-  background (h = 5–8 km, ε = 0.25–0.5) is best; the current baseline is not better than uniform, and slope and
-  vegetation (V2) point the wrong way. The best candidates are picked on the same test set (32 candidates, 97
-  events), so their gains are optimistic, and the top V1 candidates are within each other's CIs.
-- **w varies little** (max/mean 2.3; the middle 50 % of demand cells lie between 0.78× and 1.16× the median). Slope and
-  vegetation (half of w) are spread fairly evenly across forested terrain, and event density with h = 2 km is
-  smooth. Coverage objectives will therefore reward covering forest area broadly. Worth checking in Phase 4 (does
-  f1 still separate solutions?) and in the Phase 6 sensitivity analysis (weights, bandwidth, density unit).
+- **Report to instructor**: the baseline w deviates from the approved proposal (slope and vegetation removed from
+  w; decisions.md 2026-12-05 ★), as do the statistical tests (decisions.md, pending ★).
+- **Slope and vegetation** are out of w; Phase 4 may use them in A(t) as a cell-specific growth rate (option in
+  decisions.md). Phase 6 sensitivity: h ∈ {3, 8} km, ε = 0.25, and the old weighted form.
 - **Synthetic helicopter times barely vary**: on the 14 km `small` grid, T_h ranges only 10.1–14.8 min (the 10 min setup dominates), while T_a ranges 3.2–32.0 min. The planned "medium" instance (~100 km) addresses this in Phase 4.
 - The f₁–f₂ conflict test (roadmap §2 item 1) needs the A(t) form. It is due in Phase 4.
 - Sub-regions (Milas/Yatağan suggested) are decided in Phase 6; district polygons are in `data/processed/admin.gpkg`.

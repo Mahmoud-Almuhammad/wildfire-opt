@@ -64,7 +64,17 @@ def test_candidates_sum_to_one_and_baseline_marked(cfg):
     assert counts[V3] == len(c.combined_density_weights) * len(c.combined_bandwidths_m)
     assert all(abs(x.w.sum() - 1) < 1e-12 and (x.w >= 0).all() for x in cands)
     base = [x for x in cands if x.is_baseline]
-    assert len(base) == 1 and base[0].params["a"] == cfg.risk.weights.fire_density
+    wc = cfg.risk.weights
+    assert len(base) == 1
+    if wc.form == "density_background":  # the baseline is the V1 candidate with the config's h and eps
+        assert base[0].family == V1 and base[0].params["eps"] == wc.background_share
+        assert base[0].params["h_km"] * 1000 == cfg.risk.density.kde_bandwidth_m
+    else:
+        assert base[0].family == V3 and base[0].params["a"] == wc.fire_density
+    weighted = dataclasses.replace(cfg, risk=dataclasses.replace(
+        cfg.risk, weights=dataclasses.replace(wc, form="weighted")))
+    base_w = [x for x in build_candidates(density, rng.random(n) * 30, rng.random(n), weighted) if x.is_baseline]
+    assert len(base_w) == 1 and base_w[0].family == V3
     # eps = 1 would be uniform; eps = 0.5 mixes half uniform
     v1 = next(x for x in cands if x.family == V1 and x.params["eps"] == 0.5)
     assert v1.w.min() >= 0.5 / n

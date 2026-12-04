@@ -43,7 +43,7 @@ import pandas as pd
 from wfo.config import CalibrationConfig, ProjectConfig, default_config_dir, load_all
 from wfo.data import firms
 from wfo.data.boundary import PROVINCE_LAYER
-from wfo.grid.risk import kde_gaussian, minmax_over
+from wfo.grid.risk import density_background_weights, kde_gaussian, minmax_over
 from wfo.units import M_PER_KM
 
 log = logging.getLogger("wfo.grid.calibrate")
@@ -156,11 +156,14 @@ def build_candidates(
     s_n, v_n = minmax_over(slope, every, "slope"), minmax_over(veg, every, "veg_score")
     out = [Candidate(V0, "uniform", np.full(n, 1.0 / n))]
 
+    h0 = cfg.risk.density.kde_bandwidth_m
+    v1_base = (wcfg.form == "density_background", wcfg.background_share, h0)
     for h in cal.density_bandwidths_m:
-        d = density[h] / density[h].sum()
         for eps in cal.background_shares:
-            out.append(Candidate(V1, f"h={h / M_PER_KM:g}km eps={eps:g}", (1 - eps) * d + eps / n,
-                                 {"h_km": h / M_PER_KM, "eps": eps}))
+            is_base = v1_base[0] and np.isclose(eps, v1_base[1]) and np.isclose(h, h0)
+            out.append(Candidate(V1, f"h={h / M_PER_KM:g}km eps={eps:g}",
+                                 density_background_weights(density[h], every, eps),
+                                 {"h_km": h / M_PER_KM, "eps": eps}, is_base))
 
     hazard = {"slope": s_n, "vegetation": v_n, "slope_vegetation": (s_n + v_n) / 2}
     for name in cal.hazard_variants:
@@ -170,17 +173,24 @@ def build_candidates(
         raw = a * minmax_over(density[h], every, "density") + b * s_n + c * v_n
         return _normalise(raw, f"a={a} h={h}")
 
-    base = (wcfg.fire_density, wcfg.slope, wcfg.vegetation, cfg.risk.density.kde_bandwidth_m)
+    weighted = wcfg.form == "weighted"
+    base = (wcfg.fire_density, wcfg.slope, wcfg.vegetation, h0)
     for h in cal.combined_bandwidths_m:
         for a in cal.combined_density_weights:
             b = c = (1 - a) / 2
-            is_base = np.allclose((a, b, c, h), base)
+            is_base = weighted and np.allclose((a, b, c, h), base)
             out.append(Candidate(V3, f"a={a:g} h={h / M_PER_KM:g}km", combined(a, b, c, h),
                                  {"h_km": h / M_PER_KM, "a": a, "b": b, "c": c}, is_base))
     if not any(c.is_baseline for c in out):  # baseline not on the grid: add it explicitly
-        a, b, c, h = base
-        out.append(Candidate(V3, f"baseline a={a:g} b={b:g} c={c:g} h={h / M_PER_KM:g}km", combined(a, b, c, h),
-                             {"h_km": h / M_PER_KM, "a": a, "b": b, "c": c}, True))
+        if weighted:
+            a, b, c, h = base
+            out.append(Candidate(V3, f"baseline a={a:g} b={b:g} c={c:g} h={h / M_PER_KM:g}km",
+                                 combined(a, b, c, h), {"h_km": h / M_PER_KM, "a": a, "b": b, "c": c}, True))
+        else:
+            eps = wcfg.background_share
+            out.append(Candidate(V1, f"baseline h={h0 / M_PER_KM:g}km eps={eps:g}",
+                                 density_background_weights(density[h0], every, eps),
+                                 {"h_km": h0 / M_PER_KM, "eps": eps}, True))
     return out
 
 
@@ -300,7 +310,7 @@ def capture_figure(cands: list[Candidate], table: pd.DataFrame, test_sets: dict,
     base_row = table[table["is_baseline"]].iloc[0]
     picks = [(f"best {f.split()[0]} ({best.loc[f, 'candidate']})", (f, best.loc[f, "candidate"])) for f in (V1, V2, V3)]
     base_key = (base_row["family"], base_row["candidate"])
-    if base_key in [k for _, k in picks]:  # best V3 is the baseline: one line, both names
+    if base_key in [k for _, k in picks]:  # the baseline is a family best: one line, both names
         picks = [(lab + ", = baseline" if k == base_key else lab, k) for lab, k in picks]
     else:
         picks.append((f"baseline ({base_row['candidate']})", base_key))

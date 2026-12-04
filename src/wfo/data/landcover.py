@@ -23,6 +23,10 @@ from wfo.grid.build_grid import Lattice, blocks
 log = logging.getLogger(__name__)
 
 _CENTRE = 0.5
+# GDAL warp: maximum error (input pixels) of the approximate transformer. GDAL's default
+# (0.125 px) made ~0.1 % of the nearest-neighbour pixels depend on the output extent;
+# 1e-6 px gives pixels independent of the extent (rasterio rejects 0). Numerical setting only.
+_WARP_TOLERANCE_PX = 1e-6
 
 MISSING_MESSAGE = """CORINE Land Cover raster not found: {path}
 
@@ -99,6 +103,7 @@ def read_clc(cfg: LandcoverConfig, path: Path, crs: str, pixels: Lattice) -> tup
             width=pixels.ncols,
             height=pixels.nrows,
             resampling=Resampling.nearest,
+            tolerance=_WARP_TOLERANCE_PX,
             src_nodata=src.nodata,
             nodata=src.nodata if src.nodata is not None else NODATA,
         ) as vrt:

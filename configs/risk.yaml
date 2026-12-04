@@ -73,19 +73,28 @@ dem:
   resampling: bilinear
 
 density:
-  kde_bandwidth_m: 2000.0         # Gaussian KDE, fixed bandwidth
+  # Gaussian KDE, fixed bandwidth. 5000 m from the Phase 2b calibration (decisions.md 2026-12-05;
+  # was 2000 m). Also sets the FIRMS buffer (firms.buffer_bandwidths x this = 15 km) and the
+  # grid lattice padding / CORINE download window.
+  kde_bandwidth_m: 5000.0
   # What the KDE counts (training years only, weight 1 each):
   #   events     = event points (baseline, decisions.md 2026-12-05)
   #   detections = filtered detections (Phase 6 sensitivity variant; large fires weigh more)
   unit: events
 
-# w_i = a*density_n + b*slope_n + c*veg_n; each component min-max normalised over
-# demand cells; w = 0 off demand cells; w sums to 1. Assumption, tested in Phase 6.
+# Risk weight w over the N demand cells (w = 0 off demand cells, sums to 1). Two forms:
+#   density_background (baseline, decisions.md 2026-12-05, Phase 2b calibration):
+#       w = (1 - background_share) * d / sum(d) + background_share / N
+#   weighted (previous baseline; Phase 6 sensitivity variant):
+#       w = a*density_n + b*slope_n + c*veg_n, components min-max normalised over demand cells
+# slope_mean, slope_max and veg_score are stored in grid.gpkg under either form.
 weights:
-  fire_density: 0.5   # a
-  slope: 0.25         # b
-  vegetation: 0.25    # c
-  slope_stat: mean    # which per-cell slope enters w: "mean" or "max"
+  form: density_background
+  background_share: 0.5   # eps; used by density_background
+  fire_density: 0.5       # a; used by weighted
+  slope: 0.25             # b; used by weighted
+  vegetation: 0.25        # c; used by weighted
+  slope_stat: mean        # which per-cell slope enters the weighted form: "mean" or "max"
 
 # Optional cross-check against the Kaggle "Investigative Wildfire Data for Turkey/NASA"
 # CSVs (manual download into data/raw/kaggle/). Skipped (and logged) if no files exist.

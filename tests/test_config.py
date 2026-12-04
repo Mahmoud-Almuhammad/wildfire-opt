@@ -72,6 +72,8 @@ def test_phase2_values_loaded():
     assert set(cfg.risk.landcover.class_scores) <= set(cfg.risk.landcover.forest_classes)
     assert cfg.path(cfg.paths.outputs.grid) == cfg.root / "data/processed/grid.gpkg"
     assert cfg.risk.density.unit == "events"
+    assert cfg.risk.density.kde_bandwidth_m == 5000.0
+    assert (cfg.risk.weights.form, cfg.risk.weights.background_share) == ("density_background", 0.5)
     assert (cfg.risk.events.link_distance_m, cfg.risk.events.max_day_gap_days) == (1000.0, 1)
     assert cfg.risk.landcover.gee.asset == "COPERNICUS/CORINE/V20/100m/2018"
 
@@ -92,7 +94,10 @@ INVALID_CASES = [
     ("region.yaml", "crs", "not-a-crs", "crs"),
     ("region.yaml", "sub_regions", [{"name": "a"}], "sub_regions[0].admin_name"),
     ("risk.yaml", "firms.train_years", [2021, 2012], "firms.train_years"),
-    ("risk.yaml", "weights", {"fire_density": 0, "slope": 0, "vegetation": 0, "slope_stat": "mean"}, "weights.fire_density"),
+    ("risk.yaml", "weights", {"form": "weighted", "background_share": 0.5, "fire_density": 0, "slope": 0,
+                              "vegetation": 0, "slope_stat": "mean"}, "weights.fire_density"),
+    ("risk.yaml", "weights.form", "linear", "weights.form"),
+    ("risk.yaml", "weights.background_share", 1.5, "weights.background_share"),
     ("risk.yaml", "weights.slope_stat", "median", "weights.slope_stat"),
     ("risk.yaml", "landcover.class_scores", {999: 0.5}, "landcover.class_scores"),
     ("risk.yaml", "landcover.sea_classes", [523, 312], "landcover.sea_classes"),
