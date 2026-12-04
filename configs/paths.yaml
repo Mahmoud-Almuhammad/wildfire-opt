@@ -19,6 +19,9 @@ outputs:
   firms_persistence: results/summary/firms_persistence_check.csv
   kaggle_comparison: results/summary/kaggle_vs_firms.csv
   manifest: results/summary/phase2_manifest.json
+  risk_calibration: results/summary/risk_calibration.csv                  # Phase 2b, one row per candidate
+  risk_calibration_summary: results/summary/risk_calibration_summary.json
+  capture_curves: results/figures/phase2b_capture_curves.png
   risk_map: results/figures/phase2_risk_map.png
   log: data/interim/grid_build.log
 

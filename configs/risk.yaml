@@ -93,3 +93,26 @@ kaggle:
   file_glob: "*.csv"
   satellites: ["N"]       # compare S-NPP rows only
   match_radius_m: 375.0   # a Kaggle point matches a FIRMS point of the same date within this distance (one VIIRS pixel)
+
+# Phase 2b: calibration of the risk weight w (evaluation only; the baseline above is
+# unchanged). Risk components are rebuilt from fit-window events and scored on
+# test-window events in demand cells. Both windows must lie inside firms.train_years:
+# validation years (2022-2025) are never used here (checked when the config loads).
+# Run: python -m wfo.grid.calibrate --config-dir configs
+calibration:
+  fit_years: [2012, 2017]          # events by start year used to build the density
+  test_years: [2018, 2021]         # events by start year used for scoring
+  exclude_years: [2021]            # every metric is also reported without these test years
+  # V1 density only: w = (1 - eps) * d / sum(d) + eps / N
+  density_bandwidths_m: [1000.0, 2000.0, 3000.0, 5000.0, 8000.0]
+  background_shares: [0.0, 0.1, 0.25, 0.5]
+  # V2 hazard only: min-max normalised components, alone or averaged
+  hazard_variants: [slope, vegetation, slope_vegetation]
+  # V3 current form a*d_n + b*s_n + c*v_n with b = c = (1 - a) / 2
+  combined_density_weights: [0.25, 0.5, 0.75, 1.0]
+  combined_bandwidths_m: [2000.0, 5000.0]
+  capture_top_fracs: [0.10, 0.25]  # capture rate = share of test events in the top q of demand cells by w
+  bootstrap_resamples: 1000        # resamples of test events for the CI of the log-score gain
+  ci_level: 0.95
+  seed: 0                          # bootstrap RNG seed (arbitrary; fixed for reproducibility)
+  curve_points: 201                # resolution of the capture curves in the figure
