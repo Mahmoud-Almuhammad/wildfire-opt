@@ -1,9 +1,10 @@
 # Data: raw/interim/processed are never committed (see docs/data_log.md)
-data/
+# Anchored with a leading slash so src/wfo/data/ (code) is NOT ignored.
+/data/
 
 # Raw run logs (summaries in results/summary/ are committed)
-results/runs/*
-!results/runs/.gitkeep
+/results/runs/*
+!/results/runs/.gitkeep
 
 # Python
 __pycache__/
