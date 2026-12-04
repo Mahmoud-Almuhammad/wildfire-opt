@@ -51,3 +51,77 @@ Format: date — decision — reason — status. Changes that deviate from the a
 - **Decision:** Synthetic instances (configs/synthetic.yaml) use illustrative parameters: helicopter 10 min setup + 200 km/h; engine 3 min setup + 50 km/h × detour 1.4; tower radius 6 km with 30 % random occlusion; 3 Gaussian risk hotspots (small) / 1 (tiny). small = 14×14 cells (1 km), 8 heli + 15 engine + 7 tower; tiny = 4×5 cells, 3 + 3 + 2. Coordinates are local metres (meta crs `local-metres`); IDs are 0..n−1.
 - **Reason:** Only for developing and testing Phases 4–5 before the real matrices exist. These values are not used in results. Accepted by Mahmud on 2026-12-04.
 - **Status:** Active.
+
+## 2026-12-04 — Phase 2 (data and risk grid), decided by Mahmud
+- **Decision:** Pilot region Muğla, whole province (OSM relation 223136). Grid of 1 km squares in EPSG:32635, aligned to multiples of 1000 m; a cell is kept if its centroid is in the province. Demand cell = forest_frac ≥ 0.30, where forest_frac is the share of CORINE pixels in S = {311, 312, 313, 321, 322, 323, 324}.
+- **Status:** Active. No sub-regions yet (Phase 6).
+
+- **Decision:** FIRMS: VIIRS S-NPP only. Filters in order: province buffered by 3 × KDE bandwidth, `type == 0`, `confidence != low`, ≥ 50 % of CORINE pixels within 190 m in S. ~~All detections are kept (density reflects detection counts, so large fires weigh more; no event clustering).~~
+- **Status:** Filters active. "All detections kept" **superseded on 2026-12-05** by fire events (below).
+
+- **Decision:** Train 2012–2021, validation 2022–2025. Validation counts never enter w.
+- **Status:** Active (tested: removing validation points leaves w unchanged, for both density units).
+
+- **Decision:** Risk weight w = 0.5·density_n + 0.25·slope_n + 0.25·veg_n, each component min–max normalised over demand cells, w = 0 off demand, Σw = 1. Vegetation scores 312: 1.0, 323: 0.9, 313: 0.8, 324: 0.7, 322: 0.6, 311: 0.5, 321: 0.4, other classes 0. Weights and scores are assumptions; sensitivity analysis in Phase 6.
+- **Status:** Active.
+
+- **Decision:** Second-objective fallback (roadmap §2 item 1): if Spearman ρ(f1, f2) > 0.95 in Phase 4, f2 becomes the risk weight not reachable within T minutes (option a). T is set in Phase 4 from a cited source. No cost data is collected.
+- **Status:** Conditional (Phase 4).
+
+- **Decision:** Phase 4 adds a "medium" synthetic instance (~100 km extent).
+- **Status:** To do in Phase 4.
+
+- **Decision:** The OGM fire inventory 2013–2025 (Zenodo DOI 10.5281/zenodo.21887740, CC BY 4.0, embargoed until publication) is a candidate external validation source.
+- **Status:** Candidate.
+
+- **Decision:** FIRMS input = the FIRMS country yearly summary files (no login), not the archive download.
+- **Reason:** Scripted download works, and `type` and `version` are present; `version` = 2 in every year 2012–2025, and type-2 counts are stable (10.0k–13.1k per year), so there is no sign of mixed processing versions. Decided by Mahmud on 2026-12-04; rerun and compare when the archive arrives.
+- **Status:** Active.
+
+- **Decision:** CORINE land filter: a grid cell is kept only if its centroid is in the province AND ≥ 50 % of its CORINE pixels are land (not sea 523, not no data) (`grid.min_land_frac: 0.5`).
+- **Reason:** The OSM province relation includes territorial sea (17,762 km² vs ~12,650 km² of land). Decided by Mahmud on 2026-12-04. Result: 12,424 cells vs 12,429 km² of OSM district land (agreement within 0.04 %).
+- **Status:** Active.
+
+## 2026-12-04 — Phase 2, implementation decisions
+- **Decision:** `slope_mean` (not `slope_max`) enters w (`weights.slope_stat: mean`); both are stored in grid.gpkg.
+- **Reason:** The mean describes the terrain of the whole cell; the max is driven by single 30 m pixels (cliffs, road cuts). Switchable for Phase 6.
+- **Status:** Active.
+
+- **Decision:** KDE = exact Gaussian kernel sum at cell centroids, in points per km² (each kernel integrates to 1); `fire_density` stores this raw density, and only its min–max normalised value enters w.
+- **Reason:** A unit-bearing raw density is interpretable and comparable across bandwidths; normalisation makes w independent of the unit.
+- **Status:** Active.
+
+- **Decision:** File locations live in `configs/paths.yaml` (raw inputs, outputs, download retries), loaded with the other configs.
+- **Reason:** No paths hard-coded in code; Phase 3 reuses it.
+- **Status:** Active.
+
+- **Decision:** CORINE pixel decoding is configurable: `grid_code` (official GeoTIFF, values 1–44, 48 = nodata, mapped to CLC codes with the standard legend) or `clc_code` (values 111–523). Unknown values are no data (= not land). Unexpected values under `grid_code` raise an error.
+- **Reason:** The official GeoTIFF and the Earth Engine asset store different values; decoding the wrong way would silently mislabel classes.
+- **Status:** Active (`clc_code` for the Earth Engine file).
+
+- **Decision:** Districts = the province relation's `subarea` members (OSM API) with polygons from Nominatim by OSM ID; Overpass is not used.
+- **Reason:** Overpass failed at every endpoint on 2026-12-04, and osmnx's tag query (OR semantics) returned 90 polygons including neighbourhoods and an island. The subarea list gives exactly the 13 districts.
+- **Status:** Active.
+
+## 2026-12-05 — Phase 2: fire events and CORINE source (decided by Mahmud)
+- **Decision:** The baseline fire density uses **fire events**, replacing "all detections kept". After all FIRMS filters (including the wildland mask), two detections are linked if they are within 1000 m and their acquisition dates differ by at most 1 day; events are the connected components (chaining allowed; cKDTree + union-find). Event point = centroid of the event's first-day detections. Baseline density = Gaussian KDE (h = 2 km) of training event points, weight 1 each. Detection-based density stays available (`density.unit: detections`) as a Phase 6 sensitivity variant.
+- **Reason:** 2021 dominated the detections: 3,775 of 6,345 in-buffer detections (59.5 %) and, after all filters, 3,041 of 3,621 training detections (84.0 %), so detection density mostly mapped the 2021 burn scars. The model is about initial attack, which depends on ignition frequency, not fire size. With events, 2021 is 47 of 257 training events (18.3 %).
+- **Status:** Active.
+
+- **Decision:** CORINE source = Google Earth Engine `COPERNICUS/CORINE/V20/100m/2018`, band `landcover`, version **V20**, downloaded in its native EPSG:3035 grid without resampling (`python -m wfo.data.corine_gee`), not the 20u1 GeoTIFF from the Copernicus site, which was unavailable on 2026-12-04. Masked pixels (written as 0) are no data = not land. Compare with 20u1 later if the site comes back. Logged in data_log.md.
+- **Status:** Active.
+
+## 2026-12-05 — Phase 2, implementation decisions
+- **Decision:** Training and validation detections are clustered into events separately; an event's split is its start year.
+- **Reason:** Keeps "validation never enters w" strict: a validation detection on 1 Jan 2022 cannot chain two training detections into one event. The cost is that a fire burning across New Year 2021/22 would count as two events (none was seen in the data).
+- **Status:** Active.
+
+- **Decision:** `duration_days` = last − first acquisition date + 1 (a single-day event has duration 1). Event ids are ordered by start date. grid.gpkg stores `event_count_train` / `event_count_val` (event points per cell) next to the detection counts.
+- **Status:** Active.
+
+- **Decision:** Persistent-detection check, as a diagnostic only: detections after filters 1–3 are binned on a 375 m grid (one VIIRS pixel), and each bin's distinct years, the number of detections that pass the wildland mask, and the distance to the nearest FIRMS type-2 detection are reported (`results/summary/firms_persistence_check.csv`). Nothing is removed.
+- **Reason:** Detects static heat sources (power plants, mines, landfills) that the `type` flag missed; there is no type-2 detection in or near Muğla. Result: the 24 bins detected in ≥ 3 years hold 119 detections, of which 7 pass the wildland mask; no filter change needed.
+- **Status:** Active.
+
+- **Decision:** The Earth Engine download window = grid lattice (province bounds + 3 × KDE bandwidth, rounded out to whole cells) + wildland radius (190 m), transformed to EPSG:3035 with densified edges and snapped outwards to native pixels. Too-large requests are split into four tiles recursively (`gee.max_split_depth: 4`). Earth Engine credentials stay in the user profile; the Cloud project ID is in `landcover.gee.project`. Signed download URLs are kept only in the git-ignored `.source.json`.
+- **Status:** Active.
