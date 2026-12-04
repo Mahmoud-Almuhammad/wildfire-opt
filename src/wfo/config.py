@@ -35,6 +35,7 @@ RISK_FILE = "risk.yaml"
 SCENARIOS_FILE = "scenarios.yaml"
 ALGORITHMS_FILE = "algorithms.yaml"
 SYNTHETIC_FILE = "synthetic.yaml"
+PATHS_FILE = "paths.yaml"
 
 
 # --------------------------------------------------------------------------
@@ -242,8 +243,19 @@ def _check_range(rng: tuple | None, key: str) -> None:
 
 @dataclass(frozen=True)
 class BoundaryConfig:
-    source: Optional[str]
-    admin_name: Optional[str]
+    source: str = checked(NON_EMPTY)
+    admin_name: str = checked(NON_EMPTY)
+    osm_query: str = checked(NON_EMPTY)
+    osm_relation_id: int = checked(POSITIVE)
+    district_admin_level: int = checked(POSITIVE)
+    expected_districts: int = checked(POSITIVE)
+    overpass_urls: tuple[str, ...] = checked(NON_EMPTY)
+    max_retries: int = checked(AT_LEAST_ONE)
+    retry_backoff_s: float = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        if not self.overpass_urls:
+            raise _Invalid("overpass_urls", "at least one Overpass URL is required")
 
 
 @dataclass(frozen=True)
@@ -254,13 +266,14 @@ class SubRegionConfig:
 
 @dataclass(frozen=True)
 class GridConfig:
-    cell_size_m: Optional[float] = checked(POSITIVE)
-    min_forest_frac: Optional[float] = checked(UNIT_INTERVAL)
+    cell_size_m: float = checked(POSITIVE)
+    min_forest_frac: float = checked(UNIT_INTERVAL)
+    min_land_frac: float = checked(UNIT_INTERVAL)
 
 
 @dataclass(frozen=True)
 class RegionConfig:
-    name: Optional[str]
+    name: str = checked(NON_EMPTY)
     crs: str
     boundary: BoundaryConfig
     sub_regions: tuple[SubRegionConfig, ...]
@@ -288,49 +301,91 @@ class RegionConfig:
 
 @dataclass(frozen=True)
 class FirmsConfig:
-    products: Optional[tuple[str, ...]]
-    train_years: Optional[tuple[int, int]]
-    validation_years: Optional[tuple[int, int]]
-    keep_types: Optional[tuple[int, ...]]
-    drop_low_confidence: Optional[bool]
+    products: tuple[str, ...]
+    satellites: tuple[str, ...] = checked(NON_EMPTY)
+    train_years: tuple[int, int]
+    validation_years: tuple[int, int]
+    keep_types: tuple[int, ...]
+    drop_low_confidence: bool
+    low_confidence_values: tuple[str, ...] = checked(NON_EMPTY)
+    url_template: str = checked(NON_EMPTY)
+    file_glob: str = checked(NON_EMPTY)
+    buffer_bandwidths: float = checked(NON_NEGATIVE)
+    wildland_radius_m: float = checked(POSITIVE)
+    wildland_min_frac: float = checked(UNIT_INTERVAL)
 
     def __post_init__(self) -> None:
         _check_range(self.train_years, "train_years")
         _check_range(self.validation_years, "validation_years")
-        if self.train_years and self.validation_years:
-            if self.train_years[1] >= self.validation_years[0]:
-                raise _Invalid(
-                    "validation_years", "validation years must start after the training years"
-                )
+        if self.train_years[1] >= self.validation_years[0]:
+            raise _Invalid("validation_years", "validation years must start after the training years")
+        if "{year}" not in self.url_template:
+            raise _Invalid("url_template", "must contain the placeholder {year}")
+
+    @property
+    def years(self) -> range:
+        """All years from the first training year to the last validation year."""
+        return range(self.train_years[0], self.validation_years[1] + 1)
+
+
+PIXEL_VALUE_ENCODINGS = ("grid_code", "clc_code")
 
 
 @dataclass(frozen=True)
 class LandcoverConfig:
-    source: Optional[str]
-    forest_classes: Optional[tuple[int, ...]]
-    class_scores: Optional[dict[int, float]] = checked(UNIT_INTERVAL)
+    source: str = checked(NON_EMPTY)
+    path: str = checked(NON_EMPTY)
+    pixel_values: str
+    resolution_m: float = checked(POSITIVE)
+    forest_classes: tuple[int, ...]
+    sea_classes: tuple[int, ...]
+    class_scores: dict[int, float] = checked(UNIT_INTERVAL)
+
+    def __post_init__(self) -> None:
+        if self.pixel_values not in PIXEL_VALUE_ENCODINGS:
+            raise _Invalid("pixel_values", f"must be one of {PIXEL_VALUE_ENCODINGS}, got {self.pixel_values!r}")
+        if not self.forest_classes:
+            raise _Invalid("forest_classes", "at least one class is required")
+        overlap = set(self.forest_classes) & set(self.sea_classes)
+        if overlap:
+            raise _Invalid("sea_classes", f"classes {sorted(overlap)} are also in forest_classes")
+        extra = set(self.class_scores) - set(self.forest_classes)
+        if extra:
+            raise _Invalid("class_scores", f"classes {sorted(extra)} are not in forest_classes")
 
 
 @dataclass(frozen=True)
 class DemConfig:
-    source: Optional[str]
+    source: str = checked(NON_EMPTY)
+    url_template: str = checked(NON_EMPTY)
+    resolution_m: float = checked(POSITIVE)
+    resampling: str = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        if "{name}" not in self.url_template:
+            raise _Invalid("url_template", "must contain the placeholder {name}")
 
 
 @dataclass(frozen=True)
 class DensityConfig:
-    kde_bandwidth_m: Optional[float] = checked(POSITIVE)
+    kde_bandwidth_m: float = checked(POSITIVE)
+
+
+SLOPE_STATS = ("mean", "max")
 
 
 @dataclass(frozen=True)
 class RiskWeightsConfig:
-    fire_density: Optional[float] = checked(NON_NEGATIVE)
-    slope: Optional[float] = checked(NON_NEGATIVE)
-    vegetation: Optional[float] = checked(NON_NEGATIVE)
+    fire_density: float = checked(NON_NEGATIVE)
+    slope: float = checked(NON_NEGATIVE)
+    vegetation: float = checked(NON_NEGATIVE)
+    slope_stat: str
 
     def __post_init__(self) -> None:
-        values = (self.fire_density, self.slope, self.vegetation)
-        if all(v is not None for v in values) and sum(values) <= 0:
+        if self.fire_density + self.slope + self.vegetation <= 0:
             raise _Invalid("fire_density", "risk weights must not all be zero")
+        if self.slope_stat not in SLOPE_STATS:
+            raise _Invalid("slope_stat", f"must be one of {SLOPE_STATS}, got {self.slope_stat!r}")
 
 
 @dataclass(frozen=True)
@@ -513,6 +568,37 @@ class SyntheticConfig:
 
 
 # --------------------------------------------------------------------------
+# paths.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RawPathsConfig:
+    osm: str = checked(NON_EMPTY)
+    firms: str = checked(NON_EMPTY)
+    dem: str = checked(NON_EMPTY)
+    kaggle: str = checked(NON_EMPTY)
+
+
+@dataclass(frozen=True)
+class OutputPathsConfig:
+    admin: str = checked(NON_EMPTY)
+    grid: str = checked(NON_EMPTY)
+    firms_filtered: str = checked(NON_EMPTY)
+    firms_filter_counts: str = checked(NON_EMPTY)
+    kaggle_comparison: str = checked(NON_EMPTY)
+    manifest: str = checked(NON_EMPTY)
+    risk_map: str = checked(NON_EMPTY)
+    log: str = checked(NON_EMPTY)
+
+
+@dataclass(frozen=True)
+class PathsConfig:
+    raw: RawPathsConfig
+    outputs: OutputPathsConfig
+
+
+# --------------------------------------------------------------------------
 # Public loaders
 # --------------------------------------------------------------------------
 
@@ -524,6 +610,28 @@ class ProjectConfig:
     scenarios: ScenariosConfig
     algorithms: AlgorithmsConfig
     synthetic: SyntheticConfig
+    paths: PathsConfig
+    config_dir: Path
+
+    def __post_init__(self) -> None:
+        cell = self.region.grid.cell_size_m
+        res = self.risk.landcover.resolution_m
+        if not float(cell / res).is_integer():
+            raise ConfigError(
+                self.config_dir / REGION_FILE,
+                "grid.cell_size_m",
+                f"{cell} must be a multiple of landcover.resolution_m ({res}) in {RISK_FILE}",
+            )
+
+    @property
+    def root(self) -> Path:
+        """Project root: relative paths in the configs are relative to it."""
+        return self.config_dir.resolve().parent
+
+    def path(self, p: str | os.PathLike) -> Path:
+        """Resolve a config path (relative paths are relative to the project root)."""
+        p = Path(p)
+        return p if p.is_absolute() else self.root / p
 
 
 def default_config_dir() -> Path:
@@ -564,6 +672,10 @@ def load_synthetic(path: str | os.PathLike | None = None) -> SyntheticConfig:
     return load_config(SyntheticConfig, _resolve(path, SYNTHETIC_FILE))
 
 
+def load_paths(path: str | os.PathLike | None = None) -> PathsConfig:
+    return load_config(PathsConfig, _resolve(path, PATHS_FILE))
+
+
 def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
     """Load every config file from ``config_dir`` (default: :func:`default_config_dir`)."""
     d = Path(config_dir) if config_dir is not None else default_config_dir()
@@ -573,4 +685,6 @@ def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
         scenarios=load_scenarios(d / SCENARIOS_FILE),
         algorithms=load_algorithms(d / ALGORITHMS_FILE),
         synthetic=load_synthetic(d / SYNTHETIC_FILE),
+        paths=load_paths(d / PATHS_FILE),
+        config_dir=d,
     )

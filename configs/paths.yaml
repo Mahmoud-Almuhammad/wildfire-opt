@@ -1,0 +1,19 @@
+# File locations. Relative paths are relative to the project root (the parent of
+# the config directory). data/ is git-ignored; results/summary and results/figures
+# are committed.
+
+raw:
+  osm: data/raw/osm         # province + district polygons (osmnx) and download record
+  firms: data/raw/firms     # FIRMS CSVs (scripted country files and/or manual archive files)
+  dem: data/raw/dem         # Copernicus GLO-30 tiles
+  kaggle: data/raw/kaggle   # optional Kaggle Türkiye CSVs (manual)
+
+outputs:
+  admin: data/processed/admin.gpkg                         # layers: province, districts
+  grid: data/processed/grid.gpkg                           # layer: grid
+  firms_filtered: data/processed/firms_filtered.gpkg       # layer: firms
+  firms_filter_counts: results/summary/firms_filter_counts.csv
+  kaggle_comparison: results/summary/kaggle_vs_firms.csv
+  manifest: results/summary/phase2_manifest.json
+  risk_map: results/figures/phase2_risk_map.png
+  log: data/interim/grid_build.log
