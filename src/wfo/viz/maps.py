@@ -1,0 +1,100 @@
+"""Maps for checking the risk grid.
+
+Colours follow a validated reference palette: sequential = one blue ramp
+(light -> dark), the point overlay uses the first contrasting categorical hue
+(orange) with a thin surface-coloured ring, borders and text use neutral inks.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+
+from wfo.units import M_PER_KM
+
+# Reference palette (dataviz skill, references/palette.md), light mode.
+BLUE_RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]
+POINT_COLOUR = "#f47230"
+NON_DEMAND = "#efefef"
+SURFACE = "#ffffff"
+TEXT_PRIMARY = "#191919"
+TEXT_SECONDARY = "#666666"
+
+# Districts named in the figure (large 2021 fires) - a visual check, not a model input.
+LABELLED_DISTRICTS = ("Milas", "Marmaris", "Köyceğiz")
+CHECK_YEAR = 2021
+DPI = 300
+
+
+def risk_map(grid, points, province, districts, cfg, out_path: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    import matplotlib.patheffects as pe
+
+    demand = grid[grid["is_demand"]]
+    other = grid[~grid["is_demand"]]
+    n_classes = len(BLUE_RAMP)
+    # Quantile classes: w is strongly right-skewed (KDE peaks), equal-count bins keep the pattern readable.
+    edges = np.quantile(demand["w"], np.linspace(0, 1, n_classes + 1))
+    edges = np.unique(edges)
+    cmap = ListedColormap(BLUE_RAMP[: len(edges) - 1])
+    norm = BoundaryNorm(edges, cmap.N)
+
+    fig, ax = plt.subplots(figsize=(10, 7.2), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    other.plot(ax=ax, color=NON_DEMAND, linewidth=0)
+    demand.plot(ax=ax, column="w", cmap=cmap, norm=norm, linewidth=0)
+    districts.boundary.plot(ax=ax, color=TEXT_SECONDARY, linewidth=0.4)
+    province.boundary.plot(ax=ax, color=TEXT_PRIMARY, linewidth=0.8)
+
+    yr = points[(points["year"] == CHECK_YEAR) & (points["split"] == "train")]
+    ax.scatter(yr.geometry.x, yr.geometry.y, s=3, color=POINT_COLOUR, edgecolors=SURFACE, linewidths=0.2,
+               zorder=5)
+
+    halo = [pe.withStroke(linewidth=2.5, foreground=SURFACE)]
+    for _, d in districts[districts["name"].isin(LABELLED_DISTRICTS)].iterrows():
+        p = d.geometry.representative_point()
+        ax.annotate(d["name"], (p.x, p.y), fontsize=9, color=TEXT_PRIMARY, ha="center", path_effects=halo, zorder=6)
+
+    xmin, ymin, xmax, ymax = grid.total_bounds
+    ax.set_xlim(xmin, xmax)
+    ax.set_ylim(ymin, ymax)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for s in ax.spines.values():
+        s.set_visible(False)
+
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
+    cb = fig.colorbar(sm, ax=ax, fraction=0.03, pad=0.01, spacing="uniform")
+    cb.set_label("risk weight w (quantile classes over demand cells)", color=TEXT_PRIMARY, fontsize=8)
+    cb.ax.tick_params(labelsize=7, colors=TEXT_SECONDARY)
+    cb.ax.set_yticks(edges)
+    cb.ax.set_yticklabels([f"{e:.1e}" for e in edges])
+    cb.outline.set_visible(False)
+
+    handles = [
+        Line2D([], [], marker="o", linestyle="", markersize=4, color=POINT_COLOUR, markeredgecolor=SURFACE,
+               label=f"FIRMS detections {CHECK_YEAR} (training, after filters)"),
+        Patch(facecolor=NON_DEMAND, label=f"land, not demand (forest_frac < {cfg.region.grid.min_forest_frac:.2f})"),
+        Line2D([], [], color=TEXT_SECONDARY, linewidth=0.6, label="district borders (OSM)"),
+    ]
+    ax.legend(handles=handles, loc="lower left", fontsize=7, frameon=True, framealpha=0.9, edgecolor=NON_DEMAND)
+    n_dem = len(demand)
+    ax.set_title(
+        f"Muğla risk grid: {len(grid):,} cells of {cfg.region.grid.cell_size_m / M_PER_KM:.0f} km, "
+        f"{n_dem:,} demand cells; w = {cfg.risk.weights.fire_density}·density + "
+        f"{cfg.risk.weights.slope}·slope + {cfg.risk.weights.vegetation}·vegetation",
+        fontsize=9, color=TEXT_PRIMARY, loc="left",
+    )
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)

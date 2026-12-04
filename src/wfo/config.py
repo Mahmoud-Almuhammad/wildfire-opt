@@ -247,15 +247,16 @@ class BoundaryConfig:
     admin_name: str = checked(NON_EMPTY)
     osm_query: str = checked(NON_EMPTY)
     osm_relation_id: int = checked(POSITIVE)
-    district_admin_level: int = checked(POSITIVE)
+    osm_api_relation_url: str = checked(NON_EMPTY)
+    district_role: str = checked(NON_EMPTY)
     expected_districts: int = checked(POSITIVE)
-    overpass_urls: tuple[str, ...] = checked(NON_EMPTY)
+    http_user_agent: str = checked(NON_EMPTY)
     max_retries: int = checked(AT_LEAST_ONE)
     retry_backoff_s: float = checked(NON_NEGATIVE)
 
     def __post_init__(self) -> None:
-        if not self.overpass_urls:
-            raise _Invalid("overpass_urls", "at least one Overpass URL is required")
+        if "{id}" not in self.osm_api_relation_url:
+            raise _Invalid("osm_api_relation_url", "must contain the placeholder {id}")
 
 
 @dataclass(frozen=True)
@@ -389,12 +390,20 @@ class RiskWeightsConfig:
 
 
 @dataclass(frozen=True)
+class KaggleConfig:
+    file_glob: str = checked(NON_EMPTY)
+    satellites: tuple[str, ...] = checked(NON_EMPTY)
+    match_radius_m: float = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
 class RiskConfig:
     firms: FirmsConfig
     landcover: LandcoverConfig
     dem: DemConfig
     density: DensityConfig
     weights: RiskWeightsConfig
+    kaggle: KaggleConfig
 
 
 # --------------------------------------------------------------------------
@@ -593,9 +602,17 @@ class OutputPathsConfig:
 
 
 @dataclass(frozen=True)
+class DownloadConfig:
+    max_retries: int = checked(AT_LEAST_ONE)
+    retry_backoff_s: float = checked(NON_NEGATIVE)
+    timeout_s: float = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
 class PathsConfig:
     raw: RawPathsConfig
     outputs: OutputPathsConfig
+    download: DownloadConfig
 
 
 # --------------------------------------------------------------------------

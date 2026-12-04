@@ -54,3 +54,10 @@ weights:
   slope: 0.25         # b
   vegetation: 0.25    # c
   slope_stat: mean    # which per-cell slope enters w: "mean" or "max"
+
+# Optional cross-check against the Kaggle "Investigative Wildfire Data for Turkey/NASA"
+# CSVs (manual download into data/raw/kaggle/). Skipped (and logged) if no files exist.
+kaggle:
+  file_glob: "*.csv"
+  satellites: ["N"]       # compare S-NPP rows only
+  match_radius_m: 375.0   # a Kaggle point matches a FIRMS point of the same date within this distance (one VIIRS pixel)

@@ -98,7 +98,7 @@ INVALID_CASES = [
     ("risk.yaml", "firms.validation_years", [2020, 2025], "firms.validation_years"),
     ("risk.yaml", "dem.url_template", "https://example.org/x.tif", "dem.url_template"),
     ("region.yaml", "boundary.osm_relation_id", -1, "boundary.osm_relation_id"),
-    ("region.yaml", "boundary.overpass_urls", [], "boundary.overpass_urls"),
+    ("region.yaml", "boundary.osm_api_relation_url", "https://example.org/x", "boundary.osm_api_relation_url"),
     ("region.yaml", "grid.min_land_frac", 1.5, "grid.min_land_frac"),
     ("region.yaml", "grid.cell_size_m", None, "grid.cell_size_m"),
     ("paths.yaml", "outputs.grid", "", "outputs.grid"),
