@@ -10,8 +10,13 @@ each step is counted per year (roadmap §2 item 7, decisions.md 2026-12-04):
     wildland      >= wildland_min_frac of CORINE pixels within wildland_radius_m are wildland
     labelled      year falls in the training or the validation period
 
-All detections are kept (no event clustering): density reflects detection
-counts, so large fires weigh more.
+The kept detections are grouped into fire events in wfo.data.events; the
+baseline fire density counts events (decisions.md 2026-12-05).
+
+:func:`persistence_check` is a diagnostic for static heat sources that the
+``type`` flag missed: it bins the detections that passed filters 1-3 on a
+~VIIRS-pixel grid, counts the distinct years each bin was detected in, and
+shows how many of them survive the wildland mask. It removes nothing.
 """
 
 from __future__ import annotations
@@ -23,6 +28,7 @@ from typing import Callable
 import numpy as np
 import pandas as pd
 import shapely
+from scipy.spatial import cKDTree
 
 from wfo.config import DownloadConfig, FirmsConfig
 from wfo.data.download import fetch
@@ -34,6 +40,7 @@ DEDUP_COLUMNS = ("latitude", "longitude", "acq_date", "acq_time", "satellite")
 STEPS = ("raw", "in_buffer", "type0", "conf_not_low", "wildland", "labelled")
 TRAIN, VAL, UNUSED = "train", "val", "unused"
 TOTAL = "total"
+STATIC_LAND_TYPE = 2  # FIRMS `type` code for "other static land source" (persistent hot spots)
 
 
 class FirmsError(RuntimeError):
@@ -89,6 +96,22 @@ def label_split(years: np.ndarray, train: tuple[int, int], val: tuple[int, int])
     return out
 
 
+def prefilter(df: pd.DataFrame, buffer_geom, cfg: FirmsConfig, record: Callable | None = None) -> pd.DataFrame:
+    """Filters 1-3 (buffer, type, confidence); keeps the input index."""
+    cur = df[shapely.contains_xy(buffer_geom, df["x"].to_numpy(), df["y"].to_numpy())]
+    if record:
+        record("in_buffer", cur)
+    cur = cur[cur["type"].isin(cfg.keep_types)]
+    if record:
+        record("type0", cur)
+    if cfg.drop_low_confidence:
+        low = {v.lower() for v in cfg.low_confidence_values}
+        cur = cur[~cur["confidence"].astype(str).str.lower().isin(low)]
+    if record:
+        record("conf_not_low", cur)
+    return cur
+
+
 def apply_filters(
     df: pd.DataFrame,
     buffer_geom,
@@ -97,7 +120,8 @@ def apply_filters(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Apply the filters in order. ``df`` needs projected ``x``, ``y`` columns.
 
-    Returns (kept points with a ``split`` column, counts table step x year).
+    Returns (kept points with ``split``, ``wildland_frac`` and ``src_index`` (the
+    row label in ``df``) columns, counts table step x year).
     """
     years = sorted(set(cfg.years) | set(df["year"].unique().tolist()))
     counts = pd.DataFrame(0, index=list(STEPS), columns=years, dtype=int)
@@ -107,14 +131,7 @@ def apply_filters(
         counts.loc[step, vc.index] = vc.to_numpy()
 
     record("raw", df)
-    cur = df[shapely.contains_xy(buffer_geom, df["x"].to_numpy(), df["y"].to_numpy())]
-    record("in_buffer", cur)
-    cur = cur[cur["type"].isin(cfg.keep_types)]
-    record("type0", cur)
-    if cfg.drop_low_confidence:
-        low = {v.lower() for v in cfg.low_confidence_values}
-        cur = cur[~cur["confidence"].astype(str).str.lower().isin(low)]
-    record("conf_not_low", cur)
+    cur = prefilter(df, buffer_geom, cfg, record)
     frac = wildland_frac(cur["x"].to_numpy(), cur["y"].to_numpy())
     cur = cur.assign(wildland_frac=frac)
     cur = cur[cur["wildland_frac"] >= cfg.wildland_min_frac]
@@ -125,4 +142,44 @@ def apply_filters(
 
     counts[TOTAL] = counts.sum(axis=1)
     counts.index.name = "step"
-    return cur.reset_index(drop=True), counts
+    return cur.assign(src_index=cur.index.to_numpy()).reset_index(drop=True), counts
+
+
+def persistence_check(points: pd.DataFrame, kept: np.ndarray, static: pd.DataFrame, bin_m: float) -> pd.DataFrame:
+    """Per bin of ``bin_m`` metres over ``points`` (detections before the wildland
+    mask): detections, distinct days and years, how many detections passed all
+    filters (``kept``, boolean per point) and the distance from the bin's centroid
+    to the nearest ``static`` point (FIRMS type 2). Sorted most persistent first."""
+    cols = ["bin_x", "bin_y", "x", "y", "n_detections", "n_kept", "n_days", "n_years", "years", "nearest_static_m"]
+    if points.empty:
+        return pd.DataFrame(columns=cols)
+    df = points.assign(
+        bin_x=np.floor(points["x"].to_numpy() / bin_m).astype(np.int64),
+        bin_y=np.floor(points["y"].to_numpy() / bin_m).astype(np.int64),
+        day=points["acq_date"].dt.normalize(),
+        kept=np.asarray(kept, dtype=bool),
+    )
+    g = df.groupby(["bin_x", "bin_y"])
+    t = pd.DataFrame({
+        "x": g["x"].mean(),
+        "y": g["y"].mean(),
+        "n_detections": g.size(),
+        "n_kept": g["kept"].sum().astype(np.int64),
+        "n_days": g["day"].nunique(),
+        "n_years": g["year"].nunique(),
+        "years": g["year"].agg(lambda v: " ".join(str(y) for y in sorted(set(v)))),
+    }).reset_index()  # fmt: skip
+    if len(static):
+        d, _ = cKDTree(static[["x", "y"]].to_numpy()).query(t[["x", "y"]].to_numpy())
+        t["nearest_static_m"] = d
+    else:
+        t["nearest_static_m"] = np.inf
+    return t.sort_values(["n_years", "n_days", "n_detections"], ascending=False, kind="stable").reset_index(drop=True)[cols]
+
+
+def persistence_distribution(table: pd.DataFrame) -> pd.DataFrame:
+    """Bins and detections by the number of distinct years a bin was detected in."""
+    return table.groupby("n_years").agg(
+        bins=("n_detections", "size"), detections=("n_detections", "sum"), kept=("n_kept", "sum"),
+        bins_with_kept=("n_kept", lambda v: int((v > 0).sum())),
+    )

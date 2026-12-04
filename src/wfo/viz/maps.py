@@ -91,7 +91,9 @@ def risk_map(grid, points, province, districts, cfg, out_path: Path) -> None:
     ax.set_title(
         f"Muğla risk grid: {len(grid):,} cells of {cfg.region.grid.cell_size_m / M_PER_KM:.0f} km, "
         f"{n_dem:,} demand cells; w = {cfg.risk.weights.fire_density}·density + "
-        f"{cfg.risk.weights.slope}·slope + {cfg.risk.weights.vegetation}·vegetation",
+        f"{cfg.risk.weights.slope}·slope + {cfg.risk.weights.vegetation}·vegetation\n"
+        f"density = Gaussian KDE (h = {cfg.risk.density.kde_bandwidth_m / M_PER_KM:.0f} km) of FIRMS fire "
+        f"{cfg.risk.density.unit}, {cfg.risk.firms.train_years[0]}–{cfg.risk.firms.train_years[1]}",
         fontsize=9, color=TEXT_PRIMARY, loc="left",
     )
     out_path = Path(out_path)

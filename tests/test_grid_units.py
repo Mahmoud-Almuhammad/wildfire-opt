@@ -131,26 +131,32 @@ def test_wildland_fraction(lc_cfg):
 
 
 def test_read_clc_missing_file_explains_download(lc_cfg, tmp_path):
-    with pytest.raises(FileNotFoundError, match="EU Login"):
+    with pytest.raises(FileNotFoundError, match="corine_gee"):
         landcover.read_clc(lc_cfg, tmp_path / "nope.tif", "EPSG:32635", Lattice(0, 1000, 100, 10, 10))
 
 
-def test_read_clc_reprojects_and_decodes(lc_cfg, tmp_path):
+@pytest.mark.parametrize("encoding, west, east, nodata", [("grid_code", 24, 12, 48), ("clc_code", 312, 211, 0)])
+def test_read_clc_reprojects_and_decodes(lc_cfg, tmp_path, encoding, west, east, nodata):
+    import dataclasses
+
     import rasterio
     from rasterio.transform import from_origin
 
-    # source in EPSG:32635 on a 50 m grid; west half grid code 24 (312), east half 12 (211)
-    src = np.full((40, 40), 12, dtype=np.uint8)
-    src[:, :20] = 24
+    # source in EPSG:32635 on a 50 m grid; west half 312, east half 211; one masked corner
+    src = np.full((40, 40), east, dtype=np.uint16)
+    src[:, :20] = west
+    src[:4, :4] = nodata
     path = tmp_path / "clc.tif"
-    with rasterio.open(path, "w", driver="GTiff", height=40, width=40, count=1, dtype="uint8",
-                       crs="EPSG:32635", transform=from_origin(500000, 4100000, 50, 50), nodata=48) as dst:
+    with rasterio.open(path, "w", driver="GTiff", height=40, width=40, count=1, dtype="uint16",
+                       crs="EPSG:32635", transform=from_origin(500000, 4100000, 50, 50), nodata=nodata) as dst:
         dst.write(src, 1)
     pixels = Lattice(x0=500000.0, y0=4100000.0, cell=100.0, nrows=20, ncols=20)
-    clc, info = landcover.read_clc(lc_cfg, path, "EPSG:32635", pixels)
+    cfg = dataclasses.replace(lc_cfg, pixel_values=encoding)
+    clc, info = landcover.read_clc(cfg, path, "EPSG:32635", pixels)
     assert clc.codes.shape == (20, 20)
-    assert (clc.codes[:, :10] == 312).all() and (clc.codes[:, 10:] == 211).all()
-    assert info["share_nodata"] == 0.0
+    assert (clc.codes[:2, :2] == landcover.NODATA).all()  # masked -> no data (not land)
+    assert (clc.codes[2:, :10] == 312).all() and (clc.codes[:, 10:] == 211).all()
+    assert info["share_nodata"] == pytest.approx(4 / 400)
 
 
 # ---------------------------------------------------------------- DEM / slope

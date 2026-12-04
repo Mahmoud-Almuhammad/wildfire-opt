@@ -1,10 +1,12 @@
 """Build the risk grid from raw data:  python -m wfo.grid.build --config-dir configs
 
 Steps: OSM boundary -> aligned lattice -> CORINE (land, forest_frac, veg_score)
--> DEM slope -> FIRMS filters and train/val split -> KDE fire density -> risk
-weights -> outputs (grid.gpkg, admin.gpkg, firms_filtered.gpkg, filter counts,
-manifest, risk map). Missing raw files are downloaded and cached under data/raw/
-(except CORINE, which needs a manual download).
+-> DEM slope -> FIRMS filters and train/val split -> fire events -> KDE fire
+density (events or detections, density.unit) -> risk weights -> outputs
+(grid.gpkg, admin.gpkg, firms_filtered.gpkg, firms_events.gpkg, filter, event
+and persistence tables, manifest, risk map). Missing OSM, FIRMS and DEM files
+are downloaded and cached under data/raw/; CORINE comes from
+``python -m wfo.data.corine_gee``.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ import pandas as pd
 import shapely
 
 from wfo.config import ProjectConfig, default_config_dir, load_all
-from wfo.data import boundary, dem, firms, kaggle, landcover
+from wfo.data import boundary, dem, events, firms, kaggle, landcover
 from wfo.data.download import file_record
 from wfo.grid.build_grid import Lattice, aggregate_by_centre
 from wfo.grid.risk import M2_PER_KM2, kde_gaussian, risk_weights
@@ -34,9 +36,11 @@ log = logging.getLogger("wfo.grid.build")
 
 GRID_LAYER = "grid"
 FIRMS_LAYER = "firms"
+EVENTS_LAYER = "events"
 GRID_COLUMNS = [
     "cell_id", "forest_frac", "veg_score", "slope_mean", "slope_max", "fire_density",
-    "fire_count_train", "fire_count_val", "is_demand", "w", "land_frac",
+    "fire_count_train", "fire_count_val", "event_count_train", "event_count_val",
+    "is_demand", "w", "land_frac",
 ]  # fmt: skip
 W_QUANTILES = (0.0, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0)
 
@@ -44,8 +48,10 @@ W_QUANTILES = (0.0, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0)
 @dataclass
 class GridResult:
     grid: gpd.GeoDataFrame
-    points: pd.DataFrame
+    points: pd.DataFrame  # kept detections with split and event_id
+    events: pd.DataFrame
     counts: pd.DataFrame
+    persistence: pd.DataFrame
     lattice: Lattice
 
 
@@ -74,7 +80,8 @@ def compute_grid(
     """Pure computation of the grid from prepared inputs (no I/O).
 
     ``points`` are FIRMS detections with projected ``x``, ``y`` and the columns
-    ``year``, ``type``, ``confidence``. ``slope_*`` are per lattice cell.
+    ``acq_date``, ``year``, ``type``, ``confidence``. ``slope_*`` are per lattice cell.
+    Only training-split points or events enter fire_density and w.
     """
     g, lc, f, risk = cfg.region.grid, cfg.risk.landcover, cfg.risk.firms, cfg.risk
     h = risk.density.kde_bandwidth_m
@@ -93,12 +100,24 @@ def compute_grid(
         return landcover.wildland_fraction_at_points(x, y, clc, lc.forest_classes, f.wildland_radius_m)
 
     kept, counts = firms.apply_filters(points, buffer_geom, wild, f)
+    kept, ev = events.build_events(kept, risk.events)
     train = kept[kept["split"] == firms.TRAIN]
     val = kept[kept["split"] == firms.VAL]
+    ev_train = ev[ev["split"] == firms.TRAIN]
+    ev_val = ev[ev["split"] == firms.VAL]
+    log.info("events: %d train (%d detections), %d val (%d detections)",
+             len(ev_train), len(train), len(ev_val), len(val))
 
-    density = kde_gaussian(train["x"], train["y"], cx[ids], cy[ids], h)
+    src = ev_train if risk.density.unit == "events" else train
+    density = kde_gaussian(src["x"], src["y"], cx[ids], cy[ids], h)
     count_train = lattice.count_points(train["x"], train["y"])[ids]
     count_val = lattice.count_points(val["x"], val["y"])[ids]
+    ev_count_train = lattice.count_points(ev_train["x"], ev_train["y"])[ids]
+    ev_count_val = lattice.count_points(ev_val["x"], ev_val["y"])[ids]
+
+    pre = firms.prefilter(points, buffer_geom, f)
+    static = points[points["type"] == firms.STATIC_LAND_TYPE]
+    persistence = firms.persistence_check(pre, pre.index.isin(kept["src_index"]), static, f.persistence_bin_m)
 
     is_demand = forest_frac[ids] >= g.min_forest_frac
     slope_for_w = (slope_mean if risk.weights.slope_stat == "mean" else slope_max)[ids]
@@ -117,6 +136,8 @@ def compute_grid(
             "fire_density": density,
             "fire_count_train": count_train.astype(np.int64),
             "fire_count_val": count_val.astype(np.int64),
+            "event_count_train": ev_count_train.astype(np.int64),
+            "event_count_val": ev_count_val.astype(np.int64),
             "is_demand": is_demand,
             "w": w,
             "land_frac": land_frac[ids],
@@ -124,7 +145,7 @@ def compute_grid(
         geometry=lattice.polygons(ids),
         crs=cfg.region.crs,
     )
-    return GridResult(grid=grid, points=kept, counts=counts, lattice=lattice)
+    return GridResult(grid=grid, points=kept, events=ev, counts=counts, persistence=persistence, lattice=lattice)
 
 
 def w_summary(grid: gpd.GeoDataFrame) -> dict:
@@ -196,10 +217,25 @@ def _prepare_firms(cfg: ProjectConfig, args) -> tuple[pd.DataFrame, dict]:
         "files": [file_record(p) for p in files],
         "read": stats,
         "rows_by_year_version_type": {
-            str(k): v for k, v in firms.describe_versions(df).to_dict(orient="index").items()
+            str(year): {f"version={ver} type={typ}": int(n) for (ver, typ), n in row.items()}
+            for year, row in firms.describe_versions(df).to_dict(orient="index").items()
         },
     }
     return df, info
+
+
+def _with_place(df: pd.DataFrame, districts_m: gpd.GeoDataFrame, crs: str) -> pd.DataFrame:
+    """Add latitude, longitude and the OSM district name of each x, y point."""
+    if df.empty:
+        return df.assign(latitude=[], longitude=[], district=[])
+    from pyproj import Transformer
+
+    tr = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    lon, lat = tr.transform(df["x"].to_numpy(), df["y"].to_numpy())
+    pts = gpd.GeoDataFrame(geometry=gpd.points_from_xy(df["x"], df["y"]), crs=crs, index=df.index)
+    joined = gpd.sjoin(pts, districts_m[["name", "geometry"]], how="left", predicate="within")
+    name = joined.loc[~joined.index.duplicated(), "name"].reindex(df.index)
+    return df.assign(latitude=lat, longitude=lon, district=name.fillna("(outside districts)").to_numpy())
 
 
 def _config_snapshot(cfg: ProjectConfig) -> dict:
@@ -241,42 +277,80 @@ def run(cfg: ProjectConfig, args) -> dict:
 
     # outputs
     out = {k: cfg.path(v) for k, v in dataclasses.asdict(P).items()}
+    districts_m = districts_ll.to_crs(crs)
     _write_gpkg(grid[["cell_id", "geometry", *GRID_COLUMNS[1:]]], out["grid"], GRID_LAYER, True)
     _write_gpkg(province_ll.to_crs(crs), out["admin"], boundary.PROVINCE_LAYER, True)
-    _write_gpkg(districts_ll.to_crs(crs), out["admin"], boundary.DISTRICTS_LAYER, False)
+    _write_gpkg(districts_m, out["admin"], boundary.DISTRICTS_LAYER, False)
     pts = res.points
-    pts_cols = ["acq_date", "acq_time", "year", "split", "latitude", "longitude", "confidence", "frp",
+    pts_cols = ["acq_date", "acq_time", "year", "split", "event_id", "latitude", "longitude", "confidence", "frp",
                 "daynight", "type", "version", "wildland_frac", "source_file"]
     pts_gdf = gpd.GeoDataFrame(pts[[c for c in pts_cols if c in pts.columns]],
                                geometry=gpd.points_from_xy(pts["x"], pts["y"]), crs=crs)
     pts_gdf["acq_date"] = pts_gdf["acq_date"].dt.strftime("%Y-%m-%d")
     _write_gpkg(pts_gdf, out["firms_filtered"], FIRMS_LAYER, True)
+
+    ev = _with_place(res.events, districts_m, crs)
+    ev_gdf = gpd.GeoDataFrame(ev.drop(columns=["x", "y"]), geometry=gpd.points_from_xy(ev["x"], ev["y"]), crs=crs)
+    for c in ("start_date", "end_date"):
+        ev_gdf[c] = ev_gdf[c].dt.strftime("%Y-%m-%d")
+    _write_gpkg(ev_gdf, out["firms_events"], EVENTS_LAYER, True)
+
     out["firms_filter_counts"].parent.mkdir(parents=True, exist_ok=True)
     res.counts.to_csv(out["firms_filter_counts"])
+    by_year = events.events_by_year(pts, res.events)
+    by_year.to_csv(out["firms_events_by_year"])
+    top_n = cfg.risk.events.report_top_n
+    largest = ev.sort_values(["n_detections", "duration_days"], ascending=False).head(top_n)
+    largest_cols = ["event_id", "start_date", "end_date", "duration_days", "n_detections", "split", "district",
+                    "latitude", "longitude"]
+    largest = largest[largest_cols].assign(start_date=largest["start_date"].dt.strftime("%Y-%m-%d"),
+                                           end_date=largest["end_date"].dt.strftime("%Y-%m-%d"))
+    largest.to_csv(out["firms_largest_events"], index=False)
+    persistence = _with_place(res.persistence, districts_m, crs)
+    persistence.to_csv(out["firms_persistence"], index=False)
+    peak_year = int(pts.loc[pts["split"] == firms.TRAIN, "year"].mode().iloc[0])
 
     kaggle_info = kaggle.compare_if_present(cfg, points, province_m, out["kaggle_comparison"])
 
     from wfo.viz.maps import risk_map
 
-    risk_map(grid, pts_gdf, province_ll.to_crs(crs), districts_ll.to_crs(crs), cfg, out["risk_map"])
+    risk_map(grid, pts_gdf, province_ll.to_crs(crs), districts_m, cfg, out["risk_map"])
 
     # Cross-check of the CORINE land filter: OSM district polygons are land-only.
+    districts_union = districts_m.geometry.union_all()
     gcx, gcy = grid.geometry.centroid.x.to_numpy(), grid.geometry.centroid.y.to_numpy()
-    districts_m = districts_ll.to_crs(crs).geometry.union_all()
-    in_districts = shapely.contains_xy(districts_m, gcx, gcy)
+    in_districts = shapely.contains_xy(districts_union, gcx, gcy)
     lcx, lcy = lattice.centres()
+    lattice_in_districts = shapely.contains_xy(districts_union, lcx, lcy)
+    cell_km2 = cfg.region.grid.cell_size_m**2 / M2_PER_KM2
+    land_check = {
+        "province_polygon_km2": float(province_m.area / M2_PER_KM2),
+        "districts_km2": float(districts_union.area / M2_PER_KM2),
+        "grid_km2": float(len(grid) * cell_km2),
+        "n_cells_centroid_in_province_polygon": int(shapely.contains_xy(province_m, lcx, lcy).sum()),
+        "n_cells_centroid_in_districts": int(lattice_in_districts.sum()),
+        "n_grid_cells": int(len(grid)),
+        "n_grid_cells_in_districts": int(in_districts.sum()),
+        "n_grid_cells_outside_districts": int((~in_districts).sum()),
+        "n_district_cells_dropped_by_land_filter": int(
+            np.setdiff1d(np.flatnonzero(lattice_in_districts), grid["cell_id"].to_numpy()).size),
+    }
     summary = {
         "n_lattice_cells": lattice.n,
-        "n_cells_centroid_in_province_polygon": int(shapely.contains_xy(province_m, lcx, lcy).sum()),
-        "n_cells_centroid_in_districts": int(shapely.contains_xy(districts_m, lcx, lcy).sum()),
-        "n_grid_cells_outside_districts": int((~in_districts).sum()),
-        "province_polygon_km2": float(province_m.area / M2_PER_KM2),
-        "districts_km2": float(districts_m.area / M2_PER_KM2),
         "n_grid_cells": int(len(grid)),
         "n_demand_cells": int(grid["is_demand"].sum()),
+        "land_filter_vs_districts": land_check,
         "w": w_summary(grid),
+        "density_unit": cfg.risk.density.unit,
         "points_train": int((pts["split"] == firms.TRAIN).sum()),
         "points_val": int((pts["split"] == firms.VAL).sum()),
+        "events_train": int((res.events["split"] == firms.TRAIN).sum()),
+        "events_val": int((res.events["split"] == firms.VAL).sum()),
+        "peak_train_year_share": events.train_share(pts, res.events, peak_year, firms.TRAIN),
+        "events_by_year": json.loads(by_year.to_json(orient="index")),
+        "largest_events": largest.to_dict(orient="records"),
+        "persistence_distribution": json.loads(firms.persistence_distribution(res.persistence).to_json(orient="index")),
+        "persistence_top": persistence.head(cfg.risk.firms.persistence_top_n).to_dict(orient="records"),
     }
     manifest = {
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -286,7 +360,8 @@ def run(cfg: ProjectConfig, args) -> dict:
         "filter_counts": json.loads(res.counts.to_json(orient="index")),
         "inputs": {
             "osm": osm_record,
-            "corine": {**clc_info, **file_record(lc_path)},
+            # signed Earth Engine URLs stay in the git-ignored .source.json only
+            "corine": {**clc_info, **{k: v for k, v in file_record(lc_path).items() if k != "urls"}},
             "dem": dem_info,
             "firms": firms_info,
             "kaggle": kaggle_info,
@@ -316,11 +391,24 @@ def main(argv: list[str] | None = None) -> int:
         log.error("%s", exc)
         return 1
     s = manifest["summary"]
+    pd.set_option("display.width", 200)
     print()
     print("FIRMS filter counts (step x year):")
     print(pd.DataFrame(manifest["filter_counts"]).T.to_string())
-    print(f"\ngrid cells: {s['n_grid_cells']}  demand cells: {s['n_demand_cells']}  "
-          f"train points: {s['points_train']}  val points: {s['points_val']}")
+    print("\nevents by year:")
+    print(pd.DataFrame(s["events_by_year"]).T.to_string())
+    sh = s["peak_train_year_share"]
+    print(f"\n{sh['year']} share of train detections: {sh['detections_share']:.1%} "
+          f"({sh['detections']}/{sh['detections_total']}); of train events: {sh['events_share']:.1%} "
+          f"({sh['events']}/{sh['events_total']})")
+    print("\nlargest events:")
+    print(pd.DataFrame(s["largest_events"]).to_string(index=False))
+    print("\npersistence check (detections after filters 1-3, binned by firms.persistence_bin_m; "
+          "kept = passed the wildland mask too):")
+    print(pd.DataFrame(s["persistence_distribution"]).T.to_string())
+    print(pd.DataFrame(s["persistence_top"]).to_string(index=False))
+    print(f"\ngrid cells: {s['n_grid_cells']}  demand cells: {s['n_demand_cells']}  density unit: {s['density_unit']}")
+    print("land filter vs districts:", json.dumps(s["land_filter_vs_districts"], indent=2))
     print("w over demand cells:", json.dumps(s["w"], indent=None))
     print("outputs:", json.dumps(manifest["outputs"], indent=2, ensure_ascii=False))
     return 0

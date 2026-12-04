@@ -15,14 +15,31 @@ firms:
   buffer_bandwidths: 3.0          # filter 1: province buffered by this many KDE bandwidths (avoids KDE edge effects)
   wildland_radius_m: 190.0        # filter 4: ~ half of the 375 m VIIRS pixel footprint
   wildland_min_frac: 0.5          # filter 4: keep if >= this share of CORINE pixels within the radius are wildland
+  # Persistent-detection check (diagnostic only, nothing is removed): kept detections
+  # are binned on a square grid of this size and each bin's distinct years are counted;
+  # bins detected in many years point to unflagged static sources (industry, mines).
+  persistence_bin_m: 375.0        # one VIIRS I-band pixel at nadir
+  persistence_top_n: 15           # how many of the most persistent bins are listed in the report
+
+# Fire events (decisions.md 2026-12-05): after all FIRMS filters, two detections are
+# linked if they are within link_distance_m AND their acquisition dates differ by at
+# most max_day_gap days; events are the connected components (chaining allowed).
+# Event point = centroid of the event's first-day detections; split by start year.
+events:
+  link_distance_m: 1000.0
+  max_day_gap_days: 1
+  report_top_n: 10                # largest events (by detections) listed in the report
 
 landcover:
-  source: "CORINE Land Cover 2018, raster 100 m, v2020_20u1 (Copernicus Land Monitoring Service)"
-  # Manual download (EU Login): https://land.copernicus.eu/en/products/corine-land-cover/clc2018
-  path: data/raw/corine/U2018_CLC2018_V2020_20u1.tif
-  # The official GeoTIFF stores CLC grid codes 1-44 (48 = nodata), not class codes;
-  # use "clc_code" if your file stores 111..523 directly.
-  pixel_values: grid_code
+  source: "CORINE Land Cover 2018, 100 m, version V20 (Google Earth Engine asset COPERNICUS/CORINE/V20/100m/2018)"
+  # Written by `python -m wfo.data.corine_gee --config-dir configs` (decisions.md 2026-12-05;
+  # land.copernicus.eu was unavailable). The official Copernicus GeoTIFF
+  # (U2018_CLC2018_V2020_20u1.tif) also works: set path to it and pixel_values: grid_code.
+  path: data/raw/corine/clc2018_mugla_3035.tif
+  # "grid_code": values 1-44 (48 = nodata), as in the official GeoTIFF;
+  # "clc_code": values 111..523, as in the Earth Engine asset. Other values (e.g. 0 for
+  # masked pixels in Earth Engine downloads) are no data, i.e. not land.
+  pixel_values: clc_code
   resolution_m: 100.0             # reprojected to the grid CRS at this resolution, nearest neighbour
   # Wildland class set S (forests 311-313, shrub/herbaceous 321-324). forest_frac = share of S pixels.
   forest_classes: [311, 312, 313, 321, 322, 323, 324]
@@ -37,6 +54,17 @@ landcover:
     322: 0.6   # moors and heathland
     311: 0.5   # broad-leaved forest
     321: 0.4   # natural grassland
+  # Google Earth Engine download (wfo.data.corine_gee). Credentials come from
+  # `earthengine authenticate` and live in the user profile, never in the repo.
+  gee:
+    project: wildfire-opt                     # Google Cloud project registered for Earth Engine (non-commercial)
+    asset: COPERNICUS/CORINE/V20/100m/2018
+    version: V20
+    band: landcover
+    # The download covers the grid lattice (province bounds + buffer_bandwidths x KDE
+    # bandwidth, rounded out to whole cells) plus firms.wildland_radius_m, in the asset's
+    # native projection and pixel grid. Requests that are too large are split in four.
+    max_split_depth: 4
 
 dem:
   source: "Copernicus DEM GLO-30 (public AWS bucket copernicus-dem-30m)"
@@ -45,7 +73,11 @@ dem:
   resampling: bilinear
 
 density:
-  kde_bandwidth_m: 2000.0         # Gaussian KDE of training detections, fixed bandwidth
+  kde_bandwidth_m: 2000.0         # Gaussian KDE, fixed bandwidth
+  # What the KDE counts (training years only, weight 1 each):
+  #   events     = event points (baseline, decisions.md 2026-12-05)
+  #   detections = filtered detections (Phase 6 sensitivity variant; large fires weigh more)
+  unit: events
 
 # w_i = a*density_n + b*slope_n + c*veg_n; each component min-max normalised over
 # demand cells; w = 0 off demand cells; w sums to 1. Assumption, tested in Phase 6.

@@ -314,6 +314,8 @@ class FirmsConfig:
     buffer_bandwidths: float = checked(NON_NEGATIVE)
     wildland_radius_m: float = checked(POSITIVE)
     wildland_min_frac: float = checked(UNIT_INTERVAL)
+    persistence_bin_m: float = checked(POSITIVE)
+    persistence_top_n: int = checked(POSITIVE)
 
     def __post_init__(self) -> None:
         _check_range(self.train_years, "train_years")
@@ -329,7 +331,23 @@ class FirmsConfig:
         return range(self.train_years[0], self.validation_years[1] + 1)
 
 
+@dataclass(frozen=True)
+class EventsConfig:
+    link_distance_m: float = checked(POSITIVE)
+    max_day_gap_days: int = checked(NON_NEGATIVE)
+    report_top_n: int = checked(POSITIVE)
+
+
 PIXEL_VALUE_ENCODINGS = ("grid_code", "clc_code")
+
+
+@dataclass(frozen=True)
+class GeeConfig:
+    project: str = checked(NON_EMPTY)
+    asset: str = checked(NON_EMPTY)
+    version: str = checked(NON_EMPTY)
+    band: str = checked(NON_EMPTY)
+    max_split_depth: int = checked(NON_NEGATIVE)
 
 
 @dataclass(frozen=True)
@@ -341,6 +359,7 @@ class LandcoverConfig:
     forest_classes: tuple[int, ...]
     sea_classes: tuple[int, ...]
     class_scores: dict[int, float] = checked(UNIT_INTERVAL)
+    gee: GeeConfig
 
     def __post_init__(self) -> None:
         if self.pixel_values not in PIXEL_VALUE_ENCODINGS:
@@ -367,9 +386,17 @@ class DemConfig:
             raise _Invalid("url_template", "must contain the placeholder {name}")
 
 
+DENSITY_UNITS = ("events", "detections")
+
+
 @dataclass(frozen=True)
 class DensityConfig:
     kde_bandwidth_m: float = checked(POSITIVE)
+    unit: str
+
+    def __post_init__(self) -> None:
+        if self.unit not in DENSITY_UNITS:
+            raise _Invalid("unit", f"must be one of {DENSITY_UNITS}, got {self.unit!r}")
 
 
 SLOPE_STATS = ("mean", "max")
@@ -399,6 +426,7 @@ class KaggleConfig:
 @dataclass(frozen=True)
 class RiskConfig:
     firms: FirmsConfig
+    events: EventsConfig
     landcover: LandcoverConfig
     dem: DemConfig
     density: DensityConfig
@@ -594,7 +622,11 @@ class OutputPathsConfig:
     admin: str = checked(NON_EMPTY)
     grid: str = checked(NON_EMPTY)
     firms_filtered: str = checked(NON_EMPTY)
+    firms_events: str = checked(NON_EMPTY)
     firms_filter_counts: str = checked(NON_EMPTY)
+    firms_events_by_year: str = checked(NON_EMPTY)
+    firms_largest_events: str = checked(NON_EMPTY)
+    firms_persistence: str = checked(NON_EMPTY)
     kaggle_comparison: str = checked(NON_EMPTY)
     manifest: str = checked(NON_EMPTY)
     risk_map: str = checked(NON_EMPTY)
