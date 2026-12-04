@@ -1,0 +1,1185 @@
+{
+  "created_utc": "2026-12-04T23:01:51+00:00",
+  "command": "python -m wfo.grid.build --config-dir configs --no-download",
+  "python": "3.11.18",
+  "summary": {
+    "n_lattice_cells": 40913,
+    "n_grid_cells": 12424,
+    "n_demand_cells": 9823,
+    "land_filter_vs_districts": {
+      "province_polygon_km2": 17762.40162332898,
+      "districts_km2": 12429.347040546503,
+      "grid_km2": 12424.0,
+      "n_cells_centroid_in_province_polygon": 17760,
+      "n_cells_centroid_in_districts": 12426,
+      "n_grid_cells": 12424,
+      "n_grid_cells_in_districts": 12366,
+      "n_grid_cells_outside_districts": 58,
+      "n_district_cells_dropped_by_land_filter": 60
+    },
+    "w": {
+      "n_demand": 9823,
+      "sum": 1.0,
+      "mean": 0.00010180189351521938,
+      "quantiles": {
+        "0.0": 6.769294259607822e-06,
+        "0.25": 8.24650130314032e-05,
+        "0.5": 0.00010520155517666901,
+        "0.75": 0.0001221619538935983,
+        "0.9": 0.00013639041555940157,
+        "0.99": 0.00016603615777958746,
+        "1.0": 0.00023767037072338647
+      },
+      "max_over_mean": 2.334636051615825,
+      "n_zero": 0
+    },
+    "density_unit": "events",
+    "points_train": 3621,
+    "points_val": 791,
+    "events_train": 257,
+    "events_val": 80,
+    "peak_train_year_share": {
+      "year": 2021,
+      "split": "train",
+      "detections_share": 0.83982325324496,
+      "events_share": 0.1828793774319066,
+      "detections": 3041,
+      "events": 47,
+      "detections_total": 3621,
+      "events_total": 257
+    },
+    "events_by_year": {
+      "2012": {
+        "detections": 29,
+        "events": 19,
+        "detections_per_event": 1.53,
+        "split": "train"
+      },
+      "2013": {
+        "detections": 78,
+        "events": 26,
+        "detections_per_event": 3.0,
+        "split": "train"
+      },
+      "2014": {
+        "detections": 105,
+        "events": 25,
+        "detections_per_event": 4.2,
+        "split": "train"
+      },
+      "2015": {
+        "detections": 29,
+        "events": 20,
+        "detections_per_event": 1.45,
+        "split": "train"
+      },
+      "2016": {
+        "detections": 50,
+        "events": 25,
+        "detections_per_event": 2.0,
+        "split": "train"
+      },
+      "2017": {
+        "detections": 52,
+        "events": 21,
+        "detections_per_event": 2.48,
+        "split": "train"
+      },
+      "2018": {
+        "detections": 28,
+        "events": 16,
+        "detections_per_event": 1.75,
+        "split": "train"
+      },
+      "2019": {
+        "detections": 134,
+        "events": 31,
+        "detections_per_event": 4.32,
+        "split": "train"
+      },
+      "2020": {
+        "detections": 75,
+        "events": 27,
+        "detections_per_event": 2.78,
+        "split": "train"
+      },
+      "2021": {
+        "detections": 3041,
+        "events": 47,
+        "detections_per_event": 64.7,
+        "split": "train"
+      },
+      "2022": {
+        "detections": 294,
+        "events": 22,
+        "detections_per_event": 13.36,
+        "split": "val"
+      },
+      "2023": {
+        "detections": 17,
+        "events": 11,
+        "detections_per_event": 1.55,
+        "split": "val"
+      },
+      "2024": {
+        "detections": 302,
+        "events": 31,
+        "detections_per_event": 9.74,
+        "split": "val"
+      },
+      "2025": {
+        "detections": 178,
+        "events": 16,
+        "detections_per_event": 11.12,
+        "split": "val"
+      }
+    },
+    "largest_events": [
+      {
+        "event_id": 239,
+        "start_date": "2021-08-04",
+        "end_date": "2021-08-07",
+        "duration_days": 4,
+        "n_detections": 923,
+        "split": "train",
+        "district": "Menteşe",
+        "latitude": 37.326765243813846,
+        "longitude": 28.360854653193357
+      },
+      {
+        "event_id": 220,
+        "start_date": "2021-07-29",
+        "end_date": "2021-08-03",
+        "duration_days": 6,
+        "n_detections": 704,
+        "split": "train",
+        "district": "Marmaris",
+        "latitude": 36.77177272860878,
+        "longitude": 28.19049684893127
+      },
+      {
+        "event_id": 221,
+        "start_date": "2021-07-29",
+        "end_date": "2021-08-12",
+        "duration_days": 15,
+        "n_detections": 597,
+        "split": "train",
+        "district": "Köyceğiz",
+        "latitude": 36.98623500690049,
+        "longitude": 28.739475018502876
+      },
+      {
+        "event_id": 226,
+        "start_date": "2021-08-01",
+        "end_date": "2021-08-07",
+        "duration_days": 7,
+        "n_detections": 495,
+        "split": "train",
+        "district": "Bodrum",
+        "latitude": 37.04999069313849,
+        "longitude": 27.73672466511064
+      },
+      {
+        "event_id": 262,
+        "start_date": "2022-06-22",
+        "end_date": "2022-06-23",
+        "duration_days": 2,
+        "n_detections": 200,
+        "split": "val",
+        "district": "Marmaris",
+        "latitude": 36.85704876697175,
+        "longitude": 28.1212294995008
+      },
+      {
+        "event_id": 335,
+        "start_date": "2025-09-18",
+        "end_date": "2025-09-21",
+        "duration_days": 4,
+        "n_detections": 149,
+        "split": "val",
+        "district": "Köyceğiz",
+        "latitude": 36.94029743309938,
+        "longitude": 28.87710392053013
+      },
+      {
+        "event_id": 244,
+        "start_date": "2021-08-06",
+        "end_date": "2021-08-07",
+        "duration_days": 2,
+        "n_detections": 132,
+        "split": "train",
+        "district": "(outside districts)",
+        "latitude": 37.4732756295123,
+        "longitude": 28.02713190762094
+      },
+      {
+        "event_id": 305,
+        "start_date": "2024-08-16",
+        "end_date": "2024-08-18",
+        "duration_days": 3,
+        "n_detections": 96,
+        "split": "val",
+        "district": "(outside districts)",
+        "latitude": 37.576538844419545,
+        "longitude": 28.331136383927635
+      },
+      {
+        "event_id": 317,
+        "start_date": "2024-10-18",
+        "end_date": "2024-10-19",
+        "duration_days": 2,
+        "n_detections": 57,
+        "split": "val",
+        "district": "Menteşe",
+        "latitude": 37.047491615086045,
+        "longitude": 28.169804700253135
+      },
+      {
+        "event_id": 160,
+        "start_date": "2019-07-11",
+        "end_date": "2019-07-11",
+        "duration_days": 1,
+        "n_detections": 52,
+        "split": "train",
+        "district": "Dalaman",
+        "latitude": 36.7798364779416,
+        "longitude": 28.923041245812875
+      }
+    ],
+    "persistence_distribution": {
+      "1": {
+        "bins": 4243,
+        "detections": 5353,
+        "kept": 4206,
+        "bins_with_kept": 3283
+      },
+      "2": {
+        "bins": 164,
+        "detections": 404,
+        "kept": 199,
+        "bins_with_kept": 86
+      },
+      "3": {
+        "bins": 13,
+        "detections": 58,
+        "kept": 1,
+        "bins_with_kept": 1
+      },
+      "4": {
+        "bins": 9,
+        "detections": 48,
+        "kept": 6,
+        "bins_with_kept": 2
+      },
+      "5": {
+        "bins": 2,
+        "detections": 13,
+        "kept": 0,
+        "bins_with_kept": 0
+      }
+    },
+    "persistence_top": [
+      {
+        "bin_x": 1899,
+        "bin_y": 10727,
+        "x": 712346.0253206212,
+        "y": 4022937.123636981,
+        "n_detections": 7,
+        "n_kept": 0,
+        "n_days": 6,
+        "n_years": 5,
+        "years": "2014 2016 2020 2021 2024",
+        "nearest_static_m": 132676.87671586624,
+        "latitude": 36.32808857931838,
+        "longitude": 29.365695713855047,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1899,
+        "bin_y": 10720,
+        "x": 712340.6545400488,
+        "y": 4020234.29694817,
+        "n_detections": 6,
+        "n_kept": 0,
+        "n_days": 6,
+        "n_years": 5,
+        "years": "2013 2014 2016 2017 2021",
+        "nearest_static_m": 134138.8216281107,
+        "latitude": 36.30374333620474,
+        "longitude": 29.364900000388253,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1755,
+        "bin_y": 10863,
+        "x": 658274.3765277134,
+        "y": 4073800.102807181,
+        "n_detections": 12,
+        "n_kept": 0,
+        "n_days": 11,
+        "n_years": 4,
+        "years": "2016 2018 2019 2022",
+        "nearest_static_m": 129260.5197960766,
+        "latitude": 36.796809171715076,
+        "longitude": 28.774051666767527,
+        "district": "Ortaca"
+      },
+      {
+        "bin_x": 1898,
+        "bin_y": 10726,
+        "x": 711941.7782878181,
+        "y": 4022407.0540316408,
+        "n_detections": 7,
+        "n_kept": 0,
+        "n_days": 6,
+        "n_years": 4,
+        "years": "2013 2014 2016 2021",
+        "nearest_static_m": 133301.37440554466,
+        "latitude": 36.3234028647344,
+        "longitude": 29.361051423803634,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1898,
+        "bin_y": 10728,
+        "x": 712004.0071926459,
+        "y": 4023318.3603051626,
+        "n_detections": 5,
+        "n_kept": 0,
+        "n_days": 5,
+        "n_years": 4,
+        "years": "2014 2016 2021 2023",
+        "nearest_static_m": 132764.61641449356,
+        "latitude": 36.33159800922715,
+        "longitude": 29.36199200678113,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1504,
+        "bin_y": 10998,
+        "x": 564342.8810605851,
+        "y": 4124354.251938096,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2013 2018 2019 2020",
+        "nearest_static_m": 61541.44075177577,
+        "latitude": 37.26353250041844,
+        "longitude": 27.725655001808597,
+        "district": "Milas"
+      },
+      {
+        "bin_x": 1591,
+        "bin_y": 11044,
+        "x": 596876.7610603145,
+        "y": 4141746.89621176,
+        "n_detections": 4,
+        "n_kept": 4,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2018 2019 2021 2022",
+        "nearest_static_m": 69677.48576046177,
+        "latitude": 37.41746250210737,
+        "longitude": 28.094792502367874,
+        "district": "Yatağan"
+      },
+      {
+        "bin_x": 1873,
+        "bin_y": 10731,
+        "x": 702651.8085455829,
+        "y": 4024418.010092532,
+        "n_detections": 4,
+        "n_kept": 2,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2012 2015 2020 2024",
+        "nearest_static_m": 140237.60513902167,
+        "latitude": 36.343517500949226,
+        "longitude": 29.258157504007038,
+        "district": "Seydikemer"
+      },
+      {
+        "bin_x": 1877,
+        "bin_y": 10731,
+        "x": 704067.05532753,
+        "y": 4024336.027621922,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2017 2018 2019 2023",
+        "nearest_static_m": 139049.55154841795,
+        "latitude": 36.34248000663373,
+        "longitude": 29.27389500381225,
+        "district": "Seydikemer"
+      },
+      {
+        "bin_x": 1899,
+        "bin_y": 10722,
+        "x": 712303.5115871592,
+        "y": 4020862.196702323,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2016 2017 2020 2021",
+        "nearest_static_m": 133827.98747612533,
+        "latitude": 36.3094075014342,
+        "longitude": 29.3646575021367,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1900,
+        "bin_y": 10726,
+        "x": 712625.6217343919,
+        "y": 4022485.3562473375,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 4,
+        "years": "2013 2014 2017 2025",
+        "nearest_static_m": 132681.5380054878,
+        "latitude": 36.32395750279108,
+        "longitude": 29.368684995582697,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1439,
+        "bin_y": 10937,
+        "x": 539794.8465344227,
+        "y": 4101524.3295549974,
+        "n_detections": 9,
+        "n_kept": 1,
+        "n_days": 9,
+        "n_years": 3,
+        "years": "2016 2017 2018",
+        "nearest_static_m": 78847.23166152727,
+        "latitude": 37.059118892991165,
+        "longitude": 27.447598892103507,
+        "district": "Bodrum"
+      },
+      {
+        "bin_x": 1899,
+        "bin_y": 10729,
+        "x": 712270.9882336898,
+        "y": 4023514.9467861974,
+        "n_detections": 9,
+        "n_kept": 0,
+        "n_days": 9,
+        "n_years": 3,
+        "years": "2015 2020 2021",
+        "nearest_static_m": 132434.06526155808,
+        "latitude": 36.33331000215974,
+        "longitude": 29.365017779245118,
+        "district": "(outside districts)"
+      },
+      {
+        "bin_x": 1760,
+        "bin_y": 10864,
+        "x": 660185.3944267232,
+        "y": 4074190.220049922,
+        "n_detections": 7,
+        "n_kept": 0,
+        "n_days": 7,
+        "n_years": 3,
+        "years": "2018 2019 2021",
+        "nearest_static_m": 128172.21848630255,
+        "latitude": 36.80000286751639,
+        "longitude": 28.795544296296644,
+        "district": "Dalaman"
+      },
+      {
+        "bin_x": 1895,
+        "bin_y": 10717,
+        "x": 710788.0643295072,
+        "y": 4019090.12991001,
+        "n_detections": 4,
+        "n_kept": 0,
+        "n_days": 4,
+        "n_years": 3,
+        "years": "2014 2016 2017",
+        "nearest_static_m": 136064.3655471993,
+        "latitude": 36.29377750672848,
+        "longitude": 29.347312494909957,
+        "district": "(outside districts)"
+      }
+    ]
+  },
+  "filter_counts": {
+    "raw": {
+      "2012": 35462,
+      "2013": 52089,
+      "2014": 33276,
+      "2015": 66801,
+      "2016": 57581,
+      "2017": 43688,
+      "2018": 37316,
+      "2019": 39859,
+      "2020": 44396,
+      "2021": 42993,
+      "2022": 26567,
+      "2023": 39155,
+      "2024": 47005,
+      "2025": 39421,
+      "total": 605609
+    },
+    "in_buffer": {
+      "2012": 103,
+      "2013": 160,
+      "2014": 254,
+      "2015": 89,
+      "2016": 181,
+      "2017": 146,
+      "2018": 86,
+      "2019": 207,
+      "2020": 162,
+      "2021": 3775,
+      "2022": 403,
+      "2023": 68,
+      "2024": 451,
+      "2025": 260,
+      "total": 6345
+    },
+    "type0": {
+      "2012": 101,
+      "2013": 158,
+      "2014": 244,
+      "2015": 85,
+      "2016": 181,
+      "2017": 145,
+      "2018": 86,
+      "2019": 205,
+      "2020": 159,
+      "2021": 3757,
+      "2022": 403,
+      "2023": 68,
+      "2024": 451,
+      "2025": 257,
+      "total": 6300
+    },
+    "conf_not_low": {
+      "2012": 90,
+      "2013": 153,
+      "2014": 234,
+      "2015": 81,
+      "2016": 162,
+      "2017": 135,
+      "2018": 80,
+      "2019": 192,
+      "2020": 150,
+      "2021": 3505,
+      "2022": 368,
+      "2023": 63,
+      "2024": 419,
+      "2025": 244,
+      "total": 5876
+    },
+    "wildland": {
+      "2012": 29,
+      "2013": 78,
+      "2014": 105,
+      "2015": 29,
+      "2016": 50,
+      "2017": 52,
+      "2018": 28,
+      "2019": 134,
+      "2020": 75,
+      "2021": 3041,
+      "2022": 294,
+      "2023": 17,
+      "2024": 302,
+      "2025": 178,
+      "total": 4412
+    },
+    "labelled": {
+      "2012": 29,
+      "2013": 78,
+      "2014": 105,
+      "2015": 29,
+      "2016": 50,
+      "2017": 52,
+      "2018": 28,
+      "2019": 134,
+      "2020": 75,
+      "2021": 3041,
+      "2022": 294,
+      "2023": 17,
+      "2024": 302,
+      "2025": 178,
+      "total": 4412
+    }
+  },
+  "inputs": {
+    "osm": {
+      "source": "OpenStreetMap: Nominatim (province geocode, district polygons by OSM ID) + OSM API (subarea members)",
+      "osm_query": "Muğla, Türkiye",
+      "province_osm_relation_id": 223136,
+      "province_display_name": "Muğla, Aegean Region, Turkey",
+      "osm_api_url": "https://api.openstreetmap.org/api/0.6/relation/223136.json",
+      "district_role": "subarea",
+      "district_osm_relation_ids": [
+        1827275,
+        1827399,
+        1645432,
+        1827656,
+        1624125,
+        1827377,
+        1827293,
+        1827294,
+        1827276,
+        1827378,
+        3671798,
+        1827295,
+        1613889
+      ],
+      "district_names": [
+        "Bodrum",
+        "Dalaman",
+        "Datça",
+        "Fethiye",
+        "Kavaklıdere",
+        "Köyceğiz",
+        "Marmaris",
+        "Menteşe",
+        "Milas",
+        "Ortaca",
+        "Seydikemer",
+        "Ula",
+        "Yatağan"
+      ],
+      "osmnx_version": "2.1.2",
+      "downloaded_utc": "2026-12-04T19:14:49+00:00",
+      "licence": "ODbL 1.0, (c) OpenStreetMap contributors"
+    },
+    "corine": {
+      "file": "clc2018_mugla_3035.tif",
+      "crs": "EPSG:3035",
+      "dtype": "uint16",
+      "nodata": 0.0,
+      "res": [
+        100.0,
+        100.0
+      ],
+      "size": [
+        2783,
+        2164
+      ],
+      "share_nodata": 0.022046537775279252,
+      "source": "Google Earth Engine",
+      "asset": "COPERNICUS/CORINE/V20/100m/2018",
+      "version": "V20",
+      "band": "landcover",
+      "cloud_project": "wildfire-opt",
+      "native_crs": "EPSG:3035",
+      "native_crs_transform": [
+        100,
+        0,
+        900000,
+        0,
+        -100,
+        5500000
+      ],
+      "band_types": {
+        "landcover": {
+          "type": "PixelType",
+          "precision": "int",
+          "min": -32768,
+          "max": 32767
+        }
+      },
+      "window": {
+        "col0": 49220,
+        "row0": 36536,
+        "ncols": 2783,
+        "nrows": 2164
+      },
+      "file_crs_transform": [
+        100,
+        0,
+        5822000,
+        0,
+        -100,
+        1846400
+      ],
+      "required_bounds_grid_crs": {
+        "crs": "EPSG:32635",
+        "bounds": [
+          503810.0,
+          4005810.0,
+          755190.0,
+          4169190.0
+        ]
+      },
+      "masked_value": 0,
+      "n_tiles": 1,
+      "url_note": "temporary signed Earth Engine download URLs; they expire",
+      "pixel_value_counts": {
+        "0": 456937,
+        "111": 4798,
+        "112": 44163,
+        "121": 6514,
+        "122": 1451,
+        "123": 418,
+        "124": 1489,
+        "131": 12325,
+        "132": 89,
+        "133": 2073,
+        "141": 132,
+        "142": 13270,
+        "211": 141987,
+        "212": 303843,
+        "221": 4164,
+        "222": 24550,
+        "223": 125298,
+        "231": 12248,
+        "242": 242520,
+        "243": 327595,
+        "311": 40322,
+        "312": 775456,
+        "313": 79394,
+        "321": 130160,
+        "323": 406577,
+        "324": 626390,
+        "331": 10815,
+        "332": 56919,
+        "333": 200027,
+        "334": 573,
+        "411": 6891,
+        "421": 2467,
+        "422": 83,
+        "511": 2207,
+        "512": 26962,
+        "521": 251,
+        "522": 68,
+        "523": 1930986
+      },
+      "downloaded_utc": "2026-12-04T22:55:50+00:00",
+      "bytes": 504180,
+      "sha256": "c4a31285cfb1a776614867467a349a25ce9ced18aae428ed2caf38c3f09c3106",
+      "licence": "Copernicus Land Monitoring Service data policy (free, full and open access)"
+    },
+    "dem": {
+      "tiles": [
+        "Copernicus_DSM_COG_10_N36_00_E027_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N36_00_E028_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N36_00_E029_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E027_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E028_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E029_00_DEM.tif"
+      ],
+      "tiles_missing_sea": [],
+      "records": [
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E027_00_DEM/Copernicus_DSM_COG_10_N36_00_E027_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N36_00_E027_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:19+00:00",
+          "last_modified": "Mon, 09 May 2022 14:18:27 GMT",
+          "bytes": 9250656,
+          "sha256": "667232bf9107b94af3979b751e49f079a4af37c13b79bbacb4a76d0ffe2b19ee"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E028_00_DEM/Copernicus_DSM_COG_10_N36_00_E028_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N36_00_E028_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:22+00:00",
+          "last_modified": "Mon, 09 May 2022 14:18:27 GMT",
+          "bytes": 15291505,
+          "sha256": "e143475bc1f943744dedd8c18d2e1926158b9fdb3e4f39f2cbe7f680391a4e10"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N36_00_E029_00_DEM/Copernicus_DSM_COG_10_N36_00_E029_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N36_00_E029_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:31+00:00",
+          "last_modified": "Mon, 09 May 2022 14:18:27 GMT",
+          "bytes": 32129849,
+          "sha256": "cc432c13d001bba3a49c7c3683c2eaa2276da7dafcd3c69ca1ee68aab569df21"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E027_00_DEM/Copernicus_DSM_COG_10_N37_00_E027_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N37_00_E027_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:38+00:00",
+          "last_modified": "Mon, 09 May 2022 14:19:07 GMT",
+          "bytes": 34497652,
+          "sha256": "3aecaa74d2db4489b5207f2e37c57e533fa986ceb023090051a8ac9de0c143f8"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E028_00_DEM/Copernicus_DSM_COG_10_N37_00_E028_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N37_00_E028_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:46+00:00",
+          "last_modified": "Mon, 09 May 2022 14:19:08 GMT",
+          "bytes": 43820832,
+          "sha256": "908bf3631240ebeb7784f09e5fd98db3988ebff3138ca086b158617c0b43392f"
+        },
+        {
+          "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N37_00_E029_00_DEM/Copernicus_DSM_COG_10_N37_00_E029_00_DEM.tif",
+          "file": "Copernicus_DSM_COG_10_N37_00_E029_00_DEM.tif",
+          "downloaded_utc": "2026-12-04T19:06:54+00:00",
+          "last_modified": "Mon, 09 May 2022 14:19:08 GMT",
+          "bytes": 40114960,
+          "sha256": "2d87a3e2509d1a43ddce8c6aeee9e2e0c0f9f3fe1fe2645ba4110d2f0582c3f5"
+        }
+      ],
+      "warped_shape": [
+        5035,
+        7969
+      ],
+      "share_nan": 0.0
+    },
+    "firms": {
+      "files": [
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2012/viirs-snpp_2012_Turkey.csv",
+          "file": "viirs-snpp_2012_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:04:34+00:00",
+          "last_modified": "Tue, 24 Jun 2025 19:14:51 GMT",
+          "bytes": 2774036,
+          "sha256": "620cb83f53fcb9b33f6bc3e29a9b6fe98bf9431820fa0e61070615c5bf89561c"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2013/viirs-snpp_2013_Turkey.csv",
+          "file": "viirs-snpp_2013_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:04:36+00:00",
+          "last_modified": "Tue, 24 Jun 2025 19:03:43 GMT",
+          "bytes": 4074299,
+          "sha256": "334281dbe8c3c4ea6a7e1a38f525756e879e94f00dd8a8613bbbfdddfffa330d"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2014/viirs-snpp_2014_Turkey.csv",
+          "file": "viirs-snpp_2014_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:04:40+00:00",
+          "last_modified": "Tue, 24 Jun 2025 18:54:29 GMT",
+          "bytes": 2603195,
+          "sha256": "f0520a807a09ddd5f23f10ad2d685000fa940e6318547ba59b720eea76509c8c"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2015/viirs-snpp_2015_Turkey.csv",
+          "file": "viirs-snpp_2015_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:04:47+00:00",
+          "last_modified": "Tue, 24 Jun 2025 18:46:33 GMT",
+          "bytes": 5225608,
+          "sha256": "eef33f46ef66132a0e1643763483c06c0e1c75a67816409a6684a0ecaf352188"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2016/viirs-snpp_2016_Turkey.csv",
+          "file": "viirs-snpp_2016_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:04:56+00:00",
+          "last_modified": "Tue, 24 Jun 2025 18:35:19 GMT",
+          "bytes": 4504956,
+          "sha256": "e50df5686e68e2f2a91cd79ff3a6d07033e0e426bf378e52f51391ea0f6aebbe"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2017/viirs-snpp_2017_Turkey.csv",
+          "file": "viirs-snpp_2017_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:03+00:00",
+          "last_modified": "Tue, 24 Jun 2025 18:23:22 GMT",
+          "bytes": 3417295,
+          "sha256": "607d592327d45464228a74eee5b643e7d386b9f0c1ff629a3be3624b07d2a3da"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2018/viirs-snpp_2018_Turkey.csv",
+          "file": "viirs-snpp_2018_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:10+00:00",
+          "last_modified": "Tue, 24 Jun 2025 18:12:04 GMT",
+          "bytes": 2919578,
+          "sha256": "c33139ae394acba41fc161a59cdfb259b16193932947c19e5899ca1cc593cbbf"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2019/viirs-snpp_2019_Turkey.csv",
+          "file": "viirs-snpp_2019_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:24+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:57:14 GMT",
+          "bytes": 3118614,
+          "sha256": "c0e88bc4827d427348830653983e139b0e015466c3d64bc16b85451ffda40858"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2020/viirs-snpp_2020_Turkey.csv",
+          "file": "viirs-snpp_2020_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:29+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:44:49 GMT",
+          "bytes": 3472482,
+          "sha256": "24274d87c9bd24d262ba4323034c1f7cc2cd8159c11f4b4297a5d216dc307ae9"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2021/viirs-snpp_2021_Turkey.csv",
+          "file": "viirs-snpp_2021_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:35+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:34:20 GMT",
+          "bytes": 3362331,
+          "sha256": "d1be993e078585345bd44f175b0d6a72df9e4cbb0b0b439673677024136fc182"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2022/viirs-snpp_2022_Turkey.csv",
+          "file": "viirs-snpp_2022_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:05:43+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:20:17 GMT",
+          "bytes": 2078467,
+          "sha256": "172ac0cdf503acf61b9904104a43904c1e7f75db82bcafee71e7a60a797af3c8"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2023/viirs-snpp_2023_Turkey.csv",
+          "file": "viirs-snpp_2023_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:06:06+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:11:19 GMT",
+          "bytes": 3063361,
+          "sha256": "5e12983478d04761d267aa0d1444c1fc67be4c4f5ea3952b1c2635a96330a9fa"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2024/viirs-snpp_2024_Turkey.csv",
+          "file": "viirs-snpp_2024_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:06:12+00:00",
+          "last_modified": "Tue, 24 Jun 2025 17:01:46 GMT",
+          "bytes": 3677694,
+          "sha256": "f0dac110385f53d0c9e299ff95f9a8291a3167a255858541aa61b9da21ada812"
+        },
+        {
+          "url": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/2025/viirs-snpp_2025_Turkey.csv",
+          "file": "viirs-snpp_2025_Turkey.csv",
+          "downloaded_utc": "2026-12-04T19:06:16+00:00",
+          "last_modified": "Sat, 10 Oct 2026 13:24:05 GMT",
+          "bytes": 3083240,
+          "sha256": "3c1dbc2a709e541c119364feef837bde46d0192b75a8557693f23d0beac6f139"
+        }
+      ],
+      "read": {
+        "rows_read": 605609,
+        "after_dedup": 605609,
+        "after_satellite": 605609
+      },
+      "rows_by_year_version_type": {
+        "2012": {
+          "version=2 type=0": 24843,
+          "version=2 type=2": 10201,
+          "version=2 type=3": 418
+        },
+        "2013": {
+          "version=2 type=0": 39946,
+          "version=2 type=2": 11743,
+          "version=2 type=3": 400
+        },
+        "2014": {
+          "version=2 type=0": 22156,
+          "version=2 type=2": 10751,
+          "version=2 type=3": 369
+        },
+        "2015": {
+          "version=2 type=0": 56427,
+          "version=2 type=2": 10023,
+          "version=2 type=3": 351
+        },
+        "2016": {
+          "version=2 type=0": 47146,
+          "version=2 type=2": 10017,
+          "version=2 type=3": 418
+        },
+        "2017": {
+          "version=2 type=0": 31755,
+          "version=2 type=2": 11487,
+          "version=2 type=3": 446
+        },
+        "2018": {
+          "version=2 type=0": 26013,
+          "version=2 type=2": 10928,
+          "version=2 type=3": 375
+        },
+        "2019": {
+          "version=2 type=0": 28918,
+          "version=2 type=2": 10561,
+          "version=2 type=3": 380
+        },
+        "2020": {
+          "version=2 type=0": 32433,
+          "version=2 type=2": 11676,
+          "version=2 type=3": 287
+        },
+        "2021": {
+          "version=2 type=0": 29484,
+          "version=2 type=2": 13131,
+          "version=2 type=3": 378
+        },
+        "2022": {
+          "version=2 type=0": 15549,
+          "version=2 type=2": 10683,
+          "version=2 type=3": 335
+        },
+        "2023": {
+          "version=2 type=0": 28526,
+          "version=2 type=2": 10440,
+          "version=2 type=3": 189
+        },
+        "2024": {
+          "version=2 type=0": 35658,
+          "version=2 type=2": 11071,
+          "version=2 type=3": 276
+        },
+        "2025": {
+          "version=2 type=0": 26722,
+          "version=2 type=2": 12436,
+          "version=2 type=3": 263
+        }
+      }
+    },
+    "kaggle": {
+      "status": "skipped",
+      "reason": "no files matching *.csv in C:\\Users\\Mahmut Elmuhammed\\Desktop\\wildfire-opt\\data\\raw\\kaggle"
+    }
+  },
+  "outputs": {
+    "admin": "data\\processed\\admin.gpkg",
+    "grid": "data\\processed\\grid.gpkg",
+    "firms_filtered": "data\\processed\\firms_filtered.gpkg",
+    "firms_events": "data\\processed\\firms_events.gpkg",
+    "firms_filter_counts": "results\\summary\\firms_filter_counts.csv",
+    "firms_events_by_year": "results\\summary\\firms_events_by_year.csv",
+    "firms_largest_events": "results\\summary\\firms_largest_events.csv",
+    "firms_persistence": "results\\summary\\firms_persistence_check.csv",
+    "kaggle_comparison": "results\\summary\\kaggle_vs_firms.csv",
+    "manifest": "results\\summary\\phase2_manifest.json",
+    "risk_map": "results\\figures\\phase2_risk_map.png",
+    "log": "data\\interim\\grid_build.log"
+  },
+  "config": {
+    "region": {
+      "name": "mugla",
+      "crs": "EPSG:32635",
+      "boundary": {
+        "source": "osm",
+        "admin_name": "Muğla",
+        "osm_query": "Muğla, Türkiye",
+        "osm_relation_id": 223136,
+        "osm_api_relation_url": "https://api.openstreetmap.org/api/0.6/relation/{id}.json",
+        "district_role": "subarea",
+        "expected_districts": 13,
+        "http_user_agent": "wfo-research-client/0.1",
+        "max_retries": 4,
+        "retry_backoff_s": 10.0
+      },
+      "sub_regions": [],
+      "grid": {
+        "cell_size_m": 1000.0,
+        "min_forest_frac": 0.3,
+        "min_land_frac": 0.5
+      }
+    },
+    "risk": {
+      "firms": {
+        "products": [
+          "VIIRS_SNPP"
+        ],
+        "satellites": [
+          "N"
+        ],
+        "train_years": [
+          2012,
+          2021
+        ],
+        "validation_years": [
+          2022,
+          2025
+        ],
+        "keep_types": [
+          0
+        ],
+        "drop_low_confidence": true,
+        "low_confidence_values": [
+          "l"
+        ],
+        "url_template": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{year}/viirs-snpp_{year}_Turkey.csv",
+        "file_glob": "*.csv",
+        "buffer_bandwidths": 3.0,
+        "wildland_radius_m": 190.0,
+        "wildland_min_frac": 0.5,
+        "persistence_bin_m": 375.0,
+        "persistence_top_n": 15
+      },
+      "events": {
+        "link_distance_m": 1000.0,
+        "max_day_gap_days": 1,
+        "report_top_n": 10
+      },
+      "landcover": {
+        "source": "CORINE Land Cover 2018, 100 m, version V20 (Google Earth Engine asset COPERNICUS/CORINE/V20/100m/2018)",
+        "path": "data/raw/corine/clc2018_mugla_3035.tif",
+        "pixel_values": "clc_code",
+        "resolution_m": 100.0,
+        "forest_classes": [
+          311,
+          312,
+          313,
+          321,
+          322,
+          323,
+          324
+        ],
+        "sea_classes": [
+          523
+        ],
+        "class_scores": {
+          "312": 1.0,
+          "323": 0.9,
+          "313": 0.8,
+          "324": 0.7,
+          "322": 0.6,
+          "311": 0.5,
+          "321": 0.4
+        },
+        "gee": {
+          "project": "wildfire-opt",
+          "asset": "COPERNICUS/CORINE/V20/100m/2018",
+          "version": "V20",
+          "band": "landcover",
+          "max_split_depth": 4
+        }
+      },
+      "dem": {
+        "source": "Copernicus DEM GLO-30 (public AWS bucket copernicus-dem-30m)",
+        "url_template": "https://copernicus-dem-30m.s3.amazonaws.com/{name}/{name}.tif",
+        "resolution_m": 30.0,
+        "resampling": "bilinear"
+      },
+      "density": {
+        "kde_bandwidth_m": 2000.0,
+        "unit": "events"
+      },
+      "weights": {
+        "fire_density": 0.5,
+        "slope": 0.25,
+        "vegetation": 0.25,
+        "slope_stat": "mean"
+      },
+      "kaggle": {
+        "file_glob": "*.csv",
+        "satellites": [
+          "N"
+        ],
+        "match_radius_m": 375.0
+      }
+    },
+    "paths": {
+      "raw": {
+        "osm": "data/raw/osm",
+        "firms": "data/raw/firms",
+        "dem": "data/raw/dem",
+        "kaggle": "data/raw/kaggle"
+      },
+      "outputs": {
+        "admin": "data/processed/admin.gpkg",
+        "grid": "data/processed/grid.gpkg",
+        "firms_filtered": "data/processed/firms_filtered.gpkg",
+        "firms_events": "data/processed/firms_events.gpkg",
+        "firms_filter_counts": "results/summary/firms_filter_counts.csv",
+        "firms_events_by_year": "results/summary/firms_events_by_year.csv",
+        "firms_largest_events": "results/summary/firms_largest_events.csv",
+        "firms_persistence": "results/summary/firms_persistence_check.csv",
+        "kaggle_comparison": "results/summary/kaggle_vs_firms.csv",
+        "manifest": "results/summary/phase2_manifest.json",
+        "risk_map": "results/figures/phase2_risk_map.png",
+        "log": "data/interim/grid_build.log"
+      },
+      "download": {
+        "max_retries": 4,
+        "retry_backoff_s": 5.0,
+        "timeout_s": 300.0
+      }
+    }
+  }
+}
