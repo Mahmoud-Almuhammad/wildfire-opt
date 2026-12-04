@@ -1,0 +1,25 @@
+# Data: raw/interim/processed are never committed (see docs/data_log.md)
+data/
+
+# Raw run logs (summaries in results/summary/ are committed)
+results/runs/*
+!results/runs/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets and local settings
+.env
+
+# Editors / OS
+.vscode/
+Thumbs.db
+.DS_Store

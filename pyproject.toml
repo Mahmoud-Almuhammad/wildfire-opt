@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wfo"
+version = "0.1.0"
+description = "Multi-objective siting of wildfire response resources (GA, PSO, NSGA-II)"
+readme = "README.md"
+requires-python = ">=3.11"
+# Dependencies are managed by conda (environment.yml), not by pip.
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
