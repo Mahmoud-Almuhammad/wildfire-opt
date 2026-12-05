@@ -190,6 +190,15 @@ def routing_graph(nodes: pd.DataFrame, edges: pd.DataFrame) -> RoutingGraph:
     return RoutingGraph(node_id[in_big], xy, minutes, lengths, n, int(u.size))
 
 
+def graph_edges(graph: RoutingGraph, edges: pd.DataFrame) -> pd.DataFrame:
+    """Edges with both ends in the routing graph, with their start/end graph indices."""
+    index = pd.Series(np.arange(graph.n), index=graph.node_id)
+    start = index.reindex(edges["u"].to_numpy()).to_numpy()
+    end = index.reindex(edges["v"].to_numpy()).to_numpy()
+    ok = ~np.isnan(start) & ~np.isnan(end)
+    return edges[ok].assign(start=start[ok].astype(np.int64), end=end[ok].astype(np.int64))
+
+
 # --------------------------------------------------------------------------
 # Download and cache
 # --------------------------------------------------------------------------
@@ -284,7 +293,7 @@ def download_graph(cfg: ProjectConfig, province_m) -> dict:
                          f"{rc.buffer_m:g} m, simplified {rc.query_simplify_m:g} m",
         "query_polygon_bounds_lonlat": list(poly.bounds),
         "osmnx_version": ox.__version__,
-        "osmnx_cache_folder": str(Path(ox.settings.cache_folder)),
+        "osmnx_cache_folder": cfg.paths.raw.roads,  # relative to the project root
         "n_cached_responses": len(list(Path(ox.settings.cache_folder).glob("*.json"))),
         "raw_nodes": n_raw_nodes,
         "raw_edges": n_raw_edges,
