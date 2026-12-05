@@ -17,12 +17,19 @@ cell_id     (n_cells,)              int64    unique IDs; map rows to grid.gpkg
 heli_id     (n_heli,)               int64    unique candidate IDs
 engine_id   (n_engine,)             int64
 tower_id    (n_tower,)              int64
+heli_existing   (n_heli,)           bool     candidate is an existing facility (v2)
+engine_existing (n_engine,)         bool     (v2)
+tower_existing  (n_tower,)          bool     (v2)
 meta_json   ()                      str      JSON: name, crs, source, seed, created (+ extras)
 format_ver  ()                      int      FORMAT_VERSION
 ==========  ======================  =======  ==========================================
 
 A candidate type may have zero candidates (e.g. ``T_h`` of shape (n_cells, 0)),
 but n_cells >= 1 and n_heli + n_engine >= 1.
+
+Format history: version 1 had no ``*_existing`` flags; :func:`load_instance`
+still reads version-1 files and sets every flag to False. Files are always
+written as the current version. The flags default to all False when not given.
 """
 
 from __future__ import annotations
@@ -36,7 +43,8 @@ from typing import Any
 
 import numpy as np
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
+SUPPORTED_VERSIONS = (1, 2)
 
 # Numerical tolerance for sum(w) == 1 (a floating-point tolerance, not a model parameter).
 W_SUM_ATOL = 1e-9
@@ -57,7 +65,12 @@ ARRAY_KINDS = {
     "heli_id": _INT,
     "engine_id": _INT,
     "tower_id": _INT,
+    "heli_existing": _BOOL,
+    "engine_existing": _BOOL,
+    "tower_existing": _BOOL,
 }
+FLAG_KEYS = ("heli_existing", "engine_existing", "tower_existing")
+_V1_KEYS = tuple(k for k in ARRAY_KINDS if k not in FLAG_KEYS)
 _DTYPES = {_FLOAT: np.float64, _BOOL: np.bool_, _INT: np.int64}
 _META_KEY = "meta_json"
 _VERSION_KEY = "format_version"
@@ -140,8 +153,15 @@ class Instance:
     engine_id: np.ndarray
     tower_id: np.ndarray
     meta: dict
+    heli_existing: np.ndarray | None = None
+    engine_existing: np.ndarray | None = None
+    tower_existing: np.ndarray | None = None
 
     def __post_init__(self) -> None:
+        for name, ids in zip(FLAG_KEYS, (self.heli_id, self.engine_id, self.tower_id)):
+            if getattr(self, name) is None:  # not given -> no existing facilities
+                n_ids = np.shape(ids)[0] if np.ndim(ids) else 0
+                object.__setattr__(self, name, np.zeros(n_ids, dtype=bool))
         for name in ARRAY_KINDS:
             object.__setattr__(self, name, _as_array(name, getattr(self, name)))
         object.__setattr__(self, "meta", _check_meta(self.meta))
@@ -170,6 +190,8 @@ class Instance:
             _check_shape(name, arr, (size,))
             if np.unique(arr).size != arr.size:
                 raise InstanceError(f"{name}: IDs must be unique")
+        for name, size in zip(FLAG_KEYS, (n_heli, n_engine, n_tower)):
+            _check_shape(name, getattr(self, name), (size,))
 
         # Values
         for name, kind in ARRAY_KINDS.items():
@@ -215,9 +237,11 @@ class Instance:
         return self.meta == other.meta
 
     def summary(self) -> str:
+        n_ex = [int(getattr(self, k).sum()) for k in FLAG_KEYS]
         return (
             f"{self.meta['name']}: {self.n_cells} cells, {self.n_heli} heli, "
-            f"{self.n_engine} engine, {self.n_tower} tower candidates"
+            f"{self.n_engine} engine, {self.n_tower} tower candidates "
+            f"(existing: {n_ex[0]} heli, {n_ex[1]} engine, {n_ex[2]} tower)"
         )
 
 
@@ -240,21 +264,22 @@ def load_instance(path: str | os.PathLike) -> Instance:
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(f"{path}: instance file not found")
-    expected = set(ARRAY_KINDS) | {_META_KEY, _VERSION_KEY}
     try:
         with np.load(path, allow_pickle=False) as z:
             keys = set(z.files)
             if _VERSION_KEY not in keys:
                 raise InstanceError(f"missing '{_VERSION_KEY}'; not an instance file?")
             version = int(z[_VERSION_KEY])
-            if version != FORMAT_VERSION:
-                raise InstanceError(f"format_version {version} is not supported (expected {FORMAT_VERSION})")
+            if version not in SUPPORTED_VERSIONS:
+                raise InstanceError(f"format_version {version} is not supported (expected one of {SUPPORTED_VERSIONS})")
+            names = _V1_KEYS if version == 1 else tuple(ARRAY_KINDS)
+            expected = set(names) | {_META_KEY, _VERSION_KEY}
             if keys != expected:
                 raise InstanceError(
-                    f"keys do not match format {FORMAT_VERSION}: "
+                    f"keys do not match format {version}: "
                     f"missing {sorted(expected - keys)}, unexpected {sorted(keys - expected)}"
                 )
-            arrays = {name: z[name] for name in ARRAY_KINDS}
+            arrays = {name: z[name] for name in names}
             meta = json.loads(str(z[_META_KEY]))
         return Instance(**arrays, meta=meta)
     except InstanceError as exc:
@@ -264,4 +289,4 @@ def load_instance(path: str | os.PathLike) -> Instance:
 
 
 # Field order check: every dataclass field except meta is a known array.
-assert [f.name for f in fields(Instance)][:-1] == list(ARRAY_KINDS)
+assert [f.name for f in fields(Instance) if f.name != "meta"] == list(ARRAY_KINDS)

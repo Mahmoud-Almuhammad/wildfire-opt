@@ -36,6 +36,7 @@ SCENARIOS_FILE = "scenarios.yaml"
 ALGORITHMS_FILE = "algorithms.yaml"
 SYNTHETIC_FILE = "synthetic.yaml"
 PATHS_FILE = "paths.yaml"
+RESOURCES_FILE = "resources.yaml"
 
 
 # --------------------------------------------------------------------------
@@ -488,6 +489,7 @@ class RiskConfig:
 class DetectionDelayConfig:
     with_tower: Optional[float] = checked(NON_NEGATIVE)
     without_tower: Optional[float] = checked(NON_NEGATIVE)
+    without_tower_sensitivity: tuple[float, ...] = checked(NON_NEGATIVE)
 
 
 @dataclass(frozen=True)
@@ -501,6 +503,7 @@ class ModelConfig:
     detection_delay_min: DetectionDelayConfig
     burned_area: BurnedAreaConfig
     coverage_threshold_min: Optional[float] = checked(POSITIVE)
+    coverage_threshold_sensitivity_min: tuple[float, ...] = checked(POSITIVE)
     tower_min_coverage_frac: Optional[float] = checked(UNIT_INTERVAL)
 
 
@@ -650,6 +653,155 @@ class SyntheticConfig:
 
 
 # --------------------------------------------------------------------------
+# resources.yaml
+# --------------------------------------------------------------------------
+
+ROAD_CLASSES = ("asphalt", "gravel", "forest")  # fastest to slowest (for merged edges: slowest wins)
+ROAD_CONDITIONS = ("good", "medium", "poor")
+
+
+@dataclass(frozen=True)
+class HelicopterConfig:
+    speed_kmh: float = checked(POSITIVE)
+    setup_min: float = checked(NON_NEGATIVE)
+    sensitivity_speeds_kmh: tuple[float, ...] = checked(POSITIVE)
+
+
+def _check_classes(values, key: str) -> None:
+    bad = sorted(set(values) - set(ROAD_CLASSES))
+    if bad:
+        raise _Invalid(key, f"unknown road classes {bad}; allowed {ROAD_CLASSES}")
+
+
+@dataclass(frozen=True)
+class EngineConfig:
+    setup_min: float = checked(NON_NEGATIVE)
+    offroad_speed_kmh: float = checked(POSITIVE)
+    speed_condition: str
+    speeds_kmh: dict[str, dict[str, float]] = checked(POSITIVE)
+    highway_classes: dict[str, str]
+    surface_classes: dict[str, str]
+    tracktype_classes: dict[str, str]
+    exclude_highway: tuple[str, ...] = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        if self.speed_condition not in ROAD_CONDITIONS:
+            raise _Invalid("speed_condition", f"must be one of {ROAD_CONDITIONS}, got {self.speed_condition!r}")
+        if set(self.speeds_kmh) != set(ROAD_CLASSES):
+            raise _Invalid("speeds_kmh", f"needs exactly the classes {ROAD_CLASSES}, got {sorted(self.speeds_kmh)}")
+        for cls, by_cond in self.speeds_kmh.items():
+            if set(by_cond) != set(ROAD_CONDITIONS):
+                raise _Invalid(f"speeds_kmh.{cls}", f"needs exactly the conditions {ROAD_CONDITIONS}")
+        for name in ("highway_classes", "surface_classes", "tracktype_classes"):
+            _check_classes(getattr(self, name).values(), name)
+        clash = sorted(set(self.highway_classes) & set(self.exclude_highway))
+        if clash:
+            raise _Invalid("exclude_highway", f"{clash} are also in highway_classes")
+
+    def speed(self, road_class: str) -> float:
+        """Speed (km/h) of a road class under the configured condition."""
+        return self.speeds_kmh[road_class][self.speed_condition]
+
+
+@dataclass(frozen=True)
+class TowerConfig:
+    observer_height_m: float = checked(NON_NEGATIVE)
+    target_height_m: float = checked(NON_NEGATIVE)
+    max_distance_m: float = checked(POSITIVE)
+    curvature_coeff: float = checked(UNIT_INTERVAL)
+    min_visible_frac: float = checked(UNIT_INTERVAL)
+
+
+@dataclass(frozen=True)
+class HelibaseCandidatesConfig:
+    settlement_classes: tuple[int, ...]
+    max_settlement_distance_m: float = checked(POSITIVE)
+    max_road_distance_m: float = checked(POSITIVE)
+    road_classes: tuple[str, ...]
+    max_elevation_m: float
+    max_slope_pct: float = checked(POSITIVE)
+    excluded_classes: tuple[int, ...]
+    min_allowed_frac: float = checked(UNIT_INTERVAL)
+    block_m: float = checked(POSITIVE)
+
+    def __post_init__(self) -> None:
+        if not self.settlement_classes:
+            raise _Invalid("settlement_classes", "at least one class is required")
+        _check_classes(self.road_classes, "road_classes")
+        overlap = sorted(set(self.settlement_classes) & set(self.excluded_classes))
+        if overlap:
+            raise _Invalid("excluded_classes", f"{overlap} are also settlement classes")
+
+
+@dataclass(frozen=True)
+class EngineCandidatesConfig:
+    road_classes: tuple[str, ...]
+    spacing_m: float = checked(POSITIVE)
+
+    def __post_init__(self) -> None:
+        if not self.road_classes:
+            raise _Invalid("road_classes", "at least one class is required")
+        _check_classes(self.road_classes, "road_classes")
+
+
+@dataclass(frozen=True)
+class TowerCandidatesConfig:
+    peak_window_m: float = checked(POSITIVE)
+    max_road_distance_m: float = checked(POSITIVE)
+    top_n: int = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class CandidatesConfig:
+    helibase: HelibaseCandidatesConfig
+    engine: EngineCandidatesConfig
+    tower: TowerCandidatesConfig
+
+
+@dataclass(frozen=True)
+class ExistingConfig:
+    overpass_url: str = checked(NON_EMPTY)
+    overpass_timeout_s: int = checked(POSITIVE)
+    helipad_regex: str = checked(NON_EMPTY)
+    tower_name_regex: str = checked(NON_EMPTY)
+    ourairports_url: str = checked(NON_EMPTY)
+    ourairports_types: tuple[str, ...] = checked(NON_EMPTY)
+    ourairports_name_regex: str = checked(NON_EMPTY)
+    site_merge_radius_m: float = checked(NON_NEGATIVE)
+    reported_bases: tuple[str, ...] = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        import re
+
+        for name in ("helipad_regex", "tower_name_regex", "ourairports_name_regex"):
+            try:
+                re.compile(getattr(self, name))
+            except re.error as exc:
+                raise _Invalid(name, f"invalid regular expression ({exc})") from None
+
+
+@dataclass(frozen=True)
+class RoadsConfig:
+    buffer_m: float = checked(NON_NEGATIVE)
+    overpass_url: str = checked(NON_EMPTY)
+    requests_timeout_s: int = checked(POSITIVE)
+    max_retries: int = checked(AT_LEAST_ONE)
+    retry_backoff_s: float = checked(NON_NEGATIVE)
+    query_simplify_m: float = checked(NON_NEGATIVE)
+    simplify_differ: tuple[str, ...] = checked(NON_EMPTY)
+
+
+@dataclass(frozen=True)
+class ResourcesConfig:
+    helicopter: HelicopterConfig
+    engine: EngineConfig
+    tower: TowerConfig
+    candidates: CandidatesConfig
+    existing: ExistingConfig
+    roads: RoadsConfig
+
+
+# --------------------------------------------------------------------------
 # paths.yaml
 # --------------------------------------------------------------------------
 
@@ -660,6 +812,9 @@ class RawPathsConfig:
     firms: str = checked(NON_EMPTY)
     dem: str = checked(NON_EMPTY)
     kaggle: str = checked(NON_EMPTY)
+    roads: str = checked(NON_EMPTY)
+    facilities: str = checked(NON_EMPTY)
+    ourairports: str = checked(NON_EMPTY)
 
 
 @dataclass(frozen=True)
@@ -679,6 +834,12 @@ class OutputPathsConfig:
     capture_curves: str = checked(NON_EMPTY)
     risk_map: str = checked(NON_EMPTY)
     log: str = checked(NON_EMPTY)
+    roads_graph: str = checked(NON_EMPTY)
+    candidates: str = checked(NON_EMPTY)
+    instance: str = checked(NON_EMPTY)
+    phase3_summary: str = checked(NON_EMPTY)
+    candidates_map: str = checked(NON_EMPTY)
+    candidates_log: str = checked(NON_EMPTY)
 
 
 @dataclass(frozen=True)
@@ -708,6 +869,7 @@ class ProjectConfig:
     algorithms: AlgorithmsConfig
     synthetic: SyntheticConfig
     paths: PathsConfig
+    resources: ResourcesConfig
     config_dir: Path
 
     def __post_init__(self) -> None:
@@ -773,6 +935,10 @@ def load_paths(path: str | os.PathLike | None = None) -> PathsConfig:
     return load_config(PathsConfig, _resolve(path, PATHS_FILE))
 
 
+def load_resources(path: str | os.PathLike | None = None) -> ResourcesConfig:
+    return load_config(ResourcesConfig, _resolve(path, RESOURCES_FILE))
+
+
 def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
     """Load every config file from ``config_dir`` (default: :func:`default_config_dir`)."""
     d = Path(config_dir) if config_dir is not None else default_config_dir()
@@ -783,5 +949,6 @@ def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
         algorithms=load_algorithms(d / ALGORITHMS_FILE),
         synthetic=load_synthetic(d / SYNTHETIC_FILE),
         paths=load_paths(d / PATHS_FILE),
+        resources=load_resources(d / RESOURCES_FILE),
         config_dir=d,
     )

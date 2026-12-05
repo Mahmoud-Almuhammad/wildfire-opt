@@ -195,3 +195,46 @@ def test_load_refuses_pickled_objects(tmp_path):
 def test_load_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         load_instance(tmp_path / "nope.npz")
+
+
+# ---- format version 2: existing-facility flags --------------------------------
+
+
+def test_flags_default_to_false_and_round_trip(tmp_path):
+    inst = Instance(**make_arrays())
+    assert inst.heli_existing.dtype == np.bool_ and not inst.heli_existing.any()
+    assert inst.engine_existing.shape == (3,) and inst.tower_existing.shape == (2,)
+    flagged = Instance(**make_arrays(), heli_existing=[True, False], tower_existing=np.array([False, True]))
+    loaded = load_instance(save_instance(tmp_path / "v2.npz", flagged))
+    assert loaded.equals(flagged)
+    assert loaded.heli_existing.tolist() == [True, False] and loaded.tower_existing.tolist() == [False, True]
+    with np.load(tmp_path / "v2.npz") as z:
+        assert int(z["format_version"]) == FORMAT_VERSION == 2
+
+
+def test_version_1_file_still_loads(tmp_path):
+    inst = Instance(**make_arrays())
+    v1 = {k: v for k, v in inst.arrays().items() if not k.endswith("_existing")}
+    path = tmp_path / "v1.npz"
+    np.savez(path, **v1, meta_json=np.array(json.dumps(inst.meta)), format_version=np.array(1))
+    loaded = load_instance(path)
+    assert loaded.equals(inst)
+    assert not loaded.heli_existing.any() and loaded.engine_existing.shape == (3,)
+
+
+def test_version_1_file_with_flags_is_rejected(tmp_path):
+    inst = Instance(**make_arrays())
+    path = tmp_path / "v1flags.npz"
+    np.savez(path, **inst.arrays(), meta_json=np.array(json.dumps(inst.meta)), format_version=np.array(1))
+    with pytest.raises(InstanceError, match="unexpected.*heli_existing"):
+        load_instance(path)
+
+
+@pytest.mark.parametrize("name, value, expected", [
+    ("heli_existing", [True], "heli_existing: expected shape"),
+    ("engine_existing", [1, 0, 1], "engine_existing: expected a bool array"),
+    ("tower_existing", [[True, False]], "tower_existing: expected shape"),
+])  # fmt: skip
+def test_flag_validation(name, value, expected):
+    with pytest.raises(InstanceError, match=expected):
+        Instance(**make_arrays(), **{name: value})

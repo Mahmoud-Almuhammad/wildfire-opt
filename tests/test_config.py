@@ -14,6 +14,7 @@ LOADERS = {
     "algorithms.yaml": C.load_algorithms,
     "synthetic.yaml": C.load_synthetic,
     "paths.yaml": C.load_paths,
+    "resources.yaml": C.load_resources,
 }
 
 _DELETE = object()
@@ -55,11 +56,11 @@ def test_lists_become_tuples_and_configs_are_frozen():
 
 def test_todo_placeholders_are_none_and_require_raises():
     scen = C.load_scenarios()
-    assert scen.model.coverage_threshold_min is None
+    assert scen.model.tower_min_coverage_frac is None
     with pytest.raises(ConfigError) as exc:
-        C.require(scen.model.coverage_threshold_min, "scenarios.yaml", "model.coverage_threshold_min")
+        C.require(scen.model.tower_min_coverage_frac, "scenarios.yaml", "model.tower_min_coverage_frac")
     assert "scenarios.yaml" in str(exc.value)
-    assert "model.coverage_threshold_min" in str(exc.value)
+    assert "model.tower_min_coverage_frac" in str(exc.value)
     assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
 
 
@@ -76,6 +77,22 @@ def test_phase2_values_loaded():
     assert (cfg.risk.weights.form, cfg.risk.weights.background_share) == ("density_background", 0.5)
     assert (cfg.risk.events.link_distance_m, cfg.risk.events.max_day_gap_days) == (1000.0, 1)
     assert cfg.risk.landcover.gee.asset == "COPERNICUS/CORINE/V20/100m/2018"
+
+
+def test_phase3_values_loaded():
+    cfg = C.load_all()
+    r = cfg.resources
+    assert (r.helicopter.speed_kmh, r.helicopter.setup_min, r.helicopter.sensitivity_speeds_kmh) == (148.0, 10.0, (225.0,))
+    assert (r.engine.setup_min, r.engine.offroad_speed_kmh, r.engine.speed_condition) == (5.0, 4.0, "medium")
+    assert [r.engine.speed(c) for c in ("asphalt", "gravel", "forest")] == [50.0, 40.0, 25.0]
+    assert r.engine.speeds_kmh["forest"] == {"good": 30.0, "medium": 25.0, "poor": 20.0}
+    assert "path" in r.engine.exclude_highway and "footway" in r.engine.exclude_highway
+    assert (r.tower.observer_height_m, r.tower.target_height_m, r.tower.max_distance_m) == (10.0, 100.0, 20000.0)
+    assert r.candidates.helibase.max_slope_pct == 25.0 and r.candidates.helibase.max_elevation_m == 750.0
+    m = cfg.scenarios.model
+    assert (m.detection_delay_min.with_tower, m.detection_delay_min.without_tower) == (2.0, 10.0)
+    assert m.detection_delay_min.without_tower_sensitivity == (5.0, 15.0)
+    assert (m.coverage_threshold_min, m.coverage_threshold_sensitivity_min) == (15.0, (20.0,))
 
 
 def test_cell_size_must_be_multiple_of_landcover_resolution(config_dir):
@@ -137,6 +154,21 @@ INVALID_CASES = [
     ("synthetic.yaml", "instances.tiny.hotspots.sigma_m", [3.0, 1.0], "instances.tiny.hotspots.sigma_m"),
     ("synthetic.yaml", "instances.tiny.hotspots.sigma_m", [1.0], "instances.tiny.hotspots.sigma_m"),
     ("synthetic.yaml", "instances", {}, "instances"),
+    ("resources.yaml", "helicopter.speed_kmh", 0, "helicopter.speed_kmh"),
+    ("resources.yaml", "engine.speed_condition", "average", "engine.speed_condition"),
+    ("resources.yaml", "engine.speeds_kmh.gravel", {"good": 50, "medium": 40}, "engine.speeds_kmh.gravel"),
+    ("resources.yaml", "engine.speeds_kmh.forest.poor", -1, "engine.speeds_kmh.forest.poor"),
+    ("resources.yaml", "engine.highway_classes.track", "dirt", "engine.highway_classes"),
+    ("resources.yaml", "engine.exclude_highway", ["path", "track"], "engine.exclude_highway"),
+    ("resources.yaml", "tower.min_visible_frac", 1.5, "tower.min_visible_frac"),
+    ("resources.yaml", "candidates.helibase.road_classes", ["highway"], "candidates.helibase.road_classes"),
+    ("resources.yaml", "candidates.helibase.excluded_classes", [111, 311], "candidates.helibase.excluded_classes"),
+    ("resources.yaml", "candidates.engine.spacing_m", 0, "candidates.engine.spacing_m"),
+    ("resources.yaml", "existing.helipad_regex", "(unclosed", "existing.helipad_regex"),
+    ("resources.yaml", "roads.max_retries", 0, "roads.max_retries"),
+    ("scenarios.yaml", "model.detection_delay_min.without_tower_sensitivity", [-5], 
+     "model.detection_delay_min.without_tower_sensitivity[0]"),
+    ("paths.yaml", "outputs.instance", _DELETE, "outputs.instance"),
 ]
 
 
