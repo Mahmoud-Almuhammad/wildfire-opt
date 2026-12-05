@@ -180,7 +180,9 @@ def candidates_map(grid, heli, engine, tower, province, districts, cfg, out_path
         f"Muğla Phase 3 candidates over {len(demand):,} demand cells ({_w_formula(cfg)})\n"
         f"helibases: Maraş et al. rules, one per {R.candidates.helibase.block_m / M_PER_KM:g} km block; "
         f"engines: road nodes, one per {R.candidates.engine.spacing_m / M_PER_KM:g} km block; "
-        f"towers: top {R.candidates.tower.top_n} DEM peaks by visible w",
+        + (f"towers: {R.candidates.tower.top_n} DEM peaks by greedy marginal visible w"
+           if R.candidates.tower.selection == "greedy_marginal"
+           else f"towers: top {R.candidates.tower.top_n} DEM peaks by visible w"),
         fontsize=9, color=TEXT_PRIMARY, loc="left",
     )
     out_path = Path(out_path)
@@ -236,4 +238,65 @@ def time_ecdf(series: dict, thresholds, out_path: Path, title: str) -> None:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+
+
+TOWER_TINT = "#a6e8d8"  # light step of the tower hue: cells visible from the generated towers
+
+
+def tower_selection_map(grid, panels: list[dict], existing_xy: np.ndarray, province, districts, out_path: Path,
+                        title: str) -> None:
+    """Side-by-side maps of generated tower sets. Each panel dict has ``label``, ``xy`` (generated
+    towers), ``visible_ids`` (cell_ids of demand cells visible from them) and ``note`` (one line of
+    numbers). Existing towers are drawn on every panel with a dark ring."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    demand = grid[grid["is_demand"]]
+    label, colour, marker, s_gen, s_ex = TYPE_STYLE["tower"]
+    xmin, ymin, xmax, ymax = grid.total_bounds
+    panel_w = 7.2
+    fig, axes = plt.subplots(1, len(panels), figsize=(panel_w * len(panels), panel_w * (ymax - ymin) / (xmax - xmin) + 1.2),
+                             facecolor=SURFACE, layout="constrained")
+    axes = np.atleast_1d(axes)
+    for ax, p in zip(axes, panels):
+        ax.set_facecolor(SURFACE)
+        vis = demand["cell_id"].isin(p["visible_ids"])
+        demand[~vis].plot(ax=ax, color=NEUTRAL_RAMP[2], linewidth=0)
+        demand[vis].plot(ax=ax, color=TOWER_TINT, linewidth=0)
+        districts.boundary.plot(ax=ax, color=TEXT_SECONDARY, linewidth=0.3)
+        province.boundary.plot(ax=ax, color=TEXT_PRIMARY, linewidth=0.8)
+        xy = np.asarray(p["xy"]).reshape(-1, 2)
+        ax.scatter(xy[:, 0], xy[:, 1], s=s_gen, marker=marker, color=colour, edgecolors=SURFACE, linewidths=0.5,
+                   zorder=5)
+        ax.scatter(existing_xy[:, 0], existing_xy[:, 1], s=s_ex, marker=marker, color=SURFACE,
+                   edgecolors=TEXT_PRIMARY, linewidths=1.2, zorder=6)
+        ax.set_xlim(xmin, xmax)
+        ax.set_ylim(ymin, ymax)
+        ax.set_aspect("equal")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.set_xlabel("")
+        ax.set_ylabel("")
+        for s in ax.spines.values():
+            s.set_visible(False)
+        ax.set_title(f"{p['label']}\n{p['note']}", fontsize=9, color=TEXT_PRIMARY, loc="left")
+    handles = [
+        Line2D([], [], marker=marker, linestyle="", markersize=7, color=colour, markeredgecolor=SURFACE,
+               label=f"generated {label} candidate"),
+        Line2D([], [], marker=marker, linestyle="", markersize=8, color=SURFACE, markeredgecolor=TEXT_PRIMARY,
+               markeredgewidth=1.2, label=f"existing {label} (OSM)"),
+        Patch(facecolor=TOWER_TINT, label="demand cell visible from ≥ 1 generated tower"),
+        Patch(facecolor=NEUTRAL_RAMP[2], label="demand cell not visible from generated towers"),
+    ]
+    axes[0].legend(handles=handles, loc="lower left", fontsize=7, frameon=True, framealpha=0.92,
+                   edgecolor=NON_DEMAND)
+    fig.suptitle(title, fontsize=10, color=TEXT_PRIMARY, x=0.01, ha="left")
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=DPI, facecolor=SURFACE)
     plt.close(fig)

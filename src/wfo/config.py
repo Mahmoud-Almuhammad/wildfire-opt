@@ -658,6 +658,7 @@ class SyntheticConfig:
 
 ROAD_CLASSES = ("asphalt", "gravel", "forest")  # fastest to slowest (for merged edges: slowest wins)
 ROAD_CONDITIONS = ("good", "medium", "poor")
+TOWER_SELECTIONS = ("greedy_marginal", "top_score")
 
 
 @dataclass(frozen=True)
@@ -749,6 +750,7 @@ class TowerCandidatesConfig:
     peak_window_m: float = checked(POSITIVE)
     max_road_distance_m: float = checked(POSITIVE)
     top_n: int = checked(NON_NEGATIVE)
+    selection: str = checked(Rule(f"one of {TOWER_SELECTIONS}", lambda v: v in TOWER_SELECTIONS))
 
 
 @dataclass(frozen=True)
@@ -848,6 +850,7 @@ class OutputPathsConfig:
     phase3_summary: str = checked(NON_EMPTY)
     candidates_map: str = checked(NON_EMPTY)
     time_distributions: str = checked(NON_EMPTY)
+    tower_selection_map: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 
@@ -900,6 +903,15 @@ class ProjectConfig:
         """Resolve a config path (relative paths are relative to the project root)."""
         p = Path(p)
         return p if p.is_absolute() else self.root / p
+
+    def rel(self, p: str | os.PathLike) -> str:
+        """Path as a POSIX string relative to the project root when it lies under it (no user
+        names or drive letters in committed outputs); other paths are returned unchanged."""
+        p = Path(p)
+        try:
+            return self.path(p).resolve().relative_to(self.root.resolve()).as_posix()
+        except ValueError:
+            return str(p)
 
 
 def default_config_dir() -> Path:

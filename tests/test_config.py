@@ -166,6 +166,7 @@ INVALID_CASES = [
     ("resources.yaml", "candidates.engine.spacing_m", 0, "candidates.engine.spacing_m"),
     ("resources.yaml", "existing.helipad_regex", "(unclosed", "existing.helipad_regex"),
     ("resources.yaml", "roads.max_retries", 0, "roads.max_retries"),
+    ("resources.yaml", "candidates.tower.selection", "best", "candidates.tower.selection"),
     ("scenarios.yaml", "model.detection_delay_min.without_tower_sensitivity", [-5], 
      "model.detection_delay_min.without_tower_sensitivity[0]"),
     ("paths.yaml", "outputs.instance", _DELETE, "outputs.instance"),
@@ -204,3 +205,11 @@ def test_top_level_must_be_mapping(config_dir):
     path.write_text("- a\n- b\n", encoding="utf-8")
     with pytest.raises(ConfigError, match=r"risk\.yaml.*expected a mapping"):
         C.load_risk(path)
+
+
+def test_rel_paths_have_no_user_or_drive(tmp_path):
+    cfg = C.load_all()
+    assert cfg.rel(cfg.path("data/raw/kaggle")) == "data/raw/kaggle"
+    assert cfg.rel("results/summary/x.json") == "results/summary/x.json"
+    outside = tmp_path / "elsewhere.txt"
+    assert cfg.rel(outside) == str(outside)  # outside the repo: unchanged

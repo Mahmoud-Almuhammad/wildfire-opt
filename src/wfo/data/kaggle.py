@@ -67,7 +67,7 @@ def compare_if_present(cfg, firms_points: pd.DataFrame, province_m, out_csv: Pat
     files = sorted(raw_dir.glob(kc.file_glob)) if raw_dir.is_dir() else []
     if not files:
         log.info("Kaggle comparison skipped: no files in %s", raw_dir)
-        return {"status": "skipped", "reason": f"no files matching {kc.file_glob} in {raw_dir}"}
+        return {"status": "skipped", "reason": f"no files matching {kc.file_glob} in {cfg.rel(raw_dir)}"}
 
     frames = []
     for p in files:

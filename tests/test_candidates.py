@@ -296,6 +296,26 @@ def test_rank_drop_near_and_allowed_fraction():
     assert f.tolist() == [0.5, 0.0]  # cell 2 has no data
 
 
+def test_greedy_coverage_picks_marginal_gain_not_individual_score():
+    # cells 0-3 with weights; tower 0 and 1 see almost the same cells, tower 2 sees new ones.
+    w = np.array([0.4, 0.3, 0.2, 0.1])
+    V = np.array([[1, 1, 0, 0],    # 0.7
+                  [1, 1, 0, 1],    # 0.8 (best alone)
+                  [0, 0, 1, 1],    # 0.3
+                  [0, 0, 1, 0]], dtype=bool)
+    picks, gains = select.greedy_coverage(V, w, 2)
+    assert picks.tolist() == [1, 2]  # top-score ranking would give [1, 0]
+    assert gains.tolist() == pytest.approx([0.8, 0.2])
+    assert select.rank_by_score(V.astype(float) @ w, 2).tolist() == [1, 0]
+    # ties -> lower index; stops when nothing is left to cover
+    picks, gains = select.greedy_coverage(np.array([[1, 0], [1, 0], [0, 1]], dtype=bool), np.array([0.5, 0.5]), 3)
+    assert picks.tolist() == [0, 2] and gains.tolist() == [0.5, 0.5]
+    # base coverage counts as covered
+    picks, _ = select.greedy_coverage(V, w, 1, base=np.array([1, 1, 0, 0], dtype=bool))
+    assert picks.tolist() == [2]
+    assert select.greedy_coverage(V[:0], w, 3)[0].size == 0
+
+
 def test_distance_to_lines():
     lines = [shapely.LineString([(0, 0), (1000, 0)]), shapely.LineString([(0, 500), (0, 900)])]
     d = distance_to_lines(np.array([[500.0, 300.0], [-100.0, 700.0], [2000.0, 0.0]]), lines)

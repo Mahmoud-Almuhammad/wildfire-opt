@@ -90,3 +90,29 @@ def rank_by_score(score: np.ndarray, top_n: int) -> np.ndarray:
     score = np.asarray(score, dtype=float)
     order = np.lexsort((np.arange(score.size), -score))
     return order[:top_n]
+
+
+def greedy_coverage(V: np.ndarray, w: np.ndarray, n: int, base: np.ndarray | None = None) -> tuple[np.ndarray, np.ndarray]:
+    """Greedy maximum coverage: repeatedly pick the row of ``V`` (candidates x cells, bool) that adds
+    the most weight ``w`` over cells not yet covered. ``base`` (bool per cell) marks cells counted as
+    covered from the start (None = empty start). Ties -> lower index. Stops early when no candidate
+    adds positive weight.
+
+    Returns (indices in pick order, marginal weight of each pick)."""
+    V = np.asarray(V, dtype=bool)
+    w = np.asarray(w, dtype=float)
+    uncovered = np.ones(V.shape[1], dtype=bool) if base is None else ~np.asarray(base, dtype=bool)
+    available = np.ones(V.shape[0], dtype=bool)
+    picks, gains = [], []
+    Vf = V.astype(float)
+    for _ in range(min(n, V.shape[0])):
+        gain = Vf @ (w * uncovered)
+        gain[~available] = -np.inf
+        k = int(np.argmax(gain))  # first maximum = lowest index
+        if not gain[k] > 0:
+            break
+        picks.append(k)
+        gains.append(float(gain[k]))
+        available[k] = False
+        uncovered &= ~V[k]
+    return np.asarray(picks, dtype=np.int64), np.asarray(gains, dtype=float)

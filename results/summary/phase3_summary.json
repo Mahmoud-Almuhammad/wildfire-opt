@@ -1,5 +1,5 @@
 {
-  "created_utc": "2026-12-05T09:43:19+00:00",
+  "created_utc": "2026-12-05T11:23:46+00:00",
   "command": "python -m wfo.candidates.build --config-dir configs --no-download",
   "python": "3.11.18",
   "summary": {
@@ -66,8 +66,31 @@
       "near_road": 1909,
       "not_near_existing": 1876,
       "top_n": 100,
-      "kept_score_min": 0.05006499182701442,
-      "kept_score_max": 0.09664759453682703
+      "selection": "greedy_marginal",
+      "n_generated": 100,
+      "kept_score_min": 0.001567091415014139,
+      "kept_score_max": 0.09664759453682703,
+      "selection_comparison": {
+        "chosen": {
+          "weight_visible_generated": 0.9891171856136258,
+          "weight_visible_all_candidates": 0.9918264327161574,
+          "cells_visible_generated": 9686,
+          "mean_cells_per_generated_tower": 301.57
+        },
+        "top_score": {
+          "weight_visible_generated": 0.545774509616942,
+          "weight_visible_all_candidates": 0.7961855045907008,
+          "cells_visible_generated": 4400,
+          "mean_cells_per_generated_tower": 387.72
+        },
+        "all_eligible_peaks": {
+          "weight_visible_generated": 0.9962585482860331,
+          "weight_visible_all_candidates": 0.9970834079523407,
+          "cells_visible_generated": 9778,
+          "mean_cells_per_generated_tower": 224.5090618336887
+        },
+        "n_common": 11
+      }
     },
     "T_h": {
       "min": 10.0,
@@ -114,11 +137,11 @@
       }
     },
     "tower_visibility": {
-      "weight_visible_any_candidate": 0.7961855045907008,
-      "cells_visible_any_candidate": 0.7790673997149257,
+      "weight_visible_any_candidate": 0.9918264327161574,
+      "cells_visible_any_candidate": 0.9894115251476278,
       "weight_visible_existing": 0.664541334526926,
-      "weight_visible_generated": 0.545774509616942,
-      "mean_cells_per_tower": 402.84375
+      "weight_visible_generated": 0.9891171856136258,
+      "mean_cells_per_tower": 335.5390625
     },
     "existing": {
       "osm_elements": 142,
@@ -3021,14 +3044,14 @@
       }
     ],
     "timings_s": {
-      "terrain_landcover": 32.8,
-      "roads": 16.6,
-      "existing": 0.6,
-      "heli_engine_candidates": 1.7,
-      "travel_times": 12.4,
-      "viewsheds": 225.4,
-      "outputs": 12.1,
-      "total": 302.1
+      "terrain_landcover": 8.4,
+      "roads": 3.3,
+      "existing": 0.2,
+      "heli_engine_candidates": 0.5,
+      "travel_times": 3.4,
+      "viewsheds": 67.4,
+      "outputs": 5.0,
+      "total": 88.2
     }
   },
   "inputs": {
@@ -3098,10 +3121,11 @@
     }
   },
   "outputs": {
-    "candidates": "data\\processed\\candidates.gpkg",
-    "instance": "data\\processed\\mugla_instance.npz",
-    "phase3_summary": "results\\summary\\phase3_summary.json",
-    "candidates_map": "results\\figures\\phase3_candidates.png",
-    "time_distributions": "results\\figures\\phase3_time_ecdf.png"
+    "candidates": "data/processed/candidates.gpkg",
+    "instance": "data/processed/mugla_instance.npz",
+    "phase3_summary": "results/summary/phase3_summary.json",
+    "candidates_map": "results/figures/phase3_candidates.png",
+    "time_distributions": "results/figures/phase3_time_ecdf.png",
+    "tower_selection_map": "results/figures/phase3_towers_greedy.png"
   }
 }

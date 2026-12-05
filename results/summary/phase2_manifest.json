@@ -1020,7 +1020,7 @@
     },
     "kaggle": {
       "status": "skipped",
-      "reason": "no files matching *.csv in C:\\Users\\Mahmut Elmuhammed\\Desktop\\wildfire-opt\\data\\raw\\kaggle"
+      "reason": "no files matching *.csv in data/raw/kaggle"
     }
   },
   "outputs": {
