@@ -287,24 +287,28 @@ class _Timer:
         return round(time.perf_counter() - self.t0, 1)
 
 
-def _hand_checks(demand, engine, cand_nodes, cell_nodes, offroad_m, T_a, graph, cfg) -> list[dict]:
-    """Route of the fastest engine candidate for a few random demand cells."""
+def _hand_checks(demand, engine, cand_nodes, snap: travel.Snap, T_a, graph, cfg) -> list[dict]:
+    """Route of the fastest engine candidate for a few random demand cells, rebuilt
+    step by step: setup + route to the entry node + along-edge share + off-road leg."""
     ch, ec = cfg.resources.checks, cfg.resources.engine
     rng = np.random.default_rng(ch.hand_check_seed)
     rows = []
     for i in rng.choice(len(demand), size=min(ch.hand_check_cells, len(demand)), replace=False):
         j = int(np.argmin(T_a[i]))
-        r = travel.route(graph.minutes, graph.length_m, int(cand_nodes[j]), int(cell_nodes[i]))
-        straight = float(np.hypot(demand.at[i, "x"] - engine.at[j, "x"], demand.at[i, "y"] - engine.at[j, "y"]))
-        off_min = float(travel.offroad_minutes(offroad_m[i], ec.offroad_speed_kmh))
+        node, along = travel.best_entry(graph.minutes, int(cand_nodes[j]), snap, int(i))
+        r = travel.route(graph.minutes, graph.length_m, int(cand_nodes[j]), node)
+        a, b = graph.xy[int(cand_nodes[j])], graph.xy[node]
+        straight = float(np.hypot(*(b - a)))
+        off_min = float(travel.offroad_minutes(snap.dist_m[i], ec.offroad_speed_kmh))
         rows.append({
             "cell_id": int(demand.at[i, "cell_id"]), "engine_id": int(engine.at[j, "id"]),
             "straight_km": straight / M_PER_KM, "network_km": r["length_m"] / M_PER_KM,
             "detour_factor": r["length_m"] / straight if straight > 0 else None,
             "network_min": r["minutes"],
             "network_avg_kmh": r["length_m"] / M_PER_KM / (r["minutes"] / MIN_PER_HOUR) if r["minutes"] > 0 else None,
-            "offroad_m": float(offroad_m[i]), "offroad_min": off_min, "setup_min": ec.setup_min,
-            "sum_min": ec.setup_min + r["minutes"] + off_min, "T_a": float(T_a[i, j]),
+            "along_edge_min": along,
+            "offroad_m": float(snap.dist_m[i]), "offroad_min": off_min, "setup_min": ec.setup_min,
+            "sum_min": ec.setup_min + r["minutes"] + along + off_min, "T_a": float(T_a[i, j]),
             "path_nodes": len(r["nodes"]),
         })
     return rows
@@ -363,9 +367,12 @@ def run(cfg: ProjectConfig, args) -> dict:
     cell_xy = demand[["x", "y"]].to_numpy()
     T_h = travel.heli_minutes(cell_xy, heli[["x", "y"]].to_numpy(), R.helicopter.setup_min, R.helicopter.speed_kmh)
     # engines
-    cell_nodes, offroad_m = travel.nearest_nodes(cell_xy, graph.xy)
-    T_a = travel.engine_minutes(graph.minutes, eng_nodes, cell_nodes,
-                                travel.offroad_minutes(offroad_m, R.engine.offroad_speed_kmh), R.engine.setup_min)
+    ge = roads.graph_edges(graph, edges)
+    rv = travel.road_vertices(graph.xy, ge["start"].to_numpy(), ge["minutes"].to_numpy(), ge.geometry.to_numpy())
+    snap = travel.snap_cells(cell_xy, rv)
+    offroad_m = snap.dist_m
+    log.info("%d road vertices; %d snap entries for %d cells", len(rv.xy), len(snap.cell), len(cell_xy))
+    T_a = travel.engine_minutes(graph.minutes, eng_nodes, snap, R.engine.offroad_speed_kmh, R.engine.setup_min)
     timer.lap("travel_times")
 
     # towers
@@ -407,7 +414,8 @@ def run(cfg: ProjectConfig, args) -> dict:
         candidates_gpkg=str(P.candidates),
     )
     inst = assemble_instance(demand, heli, engine, tower, T_h, T_a, V, meta)
-    out = {k: cfg.path(getattr(P, k)) for k in ("candidates", "instance", "phase3_summary", "candidates_map")}
+    out = {k: cfg.path(getattr(P, k))
+           for k in ("candidates", "instance", "phase3_summary", "candidates_map", "time_distributions")}
     save_instance(out["instance"], inst)
 
     # candidates.gpkg
@@ -420,18 +428,21 @@ def run(cfg: ProjectConfig, args) -> dict:
     rules_gdf = gpd.GeoDataFrame(hb.cells, geometry=lattice.polygons(hb.cells["cell_id"].to_numpy()), crs=crs)
     rules_gdf.to_file(out["candidates"], layer=HELI_RULES_LAYER, driver="GPKG")
 
-    from wfo.viz.maps import candidates_map
+    from wfo.viz.maps import candidates_map, time_ecdf
 
-    candidates_map(grid, heli, engine, tower, province_ll.to_crs(crs), districts_ll.to_crs(crs), cfg,
-                   out["candidates_map"])
-    timer.lap("outputs")
-
-    # checks
     th = R.checks.time_thresholds_min
     t_eng = T_a.min(axis=1)
     t_heli = T_h.min(axis=1)
+    candidates_map(grid, heli, engine, tower, province_ll.to_crs(crs), districts_ll.to_crs(crs), cfg,
+                   out["candidates_map"])
+    time_ecdf({f"helicopter ({len(heli)} candidates)": t_heli, f"engine ({len(engine)} candidates)": t_eng},
+              th, out["time_distributions"],
+              f"Muğla: time from the nearest candidate, {len(demand):,} demand cells (all candidates open)")
+    timer.lap("outputs")
+
+    # checks
     any_tower = V.any(axis=0)
-    hand = _hand_checks(demand, engine, eng_nodes, cell_nodes, offroad_m, T_a, graph, cfg)
+    hand = _hand_checks(demand, engine, eng_nodes, snap, T_a, graph, cfg)
     summary = {
         "n_demand_cells": inst.n_cells,
         "candidates": {

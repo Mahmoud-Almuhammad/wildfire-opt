@@ -118,20 +118,49 @@ def test_routing_graph_scc_and_parallel_edges():
     assert g.length_m[0, 1] == 1000.0  # length of the chosen (fastest) edge
 
 
-def test_engine_minutes_respects_one_way_and_adds_legs(res):
+def _toy_with_geometry():
     nodes, edges = _toy_graph()
+    xy = dict(zip(nodes["node"], zip(nodes["x"], nodes["y"])))
+    geoms = [shapely.LineString([xy[u], xy[v]]) for u, v in zip(edges["u"], edges["v"])]
+    # 10 -> 11 gets a middle vertex at (500, 0); its parallel 3-min edge stays straight
+    geoms[0] = shapely.LineString([xy[10], (500.0, 0.0), xy[11]])
+    return nodes, edges.assign(geometry=geoms)
+
+
+def test_road_vertices_offsets():
+    nodes, edges = _toy_with_geometry()
     g = roads.routing_graph(nodes, edges)
-    cand = np.array([0, 1])  # candidates at nodes 10 and 11
-    cells_xy = np.array([[1000.0, 100.0], [0.0, -200.0]])
-    cell_nodes, off_m = travel.nearest_nodes(cells_xy, g.xy)
-    off = travel.offroad_minutes(off_m, res.engine.offroad_speed_kmh)
-    t = travel.engine_minutes(g.minutes, cand, cell_nodes, off, res.engine.setup_min)
+    ge = roads.graph_edges(g, edges)
+    assert len(ge) == 4  # the edge to node 13 (outside the component) is dropped
+    rv = travel.road_vertices(g.xy, ge["start"].to_numpy(), ge["minutes"].to_numpy(), ge.geometry.to_numpy())
+    mid = np.flatnonzero(np.all(np.isclose(rv.xy, [500.0, 0.0]), axis=1))
+    assert mid.size == 1 and rv.start[mid[0]] == 0 and rv.offset_min[mid[0]] == pytest.approx(1.0)  # half of 2 min
+    assert rv.offset_min[:3].tolist() == [0.0, 0.0, 0.0]  # graph nodes themselves
+
+
+def test_engine_minutes_snap_to_vertex_one_way_and_legs(res):
+    nodes, edges = _toy_with_geometry()
+    g = roads.routing_graph(nodes, edges)
+    ge = roads.graph_edges(g, edges)
+    rv = travel.road_vertices(g.xy, ge["start"].to_numpy(), ge["minutes"].to_numpy(), ge.geometry.to_numpy())
+    cells = np.array([[500.0, 200.0], [1000.0, 100.0], [0.0, -200.0]])
+    snap = travel.snap_cells(cells, rv)
+    assert snap.dist_m.tolist() == pytest.approx([200.0, 100.0, 200.0])
+    assert np.allclose(snap.vertex_xy[0], [500.0, 0.0])  # a vertex inside the simplified edge, not a node
+    t = travel.engine_minutes(g.minutes, np.array([0, 1]), snap, res.engine.offroad_speed_kmh, res.engine.setup_min)
     s = res.engine.setup_min
-    assert t[0, 0] == pytest.approx(s + 2.0 + 1.5)   # 10 -> 11 direct, 100 m off-road
-    assert t[1, 1] == pytest.approx(s + 10.0 + 3.0)  # 11 -> 10 only via 12
-    assert t[0, 1] == pytest.approx(s + 0.0 + 1.5)
+    assert t[0, 0] == pytest.approx(s + 1.0 + 3.0)    # 10 -> half of the 2-min edge, 200 m on foot
+    assert t[0, 1] == pytest.approx(s + 10.0 + 1.0 + 3.0)  # one-way: from 11 only via 12 -> 10, then along
+    assert t[1, 0] == pytest.approx(s + 2.0 + 1.5)    # vertex = node 11 (entries from both edges; fastest kept)
+    assert t[1, 1] == pytest.approx(s + 0.0 + 1.5)
+    assert t[2, 1] == pytest.approx(s + 10.0 + 3.0)
+    assert travel.best_entry(g.minutes, 1, snap, 0) == (0, pytest.approx(1.0))
     r = travel.route(g.minutes, g.length_m, 1, 0)
     assert r["nodes"] == [1, 2, 0] and r["minutes"] == pytest.approx(10.0) and r["length_m"] == pytest.approx(1900.0)
+    same = travel.route(g.minutes, g.length_m, 2, 2)  # candidate node = entry node
+    assert same["nodes"] == [2] and same["minutes"] == 0.0 and same["length_m"] == 0.0
+    one = travel.route(g.minutes, g.length_m, 0, 1)
+    assert one["minutes"] == pytest.approx(2.0) and one["length_m"] == pytest.approx(1000.0)
 
 
 def test_network_minutes_matches_brute_force():

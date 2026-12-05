@@ -847,6 +847,7 @@ class OutputPathsConfig:
     instance: str = checked(NON_EMPTY)
     phase3_summary: str = checked(NON_EMPTY)
     candidates_map: str = checked(NON_EMPTY)
+    time_distributions: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 

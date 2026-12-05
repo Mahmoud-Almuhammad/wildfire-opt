@@ -2,11 +2,11 @@
 
 Sources
 * OSM (one Overpass request, cached with its query in ``paths.raw.facilities``):
-  ``aeroway=helipad|heliport`` and fire-lookout towers inside the province
-  relation. Helipads count as forestry sites when a name/operator tag matches
-  ``existing.helipad_regex``. Towers count when ``emergency=fire_lookout``, or
-  ``man_made=tower`` with ``tower:type`` observation/fire and a name matching
-  ``existing.tower_name_regex``.
+  ``aeroway=helipad|heliport`` and fire-lookout towers in the province's
+  bounding box (then clipped to the province polygon). Helipads count as
+  forestry sites when a name/operator tag matches ``existing.helipad_regex``.
+  Towers count when ``emergency=fire_lookout``, or ``man_made=tower`` with
+  ``tower:type`` observation/fire and a name matching ``existing.tower_name_regex``.
 * OurAirports open data (public domain, ``airports.csv``): heliports in the
   province whose name matches ``existing.ourairports_name_regex``.
 
@@ -32,30 +32,37 @@ from wfo.data.events import link_components
 
 log = logging.getLogger(__name__)
 
-OSM_AREA_OFFSET = 3_600_000_000  # Overpass area id = relation id + this
 NAME_TAGS = ("name", "name:tr", "name:en", "official_name", "operator", "description")
 SITE_COLUMNS = ["name", "source", "source_ids", "n_members", "x", "y"]
 
-OVERPASS_QUERY = """[out:json][timeout:{timeout}];
-area(id:{area_id})->.a;
+# A bounding box instead of area(...): area lookups timed out on the Overpass mirror.
+OVERPASS_QUERY = """[out:json][timeout:{timeout}][bbox:{bbox}];
 (
-  nwr["aeroway"~"^(helipad|heliport)$"](area.a);
-  nwr["emergency"="fire_lookout"](area.a);
-  nwr["man_made"="tower"]["tower:type"~"^(observation|fire)"](area.a);
+  nwr["aeroway"~"^(helipad|heliport)$"];
+  nwr["emergency"="fire_lookout"];
+  nwr["man_made"="tower"]["tower:type"~"^(observation|fire)"];
 );
 out center tags;"""
+BBOX_DECIMALS = 4  # ~10 m; rounding only keeps the cached query text stable
 
 
-def overpass_query(cfg: ProjectConfig) -> str:
-    return OVERPASS_QUERY.format(timeout=cfg.resources.existing.overpass_timeout_s,
-                                 area_id=OSM_AREA_OFFSET + cfg.region.boundary.osm_relation_id)
+def overpass_query(cfg: ProjectConfig, bounds_lonlat: tuple[float, float, float, float]) -> str:
+    """Query for the box (west, south, east, north) in degrees, rounded outwards."""
+    import math
+
+    f = 10**BBOX_DECIMALS
+    w, s, e, n = bounds_lonlat
+    bbox = ",".join(f"{v:.{BBOX_DECIMALS}f}" for v in
+                    (math.floor(s * f) / f, math.floor(w * f) / f, math.ceil(n * f) / f, math.ceil(e * f) / f))
+    return OVERPASS_QUERY.format(timeout=cfg.resources.existing.overpass_timeout_s, bbox=bbox)
 
 
-def fetch_osm(cfg: ProjectConfig, *, refresh: bool = False, offline: bool = False) -> tuple[list[dict], dict]:
+def fetch_osm(cfg: ProjectConfig, bounds_lonlat, *, refresh: bool = False,
+              offline: bool = False) -> tuple[list[dict], dict]:
     """Overpass elements (cached raw JSON) and the download record."""
     dest = cfg.path(cfg.paths.raw.facilities)
     ex, rc = cfg.resources.existing, cfg.resources.roads
-    query = overpass_query(cfg)
+    query = overpass_query(cfg, bounds_lonlat)
     if refresh or not dest.is_file():
         if offline:
             raise DownloadDisabledError(f"{dest} is missing and downloads are disabled (--no-download)")
@@ -184,8 +191,11 @@ def existing_sites(cfg: ProjectConfig, province_m, *, refresh: bool = False, off
     """(heli_sites, tower_sites, info). Sites are inside the province polygon."""
     import shapely
 
+    import geopandas as gpd
+
     ex, crs = cfg.resources.existing, cfg.region.crs
-    elements, osm_record = fetch_osm(cfg, refresh=refresh, offline=offline)
+    bounds_ll = tuple(gpd.GeoSeries([province_m], crs=crs).to_crs("EPSG:4326").total_bounds)
+    elements, osm_record = fetch_osm(cfg, bounds_ll, refresh=refresh, offline=offline)
     table = elements_table(elements)
     airports, oa_record = ourairports(cfg, refresh=refresh, offline=offline)
 

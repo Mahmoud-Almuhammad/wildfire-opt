@@ -164,6 +164,8 @@ def candidates_map(grid, heli, engine, tower, province, districts, cfg, out_path
     ax.set_aspect("equal")
     ax.set_xticks([])
     ax.set_yticks([])
+    ax.set_xlabel("")
+    ax.set_ylabel("")
     for s in ax.spines.values():
         s.set_visible(False)
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
@@ -181,6 +183,56 @@ def candidates_map(grid, heli, engine, tower, province, districts, cfg, out_path
         f"towers: top {R.candidates.tower.top_n} DEM peaks by visible w",
         fontsize=9, color=TEXT_PRIMARY, loc="left",
     )
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
+
+
+AXIS_CUT_QUANTILE = 0.995  # x-axis limit of the time ECDF (the far tail is a few cells)
+
+
+def time_ecdf(series: dict, thresholds, out_path: Path, title: str) -> None:
+    """Cumulative share of demand cells by time from the nearest candidate, one
+    line per resource type (categorical slots in fixed order), thresholds as
+    reference lines. ``series`` maps label -> times (one per demand cell)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    colours = ["#257de0", "#f47230"]
+    # direct labels: first series left of its line (it is the steeper one), second to the right
+    label_pos = [(0.6, -8, "right"), (0.4, 8, "left")]
+    fig, ax = plt.subplots(figsize=(7, 4.2), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    all_t = np.concatenate([np.asarray(t, dtype=float) for t in series.values()])
+    tmax = float(np.max(all_t))
+    xcut = float(np.quantile(all_t, AXIS_CUT_QUANTILE))
+    for (label, t), colour, (ly, dx, ha) in zip(series.items(), colours, label_pos):
+        x = np.sort(np.asarray(t, dtype=float))
+        y = np.arange(1, x.size + 1) / x.size
+        ax.step(x, y, where="post", color=colour, linewidth=2, label=label)
+        xl = x[min(int(ly * x.size), x.size - 1)]
+        ax.annotate(label.split(" (")[0], (xl, ly), xytext=(dx, -3), textcoords="offset points", fontsize=8,
+                    color=TEXT_PRIMARY, ha=ha)
+    for t in thresholds:
+        ax.axvline(t, color="#c2c2c2", linewidth=1, zorder=0)
+        ax.annotate(f"{t:g} min", (t, 0.02), xytext=(3, 0), textcoords="offset points", fontsize=7,
+                    color=TEXT_SECONDARY)
+    ax.set_xlim(0, xcut)
+    ax.set_ylim(0, 1.0)
+    ax.set_xlabel(f"minutes from the nearest candidate (setup + travel); axis cut at the "
+                  f"{AXIS_CUT_QUANTILE:.1%} quantile, max {tmax:.0f} min", fontsize=8, color=TEXT_SECONDARY)
+    ax.set_ylabel("share of demand cells", fontsize=8, color=TEXT_SECONDARY)
+    ax.tick_params(labelsize=7, colors=TEXT_SECONDARY)
+    ax.grid(axis="y", color="#e7e7e7", linewidth=0.6)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    for s in ("left", "bottom"):
+        ax.spines[s].set_color("#c2c2c2")
+    ax.legend(loc="lower right", fontsize=8, frameon=False)
+    ax.set_title(title, fontsize=9, color=TEXT_PRIMARY, loc="left")
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
