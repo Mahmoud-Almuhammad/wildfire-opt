@@ -129,6 +129,35 @@ Entry template:
   COPERNICUS by the European Union and ESA; free licence.
 
 ## Road network (OpenStreetMap via osmnx)
+- **Source**: OpenStreetMap via the Overpass API, queried with osmnx 2.1.2 (`graph_from_polygon`, `simplify=False`,
+  `retain_all=True`). Endpoint: the public mirror `https://maps.mail.ru/osm/tools/overpass/api`, because
+  overpass-api.de refused connections and then answered 502 on 2026-12-05 (same Overpass API and OSM data).
+- **Downloaded on**: 2026-12-05, 05:54–06:15 UTC (User-Agent `wfo-research-client/0.1`); OSM base timestamp of the
+  responses 2026-12-05T05:52–05:56Z.
+- **Query**: ways with `highway` in the keys of `engine.highway_classes` (motorway…tertiary and links, residential,
+  living_street, unclassified, service, road, **track**) and `area != yes`; paths, footways, cycleways, steps etc. are
+  not requested. Area: the province polygon buffered by 15 km, simplified 100 m (lon 26.950–29.961, lat
+  36.100–37.736). osmnx split it into 23 sub-queries; two returned no ways, and both contain no Muğla land (sea).
+- **Files**: Overpass responses cached by osmnx in `data/raw/osm/roads/` (23 JSON files, the raw data). Derived
+  graph: `data/interim/roads.gpkg` (layers nodes, edges; EPSG:32635) + `.source.json`.
+- **Processing**: 997,281 nodes / 2,013,838 directed edges → `simplify_graph(edge_attrs_differ=[highway, surface,
+  tracktype])` → 105,097 nodes / 262,060 edges. Road class per edge (precedence surface > tracktype > highway,
+  mapping in `configs/resources.yaml`); routing uses the largest strongly connected component (88,739 nodes,
+  222,117 directed edges after keeping the fastest of parallel edges). Command: `python -m wfo.candidates.roads` (download only)
+  or `python -m wfo.candidates.build`.
+- **Road km by class** (whole buffer; two-way roads counted once), by deciding tag:
+
+  | class | surface | tracktype | highway | total |
+  |---|---:|---:|---:|---:|
+  | asphalt | 5,238 | 0 | 17,084 | 22,322 |
+  | gravel | 2,504 | 523 | 5,237 | 8,264 |
+  | forest | 632 | 187 | 15,569 | 16,388 |
+  | total | 8,374 | 710 | 37,890 | 46,974 |
+
+  Tags are sparse: 81 % of the km is classed from `highway` alone (e.g. 15,569 of 17,637 km of tracks). Unmapped
+  surface values (ignored, the next tag decides) total < 6 km (`gravel,ground`, `unhewn_cobblestone`, `mixed`, …).
+  Full mapping table: `results/summary/phase3_summary.json` → `roads.tag_mapping`.
+- **Licence**: ODbL 1.0, © OpenStreetMap contributors.
 
 ## Administrative boundaries (OSM / GADM)
 - **Source**: OpenStreetMap. Province: Nominatim geocode of "Muğla, Türkiye" (osmnx), checked to be **relation
@@ -147,6 +176,30 @@ Entry template:
 - **Licence**: ODbL 1.0, © OpenStreetMap contributors.
 
 ## Existing helibases and lookout towers (OGM, public sources)
+Official locations were requested from OGM by Mahmud (pending). Until then:
+
+### OSM helipads and fire-lookout towers
+- **Source**: OpenStreetMap via Overpass (mirror as above), one query, bounding box of the province:
+  `aeroway~helipad|heliport`, `emergency=fire_lookout`, `man_made=tower` + `tower:type~observation|fire`
+  (`area(...)` lookups timed out on the mirror, so the box is used and results are clipped to the province polygon).
+- **Downloaded on**: 2026-12-05T05:57Z; OSM base 2026-12-05T05:54:57Z. File `data/raw/osm/facilities_overpass.json` +
+  `.source.json` (query text included). 142 elements, 100 of them helipads/heliports.
+- **Filters**: helipads whose name/operator matches `(?i)(yang[ıi]n|orman|ogm)` → 87 in the box, **17 in the
+  province**; towers with `emergency=fire_lookout` (or observation/fire towers with a fire-related name) → 39 in the
+  box, **28 in the province** (all named "… Yangın Gözetleme Kulesi").
+- **Sites**: points within 1 km are merged (single linkage, mean position) → **12 helibase sites** and **28 towers**.
+  Both reported OBM bases are among them: "Denizcik Yangın Helikopter Helipad" (Milas) and "Değirmenyanı Yangın
+  Helikopter Helipad 1/2" (Marmaris). One site is named "Gökçeler Yangın Yönetim Merkezi" (an OGM fire-management
+  centre helipad).
+- **Licence**: ODbL 1.0, © OpenStreetMap contributors.
+
+### OurAirports heliports
+- **Source**: `https://davidmegginson.github.io/ourairports-data/airports.csv` (public domain).
+- **Downloaded on**: 2026-12-05T05:57:03Z (server Last-Modified 2026-12-05 02:54 GMT), 12,774,864 bytes, sha256
+  `feee91e9…b6b5c1`. File `data/raw/ourairports/airports.csv` + `.source.json`.
+- **Filter**: `type = heliport`, name matches `(?i)(forest|orman)`, inside the province → 1:
+  TR-0181 "Fethiye Forest Management Directorate Heliport" (36.6653, 29.1620). It merges with the OSM Değirmenbaşı /
+  Fethiye pads into one site.
 
 ## Synthetic instances
 Generated, not downloaded: `python -m wfo.data.synthetic --config configs/synthetic.yaml --instance all`.

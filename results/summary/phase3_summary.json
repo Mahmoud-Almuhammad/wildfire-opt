@@ -1,0 +1,3107 @@
+{
+  "created_utc": "2026-12-05T09:43:19+00:00",
+  "command": "python -m wfo.candidates.build --config-dir configs --no-download",
+  "python": "3.11.18",
+  "summary": {
+    "n_demand_cells": 9822,
+    "candidates": {
+      "heli": {
+        "total": 105,
+        "existing": 12,
+        "generated": 93
+      },
+      "engine": {
+        "total": 296,
+        "existing": 0,
+        "generated": 296
+      },
+      "tower": {
+        "total": 128,
+        "existing": 28,
+        "generated": 100
+      }
+    },
+    "helibase_rules": {
+      "n_grid_cells": 12424,
+      "per_rule": {
+        "settlement": {
+          "fail_alone": 6819,
+          "pass_alone": 5605,
+          "remaining_cumulative": 5605
+        },
+        "road": {
+          "fail_alone": 6935,
+          "pass_alone": 5489,
+          "remaining_cumulative": 3060
+        },
+        "elevation": {
+          "fail_alone": 3948,
+          "pass_alone": 8476,
+          "remaining_cumulative": 2766
+        },
+        "slope": {
+          "fail_alone": 7195,
+          "pass_alone": 5229,
+          "remaining_cumulative": 1887
+        },
+        "land_cover": {
+          "fail_alone": 4459,
+          "pass_alone": 7965,
+          "remaining_cumulative": 1684
+        }
+      },
+      "eligible": 1684,
+      "after_block_thinning": 93,
+      "dropped_near_existing": 0,
+      "block_m": 10000.0
+    },
+    "engine": {
+      "eligible_nodes": 55830,
+      "spacing_m": 7000.0
+    },
+    "towers": {
+      "window_px": 33,
+      "local_maxima": 4461,
+      "in_province": 2485,
+      "near_road": 1909,
+      "not_near_existing": 1876,
+      "top_n": 100,
+      "kept_score_min": 0.05006499182701442,
+      "kept_score_max": 0.09664759453682703
+    },
+    "T_h": {
+      "min": 10.0,
+      "median": 37.98781434556055,
+      "p90": 68.08767711215813,
+      "max": 100.44084870611427
+    },
+    "T_a": {
+      "min": 5.202890020976548,
+      "median": 161.47620470218843,
+      "p90": 271.3620969334122,
+      "max": 461.38301020783433
+    },
+    "nearest_heli_min": {
+      "min": 10.0,
+      "median": 12.465984809580359,
+      "p90": 16.30662804842056,
+      "max": 28.91988414526168
+    },
+    "nearest_engine_min": {
+      "min": 5.202890020976548,
+      "median": 19.87260103569836,
+      "p90": 43.150513320397124,
+      "max": 173.84545995046096
+    },
+    "engine_coverage": {
+      "<= 15 min": {
+        "cells": 0.28090002036245165,
+        "weight": 0.3075479265039379
+      },
+      "<= 30 min": {
+        "cells": 0.7646100590511098,
+        "weight": 0.8008405175429442
+      }
+    },
+    "heli_coverage": {
+      "<= 15 min": {
+        "cells": 0.8351659539808592,
+        "weight": 0.8856426440762515
+      },
+      "<= 30 min": {
+        "cells": 1.0,
+        "weight": 1.0
+      }
+    },
+    "tower_visibility": {
+      "weight_visible_any_candidate": 0.7961855045907008,
+      "cells_visible_any_candidate": 0.7790673997149257,
+      "weight_visible_existing": 0.664541334526926,
+      "weight_visible_generated": 0.545774509616942,
+      "mean_cells_per_tower": 402.84375
+    },
+    "existing": {
+      "osm_elements": 142,
+      "osm_helipads_all": 100,
+      "counts": {
+        "heli": {
+          "points": 87,
+          "points_in_province": 18,
+          "by_source": {
+            "OSM": 17,
+            "OurAirports": 1
+          },
+          "sites": 12
+        },
+        "tower": {
+          "points": 39,
+          "points_in_province": 28,
+          "by_source": {
+            "OSM": 28
+          },
+          "sites": 28
+        }
+      },
+      "reported_bases_found": {
+        "Denizcik": [
+          "Denizcik Yangın Helikopter Helipad"
+        ],
+        "Değirmenyanı": [
+          "Değirmenyanı Yangın Helikopter Helipad 2; Değirmenyanı Yangın Helikopter Helipad 1"
+        ]
+      }
+    },
+    "existing_heli_sites": [
+      {
+        "name": "Yanıklar Yangın Helikopter Helipad 1; Yanıklar Yangın Helikopter Helipad 2",
+        "source": "OSM",
+        "source_ids": "way/1056271433; way/1539056938",
+        "n_members": 2,
+        "x": 680412.4734038059,
+        "y": 4064295.7656906415
+      },
+      {
+        "name": "Değirmenyanı Yangın Helikopter Helipad 2; Değirmenyanı Yangın Helikopter Helipad 1",
+        "source": "OSM",
+        "source_ids": "way/1321488812; way/1321488813",
+        "n_members": 2,
+        "x": 601421.964598099,
+        "y": 4076003.432377162
+      },
+      {
+        "name": "Değirmenbaşı Yangın Helikopter Helipad 2; Değirmenbaşı Yangın Helikopter Helipad 1; Fethiye Yangın Helikopter Helipad 3; Fethiye Forest Management Directorate Heliport",
+        "source": "OSM; OurAirports",
+        "source_ids": "way/1538973139; way/1538973140; way/1538973141; TR-0181",
+        "n_members": 4,
+        "x": 693236.825093922,
+        "y": 4059957.830649405
+      },
+      {
+        "name": "Gökçeler Yangın Yönetim Merkezi",
+        "source": "OSM",
+        "source_ids": "way/1538988877",
+        "n_members": 1,
+        "x": 546722.8116322763,
+        "y": 4107743.513076819
+      },
+      {
+        "name": "Göcek Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1538991894",
+        "n_members": 1,
+        "x": 671903.0733937172,
+        "y": 4069996.1833693986
+      },
+      {
+        "name": "Akçay Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1538992576",
+        "n_members": 1,
+        "x": 710782.3460669983,
+        "y": 4058762.710258187
+      },
+      {
+        "name": "Denizcik Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1539006726",
+        "n_members": 1,
+        "x": 570714.305780943,
+        "y": 4123575.901580149
+      },
+      {
+        "name": "Yatağan Yangın Helikopter Helipad 1; Yatağan Yangın Helikopter Helipad 2",
+        "source": "OSM",
+        "source_ids": "way/1539009244; way/1539010780",
+        "n_members": 2,
+        "x": 602791.6269978597,
+        "y": 4134884.4125415096
+      },
+      {
+        "name": "Çetibeli Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1539199710",
+        "n_members": 1,
+        "x": 616389.5874773187,
+        "y": 4094785.806864898
+      },
+      {
+        "name": "Yerkesik Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1539381613",
+        "n_members": 1,
+        "x": 616514.7883194732,
+        "y": 4110447.2115466646
+      },
+      {
+        "name": "Otmanlar Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1578314290",
+        "n_members": 1,
+        "x": 671328.3754329565,
+        "y": 4100054.2686353764
+      },
+      {
+        "name": "Düzeyin Yangın Helikopter Helipad",
+        "source": "OSM",
+        "source_ids": "way/1578316236",
+        "n_members": 1,
+        "x": 624155.657322606,
+        "y": 4122407.5171838044
+      }
+    ],
+    "existing_tower_sites": [
+      {
+        "name": "Çiçekbaba yangın gözetleme kulesi",
+        "source": "OSM",
+        "source_ids": "node/3741165333",
+        "n_members": 1,
+        "x": 660487.4834980383,
+        "y": 4100370.8689536676
+      },
+      {
+        "name": "Üzümlü Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/3951712099",
+        "n_members": 1,
+        "x": 701572.5358798311,
+        "y": 4069630.4889429207
+      },
+      {
+        "name": "Bencikdağı Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977833574",
+        "n_members": 1,
+        "x": 592960.9653527468,
+        "y": 4121542.547107299
+      },
+      {
+        "name": "Erentepe Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977833576",
+        "n_members": 1,
+        "x": 600129.4367256751,
+        "y": 4135935.290242485
+      },
+      {
+        "name": "Nuribaba Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977870811",
+        "n_members": 1,
+        "x": 664858.3977562685,
+        "y": 4080914.3960045013
+      },
+      {
+        "name": "Kepez Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977870812",
+        "n_members": 1,
+        "x": 677159.1355392153,
+        "y": 4101158.028531048
+      },
+      {
+        "name": "Kandil Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977870813",
+        "n_members": 1,
+        "x": 634839.5651484804,
+        "y": 4085586.3804853717
+      },
+      {
+        "name": "Göktas Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977870814",
+        "n_members": 1,
+        "x": 638629.7738982668,
+        "y": 4107276.2573838574
+      },
+      {
+        "name": "Buyancık Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977870815",
+        "n_members": 1,
+        "x": 669472.8699130258,
+        "y": 4092250.404404709
+      },
+      {
+        "name": "Göktepe Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977871588",
+        "n_members": 1,
+        "x": 621613.077919268,
+        "y": 4133815.515250258
+      },
+      {
+        "name": "Sodra Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977871589",
+        "n_members": 1,
+        "x": 616038.7202787534,
+        "y": 4148383.314858609
+      },
+      {
+        "name": "Ölemez Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977883624",
+        "n_members": 1,
+        "x": 641387.6236253261,
+        "y": 4080869.373923203
+      },
+      {
+        "name": "Aygır Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/8977892638",
+        "n_members": 1,
+        "x": 680924.9153161326,
+        "y": 4082228.772416825
+      },
+      {
+        "name": "Çaldağı Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/10243848598",
+        "n_members": 1,
+        "x": 688912.8651888764,
+        "y": 4082084.6159067946
+      },
+      {
+        "name": "Kaledağı Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/10568001053",
+        "n_members": 1,
+        "x": 552924.2274136725,
+        "y": 4099948.312064184
+      },
+      {
+        "name": "Yılanlı Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/10574995019",
+        "n_members": 1,
+        "x": 646776.5807165212,
+        "y": 4121903.316887609
+      },
+      {
+        "name": "Topuklu Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/10575002611",
+        "n_members": 1,
+        "x": 659212.8705176112,
+        "y": 4111465.159803461
+      },
+      {
+        "name": "Kovalıca Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/10789614543",
+        "n_members": 1,
+        "x": 585724.5528824887,
+        "y": 4070451.2591209128
+      },
+      {
+        "name": "Palamut Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11125324625",
+        "n_members": 1,
+        "x": 608569.722768177,
+        "y": 4068510.1764813173
+      },
+      {
+        "name": "Kavakdağı Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11125337504",
+        "n_members": 1,
+        "x": 591947.3607503765,
+        "y": 4113654.9119712934
+      },
+      {
+        "name": "Altınsivri Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11125338920",
+        "n_members": 1,
+        "x": 611783.3095020925,
+        "y": 4087973.9610928497
+      },
+      {
+        "name": "Karadağ Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11125447072",
+        "n_members": 1,
+        "x": 577604.2732292359,
+        "y": 4106996.12121293
+      },
+      {
+        "name": "Aksivri Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11126834563",
+        "n_members": 1,
+        "x": 583202.0661929528,
+        "y": 4132079.869682232
+      },
+      {
+        "name": "Sakar Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11126864122",
+        "n_members": 1,
+        "x": 619100.2288271636,
+        "y": 4103435.7670550426
+      },
+      {
+        "name": "Kızılkaya Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11127154973",
+        "n_members": 1,
+        "x": 647408.0468957458,
+        "y": 4133158.376486731
+      },
+      {
+        "name": "Kuytucak Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11127601085",
+        "n_members": 1,
+        "x": 700433.7095918094,
+        "y": 4060629.2676639184
+      },
+      {
+        "name": "Dikmen Yangın Gözetleme Kulesi",
+        "source": "OSM",
+        "source_ids": "node/11127999723",
+        "n_members": 1,
+        "x": 678809.1302515493,
+        "y": 4074428.68269464
+      },
+      {
+        "name": "Sülüklü yangın gözetleme kulesi",
+        "source": "OSM",
+        "source_ids": "node/11135581741",
+        "n_members": 1,
+        "x": 676799.3290081751,
+        "y": 4081133.533848474
+      }
+    ],
+    "roads": {
+      "km_by_class_and_tag": {
+        "asphalt": {
+          "surface": 5237.5492114126,
+          "tracktype": 0.0,
+          "highway": 17084.2192146698,
+          "total": 22321.7684260825
+        },
+        "forest": {
+          "surface": 632.485846026,
+          "tracktype": 186.8649682983,
+          "highway": 15568.6431293674,
+          "total": 16387.9939436917
+        },
+        "gravel": {
+          "surface": 2503.7840473881,
+          "tracktype": 523.2987438596,
+          "highway": 5236.9654778844,
+          "total": 8264.0482691322
+        },
+        "total": {
+          "surface": 8373.8191048268,
+          "tracktype": 710.163712158,
+          "highway": 37889.8278219216,
+          "total": 46973.8106389063
+        }
+      },
+      "tag_mapping": [
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "highway",
+          "n_edges": 29970,
+          "km": 15568.602468530456
+        },
+        {
+          "highway": "tertiary",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 15713,
+          "km": 7782.85125527088
+        },
+        {
+          "highway": "residential",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 63857,
+          "km": 7770.500534816849
+        },
+        {
+          "highway": "unclassified",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "highway",
+          "n_edges": 8704,
+          "km": 3517.5557931854682
+        },
+        {
+          "highway": "service",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "highway",
+          "n_edges": 13597,
+          "km": 1708.189475949536
+        },
+        {
+          "highway": "tertiary",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4270,
+          "km": 1635.2218626895065
+        },
+        {
+          "highway": "secondary",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 3680,
+          "km": 812.6028702505392
+        },
+        {
+          "highway": "secondary",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 2609,
+          "km": 681.4302891263263
+        },
+        {
+          "highway": "trunk",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1620,
+          "km": 678.2491949482846
+        },
+        {
+          "highway": "unclassified",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 778,
+          "km": 632.0514424553212
+        },
+        {
+          "highway": "trunk",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 1550,
+          "km": 588.3804333674938
+        },
+        {
+          "highway": "unclassified",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1206,
+          "km": 498.7733040334039
+        },
+        {
+          "highway": "residential",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2914,
+          "km": 368.189772555317
+        },
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 673,
+          "km": 358.51831877490594
+        },
+        {
+          "highway": "tertiary",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 191,
+          "km": 242.44495504176936
+        },
+        {
+          "highway": "tertiary",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 389,
+          "km": 189.92707482355436
+        },
+        {
+          "highway": "living_street",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 1931,
+          "km": 188.6468738633823
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 343,
+          "km": 185.10835674823463
+        },
+        {
+          "highway": "primary",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 907,
+          "km": 170.9771377666515
+        },
+        {
+          "highway": "unclassified",
+          "surface": "fine_gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 133,
+          "km": 153.01360837668122
+        },
+        {
+          "highway": "residential",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 783,
+          "km": 148.893481793559
+        },
+        {
+          "highway": "track",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 181,
+          "km": 144.6709155624323
+        },
+        {
+          "highway": "unclassified",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 391,
+          "km": 133.30070594866692
+        },
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 322,
+          "km": 129.40987529225637
+        },
+        {
+          "highway": "residential",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1411,
+          "km": 122.10296312024005
+        },
+        {
+          "highway": "track",
+          "surface": "fine_gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 115,
+          "km": 118.68589887317242
+        },
+        {
+          "highway": "track",
+          "surface": "compacted",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 220,
+          "km": 116.91881417263049
+        },
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 258,
+          "km": 112.37509904133006
+        },
+        {
+          "highway": "residential",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 760,
+          "km": 102.66735711044636
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 222,
+          "km": 95.30591296665348
+        },
+        {
+          "highway": "service",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 338,
+          "km": 83.96016215000724
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 149,
+          "km": 79.22735387988783
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 75,
+          "km": 58.469161890559384
+        },
+        {
+          "highway": "unclassified",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 80,
+          "km": 57.39753481310276
+        },
+        {
+          "highway": "tertiary",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 578,
+          "km": 56.13682517209765
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 122,
+          "km": 56.106891701744914
+        },
+        {
+          "highway": "service",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 671,
+          "km": 55.95483965534387
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 100,
+          "km": 53.064064317920185
+        },
+        {
+          "highway": "unclassified",
+          "surface": "ground",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 61,
+          "km": 46.793539862946204
+        },
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 124,
+          "km": 43.11119164252435
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 172,
+          "km": 42.865395968188544
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 111,
+          "km": 42.65021342656516
+        },
+        {
+          "highway": "tertiary",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 25,
+          "km": 41.78603715215081
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 68,
+          "km": 39.56327090928811
+        },
+        {
+          "highway": "unclassified",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 103,
+          "km": 39.00942161971797
+        },
+        {
+          "highway": "track",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 94,
+          "km": 36.43642694512431
+        },
+        {
+          "highway": "track",
+          "surface": "compacted",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 49,
+          "km": 34.35728954758072
+        },
+        {
+          "highway": "unclassified",
+          "surface": "unpaved",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 29,
+          "km": 33.40017478618334
+        },
+        {
+          "highway": "track",
+          "surface": "paved",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 34,
+          "km": 33.10589514273154
+        },
+        {
+          "highway": "trunk_link",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 499,
+          "km": 33.09202444809618
+        },
+        {
+          "highway": "track",
+          "surface": "dirt",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 70,
+          "km": 31.811160156245776
+        },
+        {
+          "highway": "primary",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 126,
+          "km": 29.864868085591137
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 86,
+          "km": 29.010781004260636
+        },
+        {
+          "highway": "unclassified",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 67,
+          "km": 28.551900188234118
+        },
+        {
+          "highway": "tertiary",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 17,
+          "km": 27.252974560918247
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 83,
+          "km": 27.098705350535504
+        },
+        {
+          "highway": "unclassified",
+          "surface": "sand",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 26.932386986451338
+        },
+        {
+          "highway": "tertiary",
+          "surface": "unpaved",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 25.819050787366756
+        },
+        {
+          "highway": "track",
+          "surface": "dirt",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 33,
+          "km": 24.79659044012615
+        },
+        {
+          "highway": "service",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 265,
+          "km": 23.876275592109454
+        },
+        {
+          "highway": "living_street",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 328,
+          "km": 23.1269385569895
+        },
+        {
+          "highway": "unclassified",
+          "surface": "",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 32,
+          "km": 19.0655143280088
+        },
+        {
+          "highway": "tertiary",
+          "surface": "ground",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 18.63215643007319
+        },
+        {
+          "highway": "service",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 182,
+          "km": 18.52714238990735
+        },
+        {
+          "highway": "residential",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 160,
+          "km": 18.213494606762794
+        },
+        {
+          "highway": "secondary",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 139,
+          "km": 16.940377433802656
+        },
+        {
+          "highway": "unclassified",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 37,
+          "km": 15.429490907704052
+        },
+        {
+          "highway": "primary",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 188,
+          "km": 15.379073358394772
+        },
+        {
+          "highway": "unclassified",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 63,
+          "km": 15.019182197910501
+        },
+        {
+          "highway": "residential",
+          "surface": "ground",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 77,
+          "km": 14.945705910761843
+        },
+        {
+          "highway": "track",
+          "surface": "dirt",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 32,
+          "km": 14.92377045199297
+        },
+        {
+          "highway": "residential",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 64,
+          "km": 14.735015712076203
+        },
+        {
+          "highway": "service",
+          "surface": "ground",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 65,
+          "km": 14.666508573987837
+        },
+        {
+          "highway": "track",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 57,
+          "km": 14.366507629318155
+        },
+        {
+          "highway": "unclassified",
+          "surface": "sand",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 30,
+          "km": 14.251094914609151
+        },
+        {
+          "highway": "unclassified",
+          "surface": "chipseal",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 27,
+          "km": 13.925412752933424
+        },
+        {
+          "highway": "tertiary",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 12,
+          "km": 13.719785128457016
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 13.052839740921772
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 24,
+          "km": 12.200010290614507
+        },
+        {
+          "highway": "service",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 127,
+          "km": 12.180007866931623
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "grade4",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 33,
+          "km": 11.780615735762103
+        },
+        {
+          "highway": "tertiary",
+          "surface": "",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 8,
+          "km": 11.685229741760363
+        },
+        {
+          "highway": "road",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "highway",
+          "n_edges": 39,
+          "km": 11.220208749413942
+        },
+        {
+          "highway": "trunk_link",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 116,
+          "km": 9.781156132676445
+        },
+        {
+          "highway": "secondary",
+          "surface": "paving_stones",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 9.420259456534149
+        },
+        {
+          "highway": "service",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 58,
+          "km": 9.278317854093418
+        },
+        {
+          "highway": "tertiary",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 25,
+          "km": 9.013696817091368
+        },
+        {
+          "highway": "residential",
+          "surface": "",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 23,
+          "km": 8.992367219998226
+        },
+        {
+          "highway": "residential",
+          "surface": "paved",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 8.972364099699906
+        },
+        {
+          "highway": "tertiary",
+          "surface": "asphalt",
+          "tracktype": "grade3",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 7,
+          "km": 8.758805512046674
+        },
+        {
+          "highway": "living_street",
+          "surface": "unpaved",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 91,
+          "km": 8.702159097822792
+        },
+        {
+          "highway": "unclassified",
+          "surface": "concrete",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 20,
+          "km": 8.214491897388337
+        },
+        {
+          "highway": "track",
+          "surface": "paved",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 38,
+          "km": 7.9538472448022155
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 29,
+          "km": 7.898640822155454
+        },
+        {
+          "highway": "unclassified",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 35,
+          "km": 7.709814661889884
+        },
+        {
+          "highway": "track",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 33,
+          "km": 7.67752881167921
+        },
+        {
+          "highway": "unclassified",
+          "surface": "",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 18,
+          "km": 7.207293767723093
+        },
+        {
+          "highway": "unclassified",
+          "surface": "gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 7.177927894831381
+        },
+        {
+          "highway": "tertiary",
+          "surface": "sand",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 7.17332075977338
+        },
+        {
+          "highway": "unclassified",
+          "surface": "gravel",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 7.095885483768021
+        },
+        {
+          "highway": "residential",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 39,
+          "km": 7.037112482252032
+        },
+        {
+          "highway": "track",
+          "surface": "gravel",
+          "tracktype": "grade5",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 18,
+          "km": 6.88095738546763
+        },
+        {
+          "highway": "unclassified",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 6.849746853995698
+        },
+        {
+          "highway": "track",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 26,
+          "km": 6.6607669438911365
+        },
+        {
+          "highway": "tertiary",
+          "surface": "chipseal",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 6.642104487085758
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 15,
+          "km": 6.621355722173198
+        },
+        {
+          "highway": "track",
+          "surface": "compacted",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 19,
+          "km": 6.557927098452551
+        },
+        {
+          "highway": "service",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 56,
+          "km": 6.450301494792717
+        },
+        {
+          "highway": "track",
+          "surface": "fine_gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 18,
+          "km": 6.2903941016902545
+        },
+        {
+          "highway": "track",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 13,
+          "km": 6.2547280012952395
+        },
+        {
+          "highway": "unclassified",
+          "surface": "unpaved",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 16,
+          "km": 6.103420374030758
+        },
+        {
+          "highway": "unclassified",
+          "surface": "paving_stones",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 5.84591597840179
+        },
+        {
+          "highway": "trunk",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 66,
+          "km": 5.839634413248483
+        },
+        {
+          "highway": "residential",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 49,
+          "km": 5.643516594591863
+        },
+        {
+          "highway": "unclassified",
+          "surface": "paved",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 5.446190589468665
+        },
+        {
+          "highway": "service",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 25,
+          "km": 5.279138409560843
+        },
+        {
+          "highway": "unclassified",
+          "surface": "unpaved",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 5.19610378080567
+        },
+        {
+          "highway": "residential",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 40,
+          "km": 4.979653845562877
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 23,
+          "km": 4.954136347741783
+        },
+        {
+          "highway": "tertiary",
+          "surface": "ground",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 4.933994471995595
+        },
+        {
+          "highway": "unclassified",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 15,
+          "km": 4.8407530247635115
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 15,
+          "km": 4.793770867078403
+        },
+        {
+          "highway": "track",
+          "surface": "fine_gravel",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 4.1635414383060985
+        },
+        {
+          "highway": "tertiary",
+          "surface": "paved",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 4.013775943162924
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 10,
+          "km": 4.00374562043119
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "grade4",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 3.9139463671796073
+        },
+        {
+          "highway": "track",
+          "surface": "gravel,ground",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 4,
+          "km": 3.876324609653406
+        },
+        {
+          "highway": "service",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 54,
+          "km": 3.8279830262780137
+        },
+        {
+          "highway": "unclassified",
+          "surface": "",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 12,
+          "km": 3.773080594303072
+        },
+        {
+          "highway": "tertiary",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 3.772095035880481
+        },
+        {
+          "highway": "living_street",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 41,
+          "km": 3.6776780935632267
+        },
+        {
+          "highway": "unclassified",
+          "surface": "gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 13,
+          "km": 3.4440328283110806
+        },
+        {
+          "highway": "unclassified",
+          "surface": "fine_gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 3.437782005478539
+        },
+        {
+          "highway": "secondary_link",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 107,
+          "km": 3.4037754691118014
+        },
+        {
+          "highway": "service",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 3.22702882732376
+        },
+        {
+          "highway": "tertiary_link",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 147,
+          "km": 2.9864569620228236
+        },
+        {
+          "highway": "residential",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 38,
+          "km": 2.904820685566784
+        },
+        {
+          "highway": "living_street",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 32,
+          "km": 2.8207204094166998
+        },
+        {
+          "highway": "unclassified",
+          "surface": "earth",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 32,
+          "km": 2.797771279598323
+        },
+        {
+          "highway": "residential",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 10,
+          "km": 2.6387358099164446
+        },
+        {
+          "highway": "track",
+          "surface": "",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 23,
+          "km": 2.5686352763314266
+        },
+        {
+          "highway": "residential",
+          "surface": "pebblestone",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 28,
+          "km": 2.4136005090901818
+        },
+        {
+          "highway": "secondary",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 20,
+          "km": 2.40982264184908
+        },
+        {
+          "highway": "track",
+          "surface": "concrete",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 2.402037824301496
+        },
+        {
+          "highway": "service",
+          "surface": "sand",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 2.324789452535837
+        },
+        {
+          "highway": "unclassified",
+          "surface": "concrete",
+          "tracktype": "grade3",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 2.297002656738722
+        },
+        {
+          "highway": "service",
+          "surface": "",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 23,
+          "km": 2.2893797592592056
+        },
+        {
+          "highway": "residential",
+          "surface": "",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 27,
+          "km": 2.2179400263278484
+        },
+        {
+          "highway": "residential",
+          "surface": "chipseal",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 13,
+          "km": 2.15615279367661
+        },
+        {
+          "highway": "residential",
+          "surface": "ground",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 13,
+          "km": 2.054186888637258
+        },
+        {
+          "highway": "service",
+          "surface": "gravel",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 2.0405056326612963
+        },
+        {
+          "highway": "service",
+          "surface": "gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 1.9914782412558398
+        },
+        {
+          "highway": "unclassified",
+          "surface": "sand",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 1.9836614437705966
+        },
+        {
+          "highway": "tertiary",
+          "surface": "pebblestone",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 1.982410229506318
+        },
+        {
+          "highway": "service",
+          "surface": "chipseal",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 1.9718204060282247
+        },
+        {
+          "highway": "track",
+          "surface": "rock",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 1.9663377943515297
+        },
+        {
+          "highway": "track",
+          "surface": "rock",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 1.8534953541535029
+        },
+        {
+          "highway": "primary_link",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 47,
+          "km": 1.739282967750456
+        },
+        {
+          "highway": "residential",
+          "surface": "gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 12,
+          "km": 1.711757526368626
+        },
+        {
+          "highway": "primary_link",
+          "surface": "",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 53,
+          "km": 1.6038830817587684
+        },
+        {
+          "highway": "residential",
+          "surface": "sand",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 1.5263563360915067
+        },
+        {
+          "highway": "tertiary",
+          "surface": "asphalt",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 1.4768730716701681
+        },
+        {
+          "highway": "primary",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 20,
+          "km": 1.4139989886489412
+        },
+        {
+          "highway": "service",
+          "surface": "",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 6,
+          "km": 1.3986551949773771
+        },
+        {
+          "highway": "unclassified",
+          "surface": "paved",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 1.3769866668582214
+        },
+        {
+          "highway": "track",
+          "surface": "earth",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 1.3597822783356928
+        },
+        {
+          "highway": "track",
+          "surface": "earth",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 1.3550182151842607
+        },
+        {
+          "highway": "service",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 1.3200923544862218
+        },
+        {
+          "highway": "track",
+          "surface": "cobblestone",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 1.2289792877575627
+        },
+        {
+          "highway": "service",
+          "surface": "concrete:plates",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 1.212926226871329
+        },
+        {
+          "highway": "service",
+          "surface": "compacted",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 1.2031194445173257
+        },
+        {
+          "highway": "service",
+          "surface": "",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 4,
+          "km": 1.1969737551196749
+        },
+        {
+          "highway": "residential",
+          "surface": "concrete:plates",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 11,
+          "km": 1.1553731448003837
+        },
+        {
+          "highway": "unclassified",
+          "surface": "ground",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 1.1241145056556106
+        },
+        {
+          "highway": "secondary_link",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 33,
+          "km": 1.0367083026380444
+        },
+        {
+          "highway": "secondary",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 20,
+          "km": 1.0011049298748096
+        },
+        {
+          "highway": "track",
+          "surface": "pebblestone",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 0.9970740610053405
+        },
+        {
+          "highway": "residential",
+          "surface": "unpaved",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 7,
+          "km": 0.9947010600014766
+        },
+        {
+          "highway": "track",
+          "surface": "earth",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.9686336227214221
+        },
+        {
+          "highway": "living_street",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 10,
+          "km": 0.9583345452584607
+        },
+        {
+          "highway": "unclassified",
+          "surface": "asphalt",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 0.9342032858508772
+        },
+        {
+          "highway": "living_street",
+          "surface": "gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 0.9195043550852217
+        },
+        {
+          "highway": "tertiary",
+          "surface": "ground",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.918941936596314
+        },
+        {
+          "highway": "residential",
+          "surface": "",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 10,
+          "km": 0.866635006980147
+        },
+        {
+          "highway": "residential",
+          "surface": "fine_gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 0.862974011531083
+        },
+        {
+          "highway": "service",
+          "surface": "fine_gravel",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 0.8403056675459761
+        },
+        {
+          "highway": "secondary",
+          "surface": "paving_stones",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 13,
+          "km": 0.8257473661471074
+        },
+        {
+          "highway": "service",
+          "surface": "ground",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.8133540710794989
+        },
+        {
+          "highway": "track",
+          "surface": "compacted",
+          "tracktype": "grade4",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.79521503119728
+        },
+        {
+          "highway": "track",
+          "surface": "unpaved",
+          "tracktype": "grade5",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 0.7883704622835769
+        },
+        {
+          "highway": "living_street",
+          "surface": "unhewn_cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 6,
+          "km": 0.715486493512183
+        },
+        {
+          "highway": "tertiary",
+          "surface": "cobblestone",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.6851561233833467
+        },
+        {
+          "highway": "service",
+          "surface": "unpaved",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 0.6798438319495202
+        },
+        {
+          "highway": "living_street",
+          "surface": "pebblestone",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.6344041735205731
+        },
+        {
+          "highway": "residential",
+          "surface": "concrete",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 6,
+          "km": 0.6279708953157624
+        },
+        {
+          "highway": "residential",
+          "surface": "gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.6265602342250217
+        },
+        {
+          "highway": "tertiary_link",
+          "surface": "asphalt",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 15,
+          "km": 0.6211445907682087
+        },
+        {
+          "highway": "service",
+          "surface": "unpaved",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 8,
+          "km": 0.6134206343548679
+        },
+        {
+          "highway": "track",
+          "surface": "earth",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.5994074863738538
+        },
+        {
+          "highway": "service",
+          "surface": "rock",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 9,
+          "km": 0.5880367141754013
+        },
+        {
+          "highway": "track",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.5533190770360896
+        },
+        {
+          "highway": "trunk_link",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 0.545130203329456
+        },
+        {
+          "highway": "track",
+          "surface": "rock,stone,gravel",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 2,
+          "km": 0.5260758371917823
+        },
+        {
+          "highway": "residential",
+          "surface": "ground",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.49642864674010334
+        },
+        {
+          "highway": "service",
+          "surface": "",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 5,
+          "km": 0.48785333671434034
+        },
+        {
+          "highway": "track",
+          "surface": "ground",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 0.4673457014673456
+        },
+        {
+          "highway": "secondary",
+          "surface": "",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "tracktype",
+          "n_edges": 5,
+          "km": 0.4597478636173545
+        },
+        {
+          "highway": "tertiary",
+          "surface": "fine_gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.4379009198764966
+        },
+        {
+          "highway": "track",
+          "surface": "fine_gravel",
+          "tracktype": "grade5",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.4239111253119281
+        },
+        {
+          "highway": "residential",
+          "surface": "paving_stones",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.41268415283774196
+        },
+        {
+          "highway": "secondary",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.40583827341087136
+        },
+        {
+          "highway": "residential",
+          "surface": "concrete",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.4050514080217275
+        },
+        {
+          "highway": "unclassified",
+          "surface": "ground",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.40479339028868616
+        },
+        {
+          "highway": "track",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.3777861064424575
+        },
+        {
+          "highway": "living_street",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 7,
+          "km": 0.36883999053993327
+        },
+        {
+          "highway": "residential",
+          "surface": "asphalt",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 0.3666526104909556
+        },
+        {
+          "highway": "track",
+          "surface": "grass",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 0.33680464537134014
+        },
+        {
+          "highway": "residential",
+          "surface": "marble_paving_stones_and_concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 7,
+          "km": 0.328760561961888
+        },
+        {
+          "highway": "primary_link",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 14,
+          "km": 0.32203203475017744
+        },
+        {
+          "highway": "residential",
+          "surface": "mixed",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 3,
+          "km": 0.28890553916651973
+        },
+        {
+          "highway": "residential",
+          "surface": "sand",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.2855909547662248
+        },
+        {
+          "highway": "service",
+          "surface": "paved",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.251932248889896
+        },
+        {
+          "highway": "track",
+          "surface": "sand",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.2156181243241302
+        },
+        {
+          "highway": "tertiary_link",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 5,
+          "km": 0.2025192473487775
+        },
+        {
+          "highway": "living_street",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 0.19815295683926043
+        },
+        {
+          "highway": "service",
+          "surface": "earth",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.19404536383071896
+        },
+        {
+          "highway": "residential",
+          "surface": "cobblestone",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.19005205602798309
+        },
+        {
+          "highway": "track",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 4,
+          "km": 0.18568992365003423
+        },
+        {
+          "highway": "track",
+          "surface": "paving_stones",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.18048103193210313
+        },
+        {
+          "highway": "tertiary",
+          "surface": "gravel",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.17525807049485745
+        },
+        {
+          "highway": "residential",
+          "surface": "grass",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.15668038138018894
+        },
+        {
+          "highway": "track",
+          "surface": "dirt",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.15529955650121408
+        },
+        {
+          "highway": "track",
+          "surface": "grass",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.1528452102345358
+        },
+        {
+          "highway": "residential",
+          "surface": "paving_stones",
+          "tracktype": "grade3",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.15210708142540855
+        },
+        {
+          "highway": "track",
+          "surface": "concrete",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.14480336074820607
+        },
+        {
+          "highway": "primary",
+          "surface": "asphalt",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.14467486184414605
+        },
+        {
+          "highway": "living_street",
+          "surface": "compacted",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.13888009186674066
+        },
+        {
+          "highway": "residential",
+          "surface": "",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "tracktype",
+          "n_edges": 2,
+          "km": 0.1375210889749352
+        },
+        {
+          "highway": "service",
+          "surface": "gravel",
+          "tracktype": "grade5",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.1349785081433014
+        },
+        {
+          "highway": "primary",
+          "surface": "paved",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 3,
+          "km": 0.131767864205751
+        },
+        {
+          "highway": "residential",
+          "surface": "bricks",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "highway",
+          "n_edges": 2,
+          "km": 0.12566758366413502
+        },
+        {
+          "highway": "living_street",
+          "surface": "dirt",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.10798700007418924
+        },
+        {
+          "highway": "track",
+          "surface": "rock",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.10165520320207878
+        },
+        {
+          "highway": "service",
+          "surface": "unpaved",
+          "tracktype": "grade1",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.1012722247658807
+        },
+        {
+          "highway": "service",
+          "surface": "dirt",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.10086387445964573
+        },
+        {
+          "highway": "service",
+          "surface": "concrete:lanes",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.07961972732104135
+        },
+        {
+          "highway": "unclassified",
+          "surface": "concrete:plates",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.07873662290964242
+        },
+        {
+          "highway": "service",
+          "surface": "gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.07607392045909891
+        },
+        {
+          "highway": "service",
+          "surface": "asphalt",
+          "tracktype": "grade2",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.07580138704677664
+        },
+        {
+          "highway": "track",
+          "surface": "paving_stones",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.0749662781462712
+        },
+        {
+          "highway": "service",
+          "surface": "sand",
+          "tracktype": "grade2",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.07330003930121909
+        },
+        {
+          "highway": "primary_link",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.06833135685290821
+        },
+        {
+          "highway": "service",
+          "surface": "fine_gravel",
+          "tracktype": "grade3",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.06735948027273851
+        },
+        {
+          "highway": "tertiary",
+          "surface": "sett",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.0648571307515854
+        },
+        {
+          "highway": "residential",
+          "surface": "fine_gravel",
+          "tracktype": "grade2",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.06359810729554452
+        },
+        {
+          "highway": "track",
+          "surface": "grass",
+          "tracktype": "grade5",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.0631304345209156
+        },
+        {
+          "highway": "residential",
+          "surface": "earth",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.05993095446945248
+        },
+        {
+          "highway": "service",
+          "surface": "pebblestone",
+          "tracktype": "",
+          "road_class": "gravel",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.05435474277307883
+        },
+        {
+          "highway": "unclassified",
+          "surface": "ground",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.05332323314220132
+        },
+        {
+          "highway": "service",
+          "surface": "dirt",
+          "tracktype": "grade4",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.0496711990933386
+        },
+        {
+          "highway": "primary_link",
+          "surface": "concrete",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 2,
+          "km": 0.04079504247946252
+        },
+        {
+          "highway": "track",
+          "surface": "wood",
+          "tracktype": "",
+          "road_class": "forest",
+          "class_source": "highway",
+          "n_edges": 1,
+          "km": 0.0406608369299236
+        },
+        {
+          "highway": "track",
+          "surface": "sett",
+          "tracktype": "grade1",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.039853500672039716
+        },
+        {
+          "highway": "service",
+          "surface": "sand",
+          "tracktype": "grade3",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.035586519306938506
+        },
+        {
+          "highway": "secondary_link",
+          "surface": "paving_stones",
+          "tracktype": "",
+          "road_class": "asphalt",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.03315094480606444
+        },
+        {
+          "highway": "track",
+          "surface": "earth",
+          "tracktype": "grade1",
+          "road_class": "forest",
+          "class_source": "surface",
+          "n_edges": 1,
+          "km": 0.0273294264591191
+        }
+      ],
+      "graph_nodes": 105097,
+      "graph_edges": 258859,
+      "scc_nodes": 88739,
+      "scc_edges": 222117
+    },
+    "offroad_m": {
+      "q0.5": 389.7268424187222,
+      "q0.9": 1772.0616988022418,
+      "q0.99": 4141.566326805947,
+      "q1": 7569.43038142505
+    },
+    "matrices": {
+      "T_h": {
+        "shape": [
+          9822,
+          105
+        ],
+        "dtype": "float64",
+        "n_nan": 0,
+        "n_inf": 0
+      },
+      "T_a": {
+        "shape": [
+          9822,
+          296
+        ],
+        "dtype": "float64",
+        "n_nan": 0,
+        "n_inf": 0
+      },
+      "V": {
+        "shape": [
+          128,
+          9822
+        ],
+        "dtype": "bool",
+        "n_nan": 0,
+        "n_inf": 0
+      }
+    },
+    "hand_checks": [
+      {
+        "cell_id": 24992,
+        "engine_id": 66,
+        "straight_km": 1.1966294442050924,
+        "network_km": 1.5130223288532658,
+        "detour_factor": 1.2644033925292135,
+        "network_min": 1.937104643701657,
+        "network_avg_kmh": 46.86444794108791,
+        "along_edge_min": 3.570820573807654,
+        "offroad_m": 169.60686756457793,
+        "offroad_min": 2.544103013468669,
+        "setup_min": 5.0,
+        "sum_min": 13.05202823097798,
+        "T_a": 13.052028230977982,
+        "path_nodes": 5
+      },
+      {
+        "cell_id": 21429,
+        "engine_id": 53,
+        "straight_km": 0.0,
+        "network_km": 0.0,
+        "detour_factor": null,
+        "network_min": 0,
+        "network_avg_kmh": null,
+        "along_edge_min": 2.631494025883133,
+        "offroad_m": 1031.828973813492,
+        "offroad_min": 15.47743460720238,
+        "setup_min": 5.0,
+        "sum_min": 23.10892863308551,
+        "T_a": 23.10892863308551,
+        "path_nodes": 1
+      },
+      {
+        "cell_id": 15747,
+        "engine_id": 128,
+        "straight_km": 4.478965645943786,
+        "network_km": 5.452495764521509,
+        "detour_factor": 1.2173560137616517,
+        "network_min": 6.54299491742581,
+        "network_avg_kmh": 50.00000000000001,
+        "along_edge_min": 7.809753096122948,
+        "offroad_m": 2898.174219995168,
+        "offroad_min": 43.472613299927524,
+        "setup_min": 5.0,
+        "sum_min": 62.82536131347628,
+        "T_a": 62.82536131347628,
+        "path_nodes": 6
+      },
+      {
+        "cell_id": 17010,
+        "engine_id": 244,
+        "straight_km": 2.612012050101969,
+        "network_km": 4.496109495963995,
+        "detour_factor": 1.7213203498768217,
+        "network_min": 5.699207795952116,
+        "network_avg_kmh": 47.33404701429599,
+        "along_edge_min": 7.411873328579162,
+        "offroad_m": 819.8034083659921,
+        "offroad_min": 12.297051125489883,
+        "setup_min": 5.0,
+        "sum_min": 30.40813225002116,
+        "T_a": 30.40813225002116,
+        "path_nodes": 12
+      },
+      {
+        "cell_id": 30235,
+        "engine_id": 135,
+        "straight_km": 3.5649019124095136,
+        "network_km": 5.7506166998093375,
+        "detour_factor": 1.6131205966120121,
+        "network_min": 7.166827428456261,
+        "network_avg_kmh": 48.14361800014507,
+        "along_edge_min": 0.1304683547905291,
+        "offroad_m": 31.73818080404193,
+        "offroad_min": 0.476072712060629,
+        "setup_min": 5.0,
+        "sum_min": 12.773368495307421,
+        "T_a": 12.77336849530742,
+        "path_nodes": 19
+      }
+    ],
+    "timings_s": {
+      "terrain_landcover": 32.8,
+      "roads": 16.6,
+      "existing": 0.6,
+      "heli_engine_candidates": 1.7,
+      "travel_times": 12.4,
+      "viewsheds": 225.4,
+      "outputs": 12.1,
+      "total": 302.1
+    }
+  },
+  "inputs": {
+    "roads": {
+      "source": "OpenStreetMap contributors, via the Overpass API (osmnx.graph_from_polygon)",
+      "licence": "ODbL 1.0",
+      "overpass_url": "https://maps.mail.ru/osm/tools/overpass/api",
+      "custom_filter": "[\"highway\"~\"^(living_street|motorway|motorway_link|primary|primary_link|residential|road|secondary|secondary_link|service|tertiary|tertiary_link|track|trunk|trunk_link|unclassified)$\"][\"area\"!~\"yes\"]",
+      "query_polygon": "province (OSM relation 223136) buffered by 15000 m, simplified 100 m",
+      "query_polygon_bounds_lonlat": [
+        26.949826654567975,
+        36.099875661051705,
+        29.960771979111254,
+        37.736369132610086
+      ],
+      "osmnx_version": "2.1.2",
+      "osmnx_cache_folder": "data/raw/osm/roads",
+      "n_cached_responses": 23,
+      "raw_nodes": 997281,
+      "raw_edges": 2013838,
+      "simplify_edge_attrs_differ": [
+        "highway",
+        "surface",
+        "tracktype"
+      ],
+      "nodes": 105097,
+      "edges": 262060,
+      "crs": "EPSG:32635",
+      "file": "roads.gpkg",
+      "created_utc": "2026-12-05T06:15:33+00:00"
+    },
+    "facilities_osm": {
+      "source": "OpenStreetMap contributors, via the Overpass API",
+      "licence": "ODbL 1.0",
+      "url": "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
+      "query": "[out:json][timeout:180][bbox:36.2350,27.1182,37.6018,29.7933];\n(\n  nwr[\"aeroway\"~\"^(helipad|heliport)$\"];\n  nwr[\"emergency\"=\"fire_lookout\"];\n  nwr[\"man_made\"=\"tower\"][\"tower:type\"~\"^(observation|fire)\"];\n);\nout center tags;",
+      "osm_base": "2026-12-05T05:54:57Z",
+      "n_elements": 142,
+      "file": "facilities_overpass.json",
+      "downloaded_utc": "2026-12-05T05:57:02+00:00",
+      "bytes": 39847,
+      "sha256": "c3742ea5ed35e286d17198dc01c1377704ab97097a1ebca3c35217210711dc56"
+    },
+    "ourairports": {
+      "url": "https://davidmegginson.github.io/ourairports-data/airports.csv",
+      "file": "airports.csv",
+      "downloaded_utc": "2026-12-05T05:57:03+00:00",
+      "last_modified": "Sat, 05 Dec 2026 02:54:02 GMT",
+      "bytes": 12774864,
+      "sha256": "feee91e90bdaf42abd047b2b98f060ab39d647b822a3a0ac9d3af87856b6b5c1"
+    },
+    "dem": {
+      "tiles": [
+        "Copernicus_DSM_COG_10_N36_00_E027_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N36_00_E028_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N36_00_E029_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E027_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E028_00_DEM.tif",
+        "Copernicus_DSM_COG_10_N37_00_E029_00_DEM.tif"
+      ],
+      "tiles_missing_sea": [],
+      "warped_shape": [
+        5035,
+        7969
+      ],
+      "share_nan": 0.0
+    }
+  },
+  "outputs": {
+    "candidates": "data\\processed\\candidates.gpkg",
+    "instance": "data\\processed\\mugla_instance.npz",
+    "phase3_summary": "results\\summary\\phase3_summary.json",
+    "candidates_map": "results\\figures\\phase3_candidates.png",
+    "time_distributions": "results\\figures\\phase3_time_ecdf.png"
+  }
+}
