@@ -2,7 +2,7 @@
 # null + TODO = not decided yet (see the convention in region.yaml).
 # These keys are placeholders; Phase 5 may reshape them.
 
-encoding: null  # TODO(Phase 4): roadmap §2 item 6 suggests "random_key"
+encoding: random_key  # roadmap §2 item 6: per type the K largest keys are selected (wfo.model.problem)
 
 common:
   log_every_evaluations: null  # TODO(Phase 5): roadmap suggests 500

@@ -154,7 +154,20 @@ def assemble_instance(demand: pd.DataFrame, heli: pd.DataFrame, engine: pd.DataF
         engine_existing=engine["existing"].to_numpy(bool),
         tower_existing=tower["existing"].to_numpy(bool),
         meta=meta,
+        **cell_attributes(demand),
     )
+
+
+def cell_attributes(demand: pd.DataFrame) -> dict:
+    """Per-cell f2 inputs (format v3) from grid.gpkg columns, when present: slope_mean (degrees) and
+    veg_score. A demand cell without them is an error (f2 would be undefined there)."""
+    if not {"slope_mean", "veg_score"} <= set(demand.columns):
+        return {}
+    out = {"cell_slope_deg": demand["slope_mean"].to_numpy(float), "cell_veg_score": demand["veg_score"].to_numpy(float)}
+    for k, v in out.items():
+        if not np.all(np.isfinite(v)):
+            raise ValueError(f"{k}: {int((~np.isfinite(v)).sum())} demand cells without a value")
+    return out
 
 
 def tower_selection_comparison(V_ex: np.ndarray, V_pk: np.ndarray, w: np.ndarray, chosen: np.ndarray,
@@ -175,7 +188,7 @@ def tower_selection_comparison(V_ex: np.ndarray, V_pk: np.ndarray, w: np.ndarray
 
 
 def demand_table(grid: gpd.GeoDataFrame, lattice: Lattice) -> pd.DataFrame:
-    d = grid.loc[grid["is_demand"], ["cell_id", "w"]].sort_values("cell_id").reset_index(drop=True)
+    d = grid.loc[grid["is_demand"], ["cell_id", "w", "slope_mean", "veg_score"]].sort_values("cell_id").reset_index(drop=True)
     x, y = lattice.centres(d["cell_id"].to_numpy())
     return d.assign(x=x, y=y)
 

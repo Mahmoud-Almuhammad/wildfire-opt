@@ -492,10 +492,24 @@ class DetectionDelayConfig:
     without_tower_sensitivity: tuple[float, ...] = checked(NON_NEGATIVE)
 
 
+BURNED_AREA_FORMS = ("elliptical_slope_fuel",)
+TOWER_REFERENCES = ("existing",)
+
+
 @dataclass(frozen=True)
 class BurnedAreaConfig:
-    form: Optional[str]
-    params: Optional[dict[str, float]]
+    """A_i(t) = (g_i t)^2 with g_i = v_i s_i / mean(v s), s_i = exp(coeff * min(slope_i, cap)),
+    v_i = veg_i / mean(veg) (means over the instance's cells). cap None = no cap."""
+
+    form: str = checked(Rule(f"one of {BURNED_AREA_FORMS}", lambda v: v in BURNED_AREA_FORMS))
+    slope_coeff_per_deg: float = checked(POSITIVE)
+    slope_cap_deg: Optional[float] = checked(POSITIVE)
+    slope_cap_sensitivity: tuple[Optional[float], ...] = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
+class TowerConstraintConfig:
+    reference: str = checked(Rule(f"one of {TOWER_REFERENCES}", lambda v: v in TOWER_REFERENCES))
 
 
 @dataclass(frozen=True)
@@ -504,7 +518,34 @@ class ModelConfig:
     burned_area: BurnedAreaConfig
     coverage_threshold_min: Optional[float] = checked(POSITIVE)
     coverage_threshold_sensitivity_min: tuple[float, ...] = checked(POSITIVE)
-    tower_min_coverage_frac: Optional[float] = checked(UNIT_INTERVAL)
+    tower_constraint: TowerConstraintConfig
+    penalty_weight: Optional[float] = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class ProblemScenarioConfig:
+    """One problem = an instance file + selection counts per type."""
+
+    instance: str = checked(NON_EMPTY)
+    K_h: int = checked(NON_NEGATIVE)
+    K_a: int = checked(NON_NEGATIVE)
+    K_t: int = checked(NON_NEGATIVE)
+    tower_coverage_min: Optional[float] = checked(UNIT_INTERVAL)  # None = from tower_constraint.reference
+
+    def __post_init__(self) -> None:
+        if self.K_h + self.K_a < 1:
+            raise _Invalid("K_h", "K_h + K_a must be at least 1 (a vehicle is needed for arrival times)")
+
+
+@dataclass(frozen=True)
+class Phase4Config:
+    scenarios: tuple[str, ...]
+    seed: int = checked(NON_NEGATIVE)
+    n_random: int = checked(POSITIVE)
+    top_frac: float = checked(Rule("a number in (0, 1]", lambda v: 0 < v <= 1))
+    pilot_evaluations: int = checked(POSITIVE)
+    pilot_seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    random_search_evaluations: int = checked(POSITIVE)
 
 
 @dataclass(frozen=True)
@@ -532,7 +573,14 @@ class ExperimentConfig:
 @dataclass(frozen=True)
 class ScenariosConfig:
     model: ModelConfig
+    scenarios: dict[str, ProblemScenarioConfig]
     experiment: ExperimentConfig
+    phase4: Phase4Config
+
+    def __post_init__(self) -> None:
+        unknown = [n for n in self.phase4.scenarios if n not in self.scenarios]
+        if unknown:
+            raise _Invalid("phase4.scenarios", f"{unknown} not in scenarios {sorted(self.scenarios)}")
 
 
 # --------------------------------------------------------------------------
@@ -618,6 +666,28 @@ class HotspotsConfig:
 
 
 @dataclass(frozen=True)
+class ExistingCountsConfig:
+    heli: int = checked(NON_NEGATIVE)
+    engine: int = checked(NON_NEGATIVE)
+    tower: int = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class CellAttributesConfig:
+    """Synthetic per-cell slope and vegetation fields (f2 inputs): a sum of Gaussian bumps,
+    min-max mapped onto the configured ranges."""
+
+    n_bumps: int = checked(POSITIVE)
+    bump_sigma_frac: tuple[float, float] = checked(POSITIVE)  # sigma as a share of the grid's larger side
+    slope_deg_range: tuple[float, float] = checked(NON_NEGATIVE)
+    veg_score_range: tuple[float, float] = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        for name in ("bump_sigma_frac", "slope_deg_range", "veg_score_range"):
+            _check_range(getattr(self, name), name)
+
+
+@dataclass(frozen=True)
 class SyntheticInstanceConfig:
     seed: int = checked(NON_NEGATIVE)
     n_rows: int = checked(POSITIVE)
@@ -627,11 +697,18 @@ class SyntheticInstanceConfig:
     n_engine: int = checked(NON_NEGATIVE)
     n_tower: int = checked(NON_NEGATIVE)
     hotspots: HotspotsConfig
+    travel: Optional[SyntheticTravelConfig]          # null = the global travel block
+    visibility: Optional[SyntheticVisibilityConfig]  # null = the global visibility block
+    n_existing: Optional[ExistingCountsConfig]       # null = no existing facilities
     out: str = checked(NON_EMPTY)
 
     def __post_init__(self) -> None:
         if self.n_heli + self.n_engine < 1:
             raise _Invalid("n_heli", "n_heli + n_engine must be at least 1")
+        if self.n_existing is not None:
+            for t in ("heli", "engine", "tower"):
+                if getattr(self.n_existing, t) > getattr(self, f"n_{t}"):
+                    raise _Invalid(f"n_existing.{t}", f"more existing sites than n_{t} candidates")
 
 
 @dataclass(frozen=True)
@@ -639,6 +716,7 @@ class SyntheticConfig:
     crs: str = checked(NON_EMPTY)
     travel: SyntheticTravelConfig
     visibility: SyntheticVisibilityConfig
+    cell_attributes: CellAttributesConfig
     default_instance: str
     instances: dict[str, SyntheticInstanceConfig]
 
@@ -851,6 +929,10 @@ class OutputPathsConfig:
     candidates_map: str = checked(NON_EMPTY)
     time_distributions: str = checked(NON_EMPTY)
     tower_selection_map: str = checked(NON_EMPTY)
+    phase4_conflict: str = checked(NON_EMPTY)
+    phase4_baselines: str = checked(NON_EMPTY)
+    conflict_figure: str = checked(NON_EMPTY)
+    phase4_runs: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 

@@ -20,6 +20,8 @@ tower_id    (n_tower,)              int64
 heli_existing   (n_heli,)           bool     candidate is an existing facility (v2)
 engine_existing (n_engine,)         bool     (v2)
 tower_existing  (n_tower,)          bool     (v2)
+cell_slope_deg  (n_cells,)          float64  optional (v3): mean slope in degrees (f2 growth factor)
+cell_veg_score  (n_cells,)          float64  optional (v3): vegetation score >= 0 (f2 fuel factor)
 meta_json   ()                      str      JSON: name, crs, source, seed, created (+ extras)
 format_ver  ()                      int      FORMAT_VERSION
 ==========  ======================  =======  ==========================================
@@ -28,8 +30,10 @@ A candidate type may have zero candidates (e.g. ``T_h`` of shape (n_cells, 0)),
 but n_cells >= 1 and n_heli + n_engine >= 1.
 
 Format history: version 1 had no ``*_existing`` flags; :func:`load_instance`
-still reads version-1 files and sets every flag to False. Files are always
-written as the current version. The flags default to all False when not given.
+still reads version-1 files and sets every flag to False. Version 3 adds the
+optional per-cell ``cell_slope_deg`` and ``cell_veg_score`` (both or neither;
+None when absent, as in every v1/v2 file). Files are always written as the
+current version. The flags default to all False when not given.
 """
 
 from __future__ import annotations
@@ -43,8 +47,8 @@ from typing import Any
 
 import numpy as np
 
-FORMAT_VERSION = 2
-SUPPORTED_VERSIONS = (1, 2)
+FORMAT_VERSION = 3
+SUPPORTED_VERSIONS = (1, 2, 3)
 
 # Numerical tolerance for sum(w) == 1 (a floating-point tolerance, not a model parameter).
 W_SUM_ATOL = 1e-9
@@ -71,6 +75,8 @@ ARRAY_KINDS = {
 }
 FLAG_KEYS = ("heli_existing", "engine_existing", "tower_existing")
 _V1_KEYS = tuple(k for k in ARRAY_KINDS if k not in FLAG_KEYS)
+# Optional per-cell arrays (v3): stored only when present; both or neither.
+OPTIONAL_KINDS = {"cell_slope_deg": _FLOAT, "cell_veg_score": _FLOAT}
 _DTYPES = {_FLOAT: np.float64, _BOOL: np.bool_, _INT: np.int64}
 _META_KEY = "meta_json"
 _VERSION_KEY = "format_version"
@@ -95,7 +101,7 @@ def make_meta(name: str, crs: str, source: str, seed: int | None, **extra: Any) 
 
 
 def _as_array(name: str, value: Any) -> np.ndarray:
-    kind = ARRAY_KINDS[name]
+    kind = ARRAY_KINDS.get(name) or OPTIONAL_KINDS[name]
     arr = np.asarray(value)
     if arr.size > 0:  # empty arrays of any dtype are accepted and cast
         dk = arr.dtype.kind
@@ -156,6 +162,8 @@ class Instance:
     heli_existing: np.ndarray | None = None
     engine_existing: np.ndarray | None = None
     tower_existing: np.ndarray | None = None
+    cell_slope_deg: np.ndarray | None = None
+    cell_veg_score: np.ndarray | None = None
 
     def __post_init__(self) -> None:
         for name, ids in zip(FLAG_KEYS, (self.heli_id, self.engine_id, self.tower_id)):
@@ -165,6 +173,11 @@ class Instance:
         for name in ARRAY_KINDS:
             object.__setattr__(self, name, _as_array(name, getattr(self, name)))
         object.__setattr__(self, "meta", _check_meta(self.meta))
+        present = [k for k in OPTIONAL_KINDS if getattr(self, k) is not None]
+        if present and len(present) != len(OPTIONAL_KINDS):
+            raise InstanceError(f"{', '.join(OPTIONAL_KINDS)}: give both or neither (got only {present})")
+        for name in present:
+            object.__setattr__(self, name, _as_array(name, getattr(self, name)))
 
         # Dimensions
         for name, ndim in (("w", 1), ("T_h", 2), ("T_a", 2), ("V", 2)):
@@ -198,6 +211,13 @@ class Instance:
             arr = getattr(self, name)
             if kind == _FLOAT and not np.all(np.isfinite(arr)):
                 raise InstanceError(f"{name}: contains NaN or inf")
+        for name in present:
+            arr = getattr(self, name)
+            _check_shape(name, arr, (n,))
+            if not np.all(np.isfinite(arr)):
+                raise InstanceError(f"{name}: contains NaN or inf")
+            if np.any(arr < 0):
+                raise InstanceError(f"{name}: values must be >= 0")
         for name in ("T_h", "T_a"):
             if np.any(getattr(self, name) < 0):
                 raise InstanceError(f"{name}: travel times must be >= 0")
@@ -223,15 +243,26 @@ class Instance:
     def n_tower(self) -> int:
         return self.V.shape[0]
 
+    @property
+    def has_cell_attributes(self) -> bool:
+        """True when the optional per-cell slope and vegetation arrays (v3) are present."""
+        return self.cell_slope_deg is not None
+
     def arrays(self) -> dict[str, np.ndarray]:
-        return {name: getattr(self, name) for name in ARRAY_KINDS}
+        """All arrays to store: the required ones plus the optional ones that are present."""
+        out = {name: getattr(self, name) for name in ARRAY_KINDS}
+        out.update({k: getattr(self, k) for k in OPTIONAL_KINDS if getattr(self, k) is not None})
+        return out
 
     def equals(self, other: "Instance") -> bool:
         """Exact equality of all arrays (values, shapes, dtypes) and meta."""
         if not isinstance(other, Instance):
             return False
-        for name in ARRAY_KINDS:
-            a, b = getattr(self, name), getattr(other, name)
+        mine, theirs = self.arrays(), other.arrays()
+        if mine.keys() != theirs.keys():
+            return False
+        for name, a in mine.items():
+            b = theirs[name]
             if a.dtype != b.dtype or not np.array_equal(a, b):
                 return False
         return self.meta == other.meta
@@ -273,6 +304,8 @@ def load_instance(path: str | os.PathLike) -> Instance:
             if version not in SUPPORTED_VERSIONS:
                 raise InstanceError(f"format_version {version} is not supported (expected one of {SUPPORTED_VERSIONS})")
             names = _V1_KEYS if version == 1 else tuple(ARRAY_KINDS)
+            if version >= 3:
+                names += tuple(k for k in OPTIONAL_KINDS if k in keys)
             expected = set(names) | {_META_KEY, _VERSION_KEY}
             if keys != expected:
                 raise InstanceError(
@@ -289,4 +322,4 @@ def load_instance(path: str | os.PathLike) -> Instance:
 
 
 # Field order check: every dataclass field except meta is a known array.
-assert [f.name for f in fields(Instance) if f.name != "meta"] == list(ARRAY_KINDS)
+assert [f.name for f in fields(Instance) if f.name != "meta"] == list(ARRAY_KINDS) + list(OPTIONAL_KINDS)

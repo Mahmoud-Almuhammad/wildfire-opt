@@ -134,3 +134,43 @@ def test_cli_rejects_unknown_instance_and_out_with_all(tmp_path):
         main(["--instance", "huge"])
     with pytest.raises(SystemExit):
         main(["--instance", "all", "--out", str(tmp_path / "x.npz")])
+
+
+# ---- Phase 4: medium instance, per-instance overrides, cell attributes, existing flags ----
+
+
+def test_medium_instance_shape_overrides_and_flags(cfg):
+    spec = cfg.instances["medium"]
+    inst = generate_instance(cfg, "medium")
+    assert (inst.n_cells, inst.n_heli, inst.n_engine, inst.n_tower) == (2500, 30, 80, 40)
+    assert spec.n_cols * spec.cell_size_m == 100_000.0
+    assert inst.heli_existing.tolist() == [True] * 4 + [False] * 26
+    assert not inst.engine_existing.any() and inst.tower_existing.sum() == 8 and inst.tower_existing[:8].all()
+    tr, vis = spec.travel, spec.visibility
+    d = np.linalg.norm(inst.cell_xy[:, None] - inst.heli_xy[None], axis=-1)
+    assert np.allclose(inst.T_h, tr.heli_setup_min + travel_minutes(d, tr.heli_speed_kmh))  # override used
+    d = np.linalg.norm(inst.cell_xy[:, None] - inst.engine_xy[None], axis=-1)
+    assert np.allclose(inst.T_a, tr.engine_setup_min + travel_minutes(d * tr.engine_detour_factor, tr.engine_speed_kmh))
+    d = np.linalg.norm(inst.tower_xy[:, None] - inst.cell_xy[None], axis=-1)
+    assert not inst.V[d > vis.tower_radius_m].any()
+    assert _arrays_equal(inst, generate_instance(cfg, "medium"))
+
+
+@pytest.mark.parametrize("name", ["small", "tiny", "medium"])
+def test_cell_attributes_span_the_configured_ranges(cfg, name):
+    inst = generate_instance(cfg, name)
+    ca = cfg.cell_attributes
+    assert inst.has_cell_attributes
+    assert inst.cell_slope_deg.min() == pytest.approx(ca.slope_deg_range[0])
+    assert inst.cell_slope_deg.max() == pytest.approx(ca.slope_deg_range[1])
+    assert inst.cell_veg_score.min() == pytest.approx(ca.veg_score_range[0])
+    assert inst.cell_veg_score.max() == pytest.approx(ca.veg_score_range[1])
+
+
+def test_cell_attributes_do_not_change_other_arrays(cfg):
+    # Same instance without the attribute draws: other arrays must be identical (drawn last).
+    a = generate_instance(cfg, "small")
+    ca = dataclasses.replace(cfg.cell_attributes, n_bumps=1)
+    b = generate_instance(dataclasses.replace(cfg, cell_attributes=ca), "small")
+    assert _arrays_equal(a, b)
+    assert not np.array_equal(a.cell_slope_deg, b.cell_slope_deg)

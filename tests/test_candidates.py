@@ -367,7 +367,8 @@ def _toy_grid():
     ids = np.array([7, 1, 4, 5, 8])
     w = np.array([0.1, 0.2, 0.0, 0.3, 0.4])
     is_demand = np.array([True, True, False, True, True])
-    grid = gpd.GeoDataFrame({"cell_id": ids, "w": w, "is_demand": is_demand}, geometry=lat.polygons(ids),
+    grid = gpd.GeoDataFrame({"cell_id": ids, "w": w, "is_demand": is_demand,
+                             "slope_mean": ids * 2.0, "veg_score": np.full(ids.size, 0.5)}, geometry=lat.polygons(ids),
                             crs="EPSG:32635")
     return grid, lat
 
@@ -393,6 +394,8 @@ def test_assemble_instance_shapes_alignment_and_round_trip(tmp_path, res):
     assert inst.cell_id.tolist() == grid.loc[grid["is_demand"], "cell_id"].sort_values().tolist()
     assert inst.heli_existing.tolist() == [True, False, False] and not inst.engine_existing.any()
     assert np.allclose(inst.cell_xy[0], [1500.0, 2500.0])  # cell 1 = row 0, col 1
+    assert inst.cell_slope_deg.tolist() == [2.0, 10.0, 14.0, 16.0]  # slope_mean follows the demand rows
+    assert inst.cell_veg_score.tolist() == [0.5] * 4
     loaded = load_instance(save_instance(tmp_path / "toy.npz", inst))
     assert loaded.equals(inst)
     assert coverage_shares(T_a.min(axis=1), inst.w, (10.0, 15.0)) == {
