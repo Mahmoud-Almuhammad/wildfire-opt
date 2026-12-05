@@ -1,13 +1,43 @@
 # Progress
 
 ## Current state
-**Phase 2 (data and risk grid) is done** as of 2026-12-05, including the Phase 2b calibration and the baseline
-risk weight chosen from it (decisions.md 2026-12-05 ★). `python -m wfo.grid.build --config-dir configs`
-rebuilds `data/processed/grid.gpkg` for Muğla from raw OSM, FIRMS, CORINE (Earth Engine) and Copernicus DEM data;
-a second run with `--no-download` reproduces every output exactly. 168 tests pass. Phase 3 has not been started.
-Next: Phase 3 (candidates, travel times) and/or Phase 4 (problem model on synthetic data).
+**Phase 3 (candidates and travel-time matrices) is done** as of 2026-12-05.
+`python -m wfo.candidates.build --config-dir configs` builds `data/processed/mugla_instance.npz` (format v2: 9,822
+demand cells × 105 helibase, 296 engine and 128 tower candidates, existing facilities flagged) and
+`data/processed/candidates.gpkg` from grid.gpkg, CORINE, the DEM, the OSM road network and OSM/OurAirports facilities;
+a `--no-download` rerun reproduces the instance exactly. Phase 2 (risk grid, baseline w) is done. 224 tests pass.
+Phase 4 has not been started. Next: Phase 4 (problem model and evaluation on the synthetic instances).
 
 ## Done
+### Phase 3 — candidates and travel-time matrices — 2026-12-05
+- **Command**: `python -m wfo.candidates.build --config-dir configs` (1.5–5 min, mostly viewsheds; roads, facilities and OurAirports
+  are downloaded once and cached; `python -m wfo.candidates.roads` fetches the road graph only). Parameters in
+  `configs/resources.yaml`, Phase 4 values in `configs/scenarios.yaml`; sources in decisions.md 2026-12-05 (Phase 3).
+- **Outputs**: `data/processed/mugla_instance.npz`, `data/processed/candidates.gpkg` (layers heli, engine, tower,
+  heli_rules), `results/summary/phase3_summary.json` (all checks below, road km and tag mapping, timings),
+  `results/figures/phase3_candidates.png`, `results/figures/phase3_time_ecdf.png`.
+- **Candidates**:
+  - helibases 105 = 12 existing sites (17 OSM OGM pads + the OurAirports Fethiye heliport, merged within 1 km) + 93
+    generated. Rules over 12,424 grid cells (fail alone): settlement 6,819, road 6,935, elevation 3,948, slope 7,195,
+    land cover 4,459; cumulative 5,605 → 3,060 → 2,766 → 1,887 → 1,684 eligible → 93 after 10 km block thinning.
+  - engines 296 (55,830 eligible asphalt/gravel nodes in the largest strongly connected component, 7 km spacing).
+  - towers 128 = 28 existing OSM fire-lookout towers + top 100 of 1,876 DEM peaks near roads.
+  - Both reported OBM bases (Milas Denizcik, Marmaris Değirmenyanı) are among the existing helibase sites.
+- **Matrices** (no NaN/inf): T_h 9,822 × 105, min/median/p90/max 10.0 / 38.0 / 68.1 / 100.4 min; T_a 9,822 × 296,
+  5.2 / 161.5 / 271.4 / 461.4 min; V 128 × 9,822.
+- **Nearest candidate** (all candidates open): helicopter median 12.5 min (p90 16.3, max 28.9); engine median
+  19.9 min (p90 43.2, max 173.8). Engine time ≤ 15 min: 28.1 % of demand cells (30.8 % of w); ≤ 30 min: 76.5 %
+  (80.1 % of w). Helicopter ≤ 15 min: 83.5 % of cells (88.6 % of w).
+- **Towers**: 79.6 % of demand weight (77.9 % of cells) is visible from at least one tower candidate; existing towers
+  alone 66.5 %, generated alone 54.6 %; a tower sees 403 cells on average.
+- **Roads**: 46,974 km in the 15 km buffer (asphalt 22,322, gravel 8,264, forest 16,388); 81 % of the km is classed
+  from `highway` only (sparse surface/tracktype tags). Off-road leg to the nearest road vertex: median 390 m, p90
+  1.77 km, p99 4.14 km, max 7.57 km.
+- **Hand checks** (5 random cells, seed 0, in the summary): T_a rebuilt as setup + route to the entry node + along-edge
+  share + off-road leg matches the matrix exactly; road detour factors 1.2–1.7, average network speeds 47–50 km/h.
+- **Instance format v2** (existing flags); v1 synthetic files still load through the same `load_instance`.
+- **Overpass**: overpass-api.de was down (refused / 502), so the public mail.ru Overpass mirror was used (data_log.md).
+
 ### Phase 2 closed — baseline risk weight applied — 2026-12-05
 - **Baseline w** (`weights.form: density_background`): w = 0.5·d/Σd + 0.5/N over the N demand cells, d = Gaussian
   KDE (h = 5 km) of training events 2012–2021. Slope and vegetation are no longer in w but stay in grid.gpkg
@@ -100,15 +130,24 @@ python -c "from wfo.model.instance import load_instance; print(load_instance('da
 # Phase 2 (needs `earthengine authenticate` once for the CORINE download)
 python -m wfo.data.corine_gee --config-dir configs
 python -m wfo.grid.build --config-dir configs
+# Phase 3 (downloads OSM roads/facilities and OurAirports once; --no-download afterwards)
+python -m wfo.candidates.build --config-dir configs
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
-- Phase 3: candidate sites, road network and travel-time matrices on top of grid.gpkg.
-- Phase 4: problem class on the synthetic instances. This needs the TODOs in `configs/scenarios.yaml` (detection delays, A(t), coverage threshold, tower coverage) and `encoding` in `configs/algorithms.yaml`; add the "medium" synthetic instance.
+- Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
+- Phase 4: problem class on the synthetic instances. This needs the remaining TODOs in `configs/scenarios.yaml` (A(t), tower coverage; delays and T are set) and `encoding` in `configs/algorithms.yaml`; add the "medium" synthetic instance.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
+- **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
+  Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
+  if it can be obtained.
+- **Tower candidates cluster** in the high-w west because they are ranked by individual visible weight (brief);
+  a coverage-aware pre-selection is an alternative if Phase 5/6 results show redundancy.
+- **Helibase block 10 km** (105 candidates incl. 12 existing) and engine spacing 7 km (296) were chosen to hit the
+  target ranges (decisions.md); confirm.
 - **Report to instructor**: the baseline w deviates from the approved proposal (slope and vegetation removed from
   w; decisions.md 2026-12-05 ★), as do the statistical tests (decisions.md, pending ★).
 - **Slope and vegetation** are out of w; Phase 4 may use them in A(t) as a cell-specific growth rate (option in

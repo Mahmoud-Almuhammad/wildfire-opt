@@ -153,3 +153,108 @@ Format: date — decision — reason — status. Changes that deviate from the a
 
 - **Decision:** One function, `wfo.grid.risk.density_background_weights`, computes the baseline w in the grid build and the V1 candidates in the calibration, so the baseline is exactly the calibrated candidate.
 - **Status:** Active.
+
+## 2026-12-05 — Phase 3: resources, travel times and candidates (decided by Mahmud)
+- **Decision:** Helicopter: T_h[i, j] = 10 min setup + Euclidean distance / 148 km/h. Speed 148 km/h (80 kt) from
+  Maraş et al. 2023 (Aerospace 10(3):305, doi 10.3390/aerospace10030305; Milas); setup 10 min from Akay & Bilici 2022
+  (doi 10.57165/artgrid.1201452). Sensitivity value for Phase 6: 225 km/h.
+- **Status:** Active (`configs/resources.yaml: helicopter`).
+
+- **Decision:** Fire engine: T_a[i, j] = 5 min setup + shortest directed road-network time + off-road leg from the
+  nearest road node to the cell centroid at 4 km/h (walking speed; assumption). Road speeds by class, "medium"
+  condition, from the Turkish forest-road literature (doi 10.33904/ejfe.952174, Table 1): asphalt 50, gravel 40,
+  forest road 25 km/h; good/poor kept for sensitivity (60/50/40, 50/40/30, 30/25/20). Paths and footways are excluded.
+- **Deviation (minor):** no separate slope correction of engine speeds, unlike the proposal/roadmap ("eğimle
+  düzeltme katsayısı"); the road-class speeds already reflect forest terrain.
+- **Status:** Active (`resources.yaml: engine`).
+
+- **Decision:** Tower visibility: GDAL viewshed (`osgeo.gdal.ViewshedGenerate`) on the 30 m Copernicus DEM, observer
+  10 m, target 100 m (smoke column), range 20 km (Coşgun et al. 2023, doi 10.3390/fire6080305, following OGM guidance
+  and Communiqué No. 285). V[k, i] = True if ≥ 50 % of the cell's DEM pixels are visible (configurable).
+- **Status:** Active (`resources.yaml: tower`).
+
+- **Decision:** Values for Phase 4, stored now in `scenarios.yaml`: δ_tower = 2 min (OGM statement), δ_none = 10 min
+  (assumption; sensitivity 5 and 15), coverage threshold T = 15 min (OGM strategy: intervene by the 15th minute;
+  sensitivity 20 min, OGM Fire Action Plan 2008, degree I).
+- **Status:** Active.
+
+- **Decision:** Candidates. Helibases: Maraş et al. 2023 rules on grid cells (within 5 km of a settlement, within
+  500 m of a road, elevation ≤ 750 m, mean slope ≤ 25 %, not forest, wetland or water), thinned to one per block.
+  Settlements = CORINE urban fabric (111, 112). Engines: drivable non-track road nodes thinned by spacing, aiming for
+  150–300; spacing starts at ~7 km. Towers: DEM local maxima within 1 km of a road, ranked by visible demand weight,
+  top N = 100. Existing facilities (OSM forestry helipads, OurAirports forestry heliports, the two reported OBM bases,
+  OSM fire-lookout towers) are forced in with existing = True. Build the matrices for the whole province once;
+  Phase 6 sub-regions are subsets.
+- **Status:** Active.
+
+## 2026-12-05 — Phase 3, implementation decisions
+- **Decision:** "Nearest road node" = the nearest OSM node of a drivable way in the routing graph, i.e. the nearest
+  vertex of the edge geometries (the simplified graph keeps the original vertices in each edge's geometry). The
+  network time to a vertex inside edge u→v is time(j→u) + the length share of the edge's time; when several directed
+  edges pass through the vertex the fastest entry counts (one-way roads respected).
+- **Reason:** The simplified graph's nodes are only junctions and class changes; snapping to them put 63 % of demand
+  cells more than 500 m from a "node" although roads passed closer (off-road median 694 m → 390 m, engine coverage
+  ≤ 30 min 66 % → 76 % of cells after the fix).
+- **Status:** Active.
+
+- **Decision:** Helibase block = **10 km** (93 generated + 12 existing = 105 candidates). 5 km gave 240 generated,
+  8 km 124, 12 km 80; 10 km is the round value nearest the "around 50–100" target. Engine spacing stays at **7 km**:
+  296 candidates (within 150–300). Blocks are aligned to multiples of the block size in EPSG:32635; a helibase block
+  keeps the eligible cell nearest to the mean of its eligible cells, an engine block the node nearest its centre.
+- **Status:** Active (`candidates.helibase.block_m`, `candidates.engine.spacing_m`).
+
+- **Decision:** Helibase rules are evaluated per grid cell (all 12,424 land cells in the province, not only demand
+  cells): settlement distance = cell centroid to the nearest CORINE 111/112 pixel centre; road distance = centroid to
+  the nearest asphalt or gravel road geometry (truck access, not forest tracks); elevation = mean of the 30 m DEM
+  pixels in the cell; slope = mean of per-pixel Horn slope in percent; land cover = share of the cell's CORINE pixels
+  outside forest (311–313), wetland (411–423) and water (511–523) ≥ 0.5. The candidate point is the cell centre.
+  Rule counts (fail alone): settlement 6,819, road 6,935, elevation 3,948, slope 7,195, land cover 4,459; 1,684 cells
+  pass all.
+- **Status:** Active.
+
+- **Decision:** OSM tag → road class: `surface` wins (paved kinds → asphalt; compacted, fine_gravel, gravel,
+  pebblestone, unpaved, rock → gravel; dirt, ground, earth, grass, sand, mud, … → forest), then `tracktype`
+  (grade1–2 → gravel, grade3–5 → forest), else `highway` (motorway…tertiary, residential, living_street → asphalt;
+  unclassified, service, road → gravel; track → forest). A merged edge with several values takes the slowest class.
+  Access tags are not used (fire engines may use forestry and private roads).
+- **Reason:** Surface and tracktype describe the running surface directly but are present on only 19 % of the km.
+  The highway defaults (unclassified/service as gravel, residential as asphalt) are assumptions; 81 % of the km is
+  classed from `highway` alone.
+- **Status:** Active (mapping in `resources.yaml`).
+
+- **Decision:** Engine candidates are restricted to the largest strongly connected component of the directed graph
+  (88,739 of 105,097 nodes) and inside the province; cells snap to vertices of that component's edges, so every T_a
+  is finite.
+- **Status:** Active.
+
+- **Decision:** Viewshed details: DEM no-data (missing sea tiles) is filled with 0 m for the line-of-sight
+  computation and excluded from the pixel counts; curvature coefficient 0.85714 (GDAL's value for visible light);
+  pixels beyond 20 km are not visible. Tower peaks: 33 × 33 px (≈ 1 km) local maxima, flat plateaus give one pixel;
+  4,461 maxima → 2,485 in the province → 1,909 within 1 km of any drivable road (tracks included) → 1,876 more than
+  1 km from an existing tower; the top 100 by Σ w over cells with V = 1 are kept.
+- **Note:** ranking by individual score clusters the generated towers on the high-w west (Milas/Bodrum); overlap
+  between towers is left to the optimisation. A coverage-aware pre-selection (greedy) would be an alternative.
+- **Status:** Active.
+
+- **Decision:** Existing sites: OSM points within 1 km are one site (mean position); the OurAirports Fethiye heliport
+  merges with the OSM Değirmenbaşı/Fethiye pads. Generated candidates closer than 1 km to an existing site of the
+  same type are dropped. Result: 12 helibase sites (17 OSM pads + 1 OurAirports), 28 towers, no existing engine
+  sites. The two reported OBM bases were found in OSM by name, so no geocoding was needed.
+- **Status:** Active; replace/extend with the official OGM list when it arrives.
+
+- **Decision:** Overpass endpoint = the public mirror `maps.mail.ru/osm/tools/overpass/api`; the facilities query
+  uses the province bounding box instead of an `area(...)` lookup.
+- **Reason:** overpass-api.de refused connections and then answered 502 on 2026-12-05; the area lookup timed out on
+  the mirror. Same Overpass API and OSM data, no new dependency (data_log.md).
+- **Status:** Active.
+
+- **Decision:** Instance format version 2: per-type `heli_existing`, `engine_existing`, `tower_existing` flags;
+  version-1 files still load (flags all False). The real instance is `data/processed/mugla_instance.npz` (rows =
+  demand cells in grid.gpkg `cell_id` order, w from grid.gpkg); other candidate attributes are in
+  `data/processed/candidates.gpkg` (layers heli, engine, tower, heli_rules).
+- **Status:** Active.
+
+- **Limitation:** long off-road legs where OSM has no mapped road: p90 1.8 km, p99 4.1 km, max 7.6 km (111 demand cells
+  > 4 km, 65 of them in Köyceğiz). At 4 km/h these dominate T_a for remote cells (max nearest-engine time 174 min). OSM
+  track coverage may be incomplete there, which would overstate engine times.
+- **Status:** Active (limitation; check against official forest-road data if available).
