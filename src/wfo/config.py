@@ -792,6 +792,13 @@ class RoadsConfig:
 
 
 @dataclass(frozen=True)
+class ChecksConfig:
+    time_thresholds_min: tuple[float, ...] = checked(POSITIVE)
+    hand_check_cells: int = checked(NON_NEGATIVE)
+    hand_check_seed: int = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
 class ResourcesConfig:
     helicopter: HelicopterConfig
     engine: EngineConfig
@@ -799,6 +806,7 @@ class ResourcesConfig:
     candidates: CandidatesConfig
     existing: ExistingConfig
     roads: RoadsConfig
+    checks: ChecksConfig
 
 
 # --------------------------------------------------------------------------

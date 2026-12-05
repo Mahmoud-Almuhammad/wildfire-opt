@@ -120,9 +120,16 @@ existing:
 
 roads:
   buffer_m: 15000.0                     # Muğla + 15 km
-  overpass_url: "https://overpass-api.de/api/interpreter"
+  overpass_url: "https://overpass-api.de/api"   # osmnx appends /interpreter and /status
   requests_timeout_s: 300
   max_retries: 4
   retry_backoff_s: 30.0                 # wait before retry k is retry_backoff_s * 2**(k-1)
   query_simplify_m: 100.0               # simplify the buffered query polygon (shorter Overpass query)
   simplify_differ: [highway, surface, tracktype]   # keep nodes where these change (one class per edge)
+
+checks:
+  # Reporting only (not model parameters): engine/helicopter time thresholds for
+  # the coverage shares, and the random demand cells whose routes are printed.
+  time_thresholds_min: [15.0, 30.0]
+  hand_check_cells: 5
+  hand_check_seed: 0

@@ -106,3 +106,82 @@ def risk_map(grid, points, province, districts, cfg, out_path: Path) -> None:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
     plt.close(fig)
+
+
+# Candidate map: w as a recessive neutral ramp (so the three categorical marker
+# hues stand out), candidate types in categorical slots 1-3 with distinct marker
+# shapes (secondary encoding), existing facilities larger with a dark ring.
+NEUTRAL_RAMP = ["#f9f9f9", "#efefef", "#e7e7e7", "#c2c2c2", "#9c9c9c"]
+TYPE_STYLE = {  # type -> (label, colour, marker, size of generated, size of existing)
+    "heli": ("helibase", "#257de0", "^", 22, 70),
+    "engine": ("engine standby", "#f47230", "o", 9, 40),
+    "tower": ("lookout tower", "#00b894", "s", 14, 45),
+}
+
+
+def candidates_map(grid, heli, engine, tower, province, districts, cfg, out_path: Path) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.colors import BoundaryNorm, ListedColormap
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+
+    demand = grid[grid["is_demand"]]
+    other = grid[~grid["is_demand"]]
+    edges = np.unique(np.quantile(demand["w"], np.linspace(0, 1, len(NEUTRAL_RAMP) + 1)))
+    cmap = ListedColormap(NEUTRAL_RAMP[: len(edges) - 1])
+    norm = BoundaryNorm(edges, cmap.N)
+
+    fig, ax = plt.subplots(figsize=(10, 7.4), facecolor=SURFACE)
+    ax.set_facecolor(SURFACE)
+    other.plot(ax=ax, color=SURFACE, linewidth=0)
+    demand.plot(ax=ax, column="w", cmap=cmap, norm=norm, linewidth=0)
+    districts.boundary.plot(ax=ax, color=TEXT_SECONDARY, linewidth=0.3)
+    province.boundary.plot(ax=ax, color=TEXT_PRIMARY, linewidth=0.8)
+
+    handles = []
+    for kind, tab in (("engine", engine), ("tower", tower), ("heli", heli)):  # helibases drawn on top
+        label, colour, marker, s_gen, s_ex = TYPE_STYLE[kind]
+        gen, ex = tab[~tab["existing"]], tab[tab["existing"]]
+        ax.scatter(gen["x"], gen["y"], s=s_gen, marker=marker, color=colour, edgecolors=SURFACE, linewidths=0.5,
+                   zorder=5)
+        ax.scatter(ex["x"], ex["y"], s=s_ex, marker=marker, color=colour, edgecolors=TEXT_PRIMARY, linewidths=1.2,
+                   zorder=6)
+        handles.append(Line2D([], [], marker=marker, linestyle="", markersize=7, color=colour,
+                              markeredgecolor=SURFACE, label=f"{label}: {len(gen)} generated"))
+        if len(ex):
+            handles.append(Line2D([], [], marker=marker, linestyle="", markersize=9, color=colour,
+                                  markeredgecolor=TEXT_PRIMARY, markeredgewidth=1.2,
+                                  label=f"{label}: {len(ex)} existing (OSM/OurAirports)"))
+    handles.append(Patch(facecolor=SURFACE, edgecolor=NON_DEMAND, label="land, not demand"))
+    ax.legend(handles=handles, loc="lower left", fontsize=7, frameon=True, framealpha=0.92, edgecolor=NON_DEMAND)
+
+    xmin, ymin, xmax, ymax = grid.total_bounds
+    ax.set_xlim(xmin, xmax)
+    ax.set_ylim(ymin, ymax)
+    ax.set_aspect("equal")
+    ax.set_xticks([])
+    ax.set_yticks([])
+    for s in ax.spines.values():
+        s.set_visible(False)
+    sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
+    cb = fig.colorbar(sm, ax=ax, fraction=0.03, pad=0.01, spacing="uniform")
+    cb.set_label("risk weight w (quantile classes over demand cells)", color=TEXT_PRIMARY, fontsize=8)
+    cb.ax.tick_params(labelsize=7, colors=TEXT_SECONDARY)
+    cb.ax.set_yticks(edges)
+    cb.ax.set_yticklabels([f"{e:.1e}" for e in edges])
+    cb.outline.set_visible(False)
+    R = cfg.resources
+    ax.set_title(
+        f"Muğla Phase 3 candidates over {len(demand):,} demand cells ({_w_formula(cfg)})\n"
+        f"helibases: Maraş et al. rules, one per {R.candidates.helibase.block_m / M_PER_KM:g} km block; "
+        f"engines: road nodes, one per {R.candidates.engine.spacing_m / M_PER_KM:g} km block; "
+        f"towers: top {R.candidates.tower.top_n} DEM peaks by visible w",
+        fontsize=9, color=TEXT_PRIMARY, loc="left",
+    )
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
+    plt.close(fig)
