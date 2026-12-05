@@ -1,14 +1,71 @@
 # Progress
 
 ## Current state
-**Phase 3 (candidates and travel-time matrices) is done** as of 2026-12-05.
-`python -m wfo.candidates.build --config-dir configs` builds `data/processed/mugla_instance.npz` (format v2: 9,822
-demand cells × 105 helibase, 296 engine and 128 tower candidates, existing facilities flagged) and
-`data/processed/candidates.gpkg` from grid.gpkg, CORINE, the DEM, the OSM road network and OSM/OurAirports facilities;
-a `--no-download` rerun reproduces the instance exactly. Phase 2 (risk grid, baseline w) is done. 224 tests pass.
-Phase 4 has not been started. Next: Phase 4 (problem model and evaluation on the synthetic instances).
+**Phase 4 (problem model, evaluation, conflict test, baselines) is done** as of 2026-12-05, except the f2 decision,
+which is Mahmud's (with the instructor) after reading the conflict-test numbers below. `wfo.model.problem.Problem`
+is the one problem class for every algorithm; `python -m wfo.experiments.phase4 --config-dir configs` runs the
+conflict test and baselines. Phase 3 was fixed first (greedy tower candidates, no absolute paths) and the instance
+rebuilt (format v3). 287 tests pass. Phase 5 has not been started.
 
 ## Done
+### Phase 4 — problem model, evaluation, conflict test, baselines — 2026-12-05
+- **Phase 3 fixes** (commit e289e12): generated towers by greedy marginal coverage (empty start): w visible from the
+  generated towers 54.6 % → 98.9 %, from all candidates 79.6 % → 99.2 %, 11 peaks in both sets
+  (`results/figures/phase3_towers_greedy.png`); committed manifests use repo-relative paths (test scans
+  `results/summary/`). Instance rebuilt; all other Phase 3 numbers unchanged.
+- **Problem** (`src/wfo/model/problem.py`): random-key decoder (K largest keys per type, ties → lower index);
+  t_i = δ_i + min(T_h, T_a) over the selection, δ = 2 / 10 min; f1 = Σ w t [min]; f2 = Σ w (g t)² [min²] with
+  g = v·s / mean(v·s), s = exp(0.069·min(slope, 20°)), v = veg_score / mean; f2_alt = Σ w [t > 15 min]; tower
+  constraint g = c − coverage, c = existing-tower coverage (mugla_ref 0.6645). `EvaluationCounter` (budgets
+  `raise` / `stop`), penalty helper (weight TODO Phase 5), pymoo adapter. Instance format v3 stores slope_mean and
+  veg_score per cell.
+- **Speed** (real reference scenario, 9,822 cells, K = 12 / 30 / 28): 2.1 ms per single evaluation, 1.3 ms per
+  solution in batches of 100 (~790 evaluations/s); medium 0.3–1.2 ms per solution in batches (single 0.5–5.7 ms).
+  Timings vary with machine load (two runs).
+- **Medium synthetic instance**: 50 × 50 cells of 2 km, 30 / 80 / 40 candidates (4 heli and 8 towers flagged
+  existing), real travel parameters (engine 56.3 km/h × detour 1.454 and occlusion 0.537 calibrated on the real
+  instance; decisions.md). Scenario `synthetic_medium`: K = 4 / 8 / 8, c = 0.348.
+- **Conflict test** (`results/summary/phase4_conflict.json`, `results/figures/phase4_conflict_{mugla_ref,
+  synthetic_medium}.png`); report only, no decision:
+
+  | | mugla_ref | synthetic_medium |
+  |---|---|---|
+  | random solutions feasible | 9.9 % | 57.7 % |
+  | ρ(f1, f2), all 1,000 / best 100 by f1 | 0.895 / 0.472 | 0.446 / 0.130 |
+  | ρ(f1, f2_alt), all / best 100 | 0.377 / 0.307 | 0.429 / 0.296 |
+  | pilot NSGA-II (f1, f2): distinct ND (3 seeds) | 3, 3, 4 | 9, 13, 13 |
+  | (f1, f2) normalised spread f1 / f2 | 0.008–0.033 / 0.006–0.016 | 0.16–0.27 / 0.13–0.29 |
+  | pilot NSGA-II (f1, f2_alt): distinct ND | 10, 9, 8 | 1, 3, 2 |
+  | (f1, f2_alt) spread f1 / f2_alt | 0.09–0.27 / 0.17–0.44 | 0.00–0.01 / 0.00–0.13 |
+
+  - On the real instance ρ(f1, f2) = 0.895 is below the 0.95 threshold of roadmap §2 item 1, but the pilot
+    (f1, f2) fronts are nearly single points (spreads ≤ 3 %), while (f1, f2_alt) gives 8–10 solutions spread over
+    9–44 % of the random range. On the medium instance the pattern is reversed.
+  - Caveat: the pilot (pymoo defaults, 2,000 evaluations, 529 variables) is far from converged: on mugla_ref the
+    greedy solution dominates every pilot (f1, f2) front. Front sizes and spreads describe the pilot, not the
+    true front.
+  - Structure of f2_alt: without a tower t ≥ 10 + 5 (engine setup) > 15 min, so a cell counts as reached only if a
+    selected tower sees it and a vehicle arrives within 13 min. f2_alt therefore mixes tower placement with
+    vehicle reach (greedy: 79.6 % of w not reached in 15 min on mugla_ref).
+- **Baselines** (`results/summary/phase4_baselines.json`; run logs in `results/runs/phase4/`):
+
+  | scenario / method | f1 [min] | f2 [min²] | f2_alt | coverage | violation | evaluations |
+  |---|---|---|---|---|---|---|
+  | mugla_ref random search (best feasible by f1) | 20.506 | 502.2 | 0.832 | 0.704 | 0 | 10,000 (934 feasible) |
+  | mugla_ref greedy | 18.286 | 410.4 | 0.796 | 0.857 | 0 | 26,966 |
+  | mugla_ref existing-anchored | 20.401 | 492.7 | 0.850 | 0.6645 | 0 | 8,446 |
+  | medium random search | 22.262 | 628.4 | 0.916 | 0.519 | 0 | 10,000 (5,810 feasible) |
+  | medium greedy | 20.509 | 624.9 | 0.795 | 0.579 | 0 | 2,411 |
+  | medium existing-anchored | 23.627 | 574.6 | 0.937 | 0.348 | 0 | 613 |
+
+  Greedy is feasible in both scenarios without repair. Greedy's evaluation count (one per scored addition) exceeds
+  10,000 on the real instance; Phase 5/6 budgets should take that into account if greedy is compared at equal
+  budget.
+- **Tests**: brute force on `tiny` (all selections for four K settings) equals decode + evaluate and finds the same
+  optimum; δ logic; f2 on hand-made cells (cap, no cap, McArthur doubling); f2_alt at t = T; constraint and c;
+  counter (single, batch, selection, greedy scoring; raise and stop); tie-break; batch = singles; same seed → same
+  random search, greedy and pilot NSGA-II; greedy replayed step by step; format v3; medium instance.
+
 ### Phase 3 — candidates and travel-time matrices — 2026-12-05
 - **Command**: `python -m wfo.candidates.build --config-dir configs` (1.5–5 min, mostly viewsheds; roads, facilities and OurAirports
   are downloaded once and cached; `python -m wfo.candidates.roads` fetches the road graph only). Parameters in
@@ -21,15 +78,17 @@ Phase 4 has not been started. Next: Phase 4 (problem model and evaluation on the
     generated. Rules over 12,424 grid cells (fail alone): settlement 6,819, road 6,935, elevation 3,948, slope 7,195,
     land cover 4,459; cumulative 5,605 → 3,060 → 2,766 → 1,887 → 1,684 eligible → 93 after 10 km block thinning.
   - engines 296 (55,830 eligible asphalt/gravel nodes in the largest strongly connected component, 7 km spacing).
-  - towers 128 = 28 existing OSM fire-lookout towers + top 100 of 1,876 DEM peaks near roads.
+  - towers 128 = 28 existing OSM fire-lookout towers + 100 of 1,876 DEM peaks near roads (first build: top 100
+    by visible weight; since Phase 4: greedy marginal coverage).
   - Both reported OBM bases (Milas Denizcik, Marmaris Değirmenyanı) are among the existing helibase sites.
 - **Matrices** (no NaN/inf): T_h 9,822 × 105, min/median/p90/max 10.0 / 38.0 / 68.1 / 100.4 min; T_a 9,822 × 296,
   5.2 / 161.5 / 271.4 / 461.4 min; V 128 × 9,822.
 - **Nearest candidate** (all candidates open): helicopter median 12.5 min (p90 16.3, max 28.9); engine median
   19.9 min (p90 43.2, max 173.8). Engine time ≤ 15 min: 28.1 % of demand cells (30.8 % of w); ≤ 30 min: 76.5 %
   (80.1 % of w). Helicopter ≤ 15 min: 83.5 % of cells (88.6 % of w).
-- **Towers**: 79.6 % of demand weight (77.9 % of cells) is visible from at least one tower candidate; existing towers
-  alone 66.5 %, generated alone 54.6 %; a tower sees 403 cells on average.
+- **Towers** (first build): 79.6 % of demand weight (77.9 % of cells) is visible from at least one tower candidate;
+  existing towers alone 66.5 %, generated alone 54.6 %; a tower sees 403 cells on average. After the Phase 4 fix:
+  99.2 % from any candidate, 98.9 % from the generated towers.
 - **Roads**: 46,974 km in the 15 km buffer (asphalt 22,322, gravel 8,264, forest 16,388); 81 % of the km is classed
   from `highway` only (sparse surface/tracktype tags). Off-road leg to the nearest road vertex: median 390 m, p90
   1.77 km, p99 4.14 km, max 7.57 km.
@@ -132,26 +191,34 @@ python -m wfo.data.corine_gee --config-dir configs
 python -m wfo.grid.build --config-dir configs
 # Phase 3 (downloads OSM roads/facilities and OurAirports once; --no-download afterwards)
 python -m wfo.candidates.build --config-dir configs
+# Phase 4 (synthetic instances incl. medium, then conflict test + baselines; ~2 min)
+python -m wfo.data.synthetic --config configs/synthetic.yaml --instance all
+python -m wfo.experiments.phase4 --config-dir configs
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- Phase 4: problem class on the synthetic instances. This needs the remaining TODOs in `configs/scenarios.yaml` (A(t), tower coverage; delays and T are set) and `encoding` in `configs/algorithms.yaml`; add the "medium" synthetic instance.
+- **f2 decision** (Mahmud, report to instructor): f2 = Σ w A(t) or f2_alt, from the Phase 4 conflict numbers.
+- Check the exact Van Wagner (1969) citation before the paper.
+- Phase 5: algorithms (GA, PSO, NSGA-II) on the Problem class; set `model.penalty_weight` and the operators.
+- Phase 6: K_a (placeholder 30) and the scenario grid.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
 - **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
   Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
   if it can be obtained.
-- **Tower candidates cluster** in the high-w west because they are ranked by individual visible weight (brief);
-  a coverage-aware pre-selection is an alternative if Phase 5/6 results show redundancy.
+- **f2 vs f2_alt** (Phase 4 conflict test above): weak (f1, f2) conflict on the real instance in the pilot, stronger
+  (f1, f2_alt) conflict; the pilot is unconverged, so a longer NSGA-II run (Phase 5) may change the picture.
+- **Feasibility**: only 9.9 % of random solutions meet the tower constraint on mugla_ref (c = existing coverage with
+  K_t = existing count); algorithms need constraint handling that works with few feasible random starts.
 - **Helibase block 10 km** (105 candidates incl. 12 existing) and engine spacing 7 km (296) were chosen to hit the
   target ranges (decisions.md); confirm.
 - **Report to instructor**: the baseline w deviates from the approved proposal (slope and vegetation removed from
   w; decisions.md 2026-12-05 ★), as do the statistical tests (decisions.md, pending ★).
 - **Slope and vegetation** are out of w; Phase 4 may use them in A(t) as a cell-specific growth rate (option in
   decisions.md). Phase 6 sensitivity: h ∈ {3, 8} km, ε = 0.25, and the old weighted form.
-- **Synthetic helicopter times barely vary**: on the 14 km `small` grid, T_h ranges only 10.1–14.8 min (the 10 min setup dominates), while T_a ranges 3.2–32.0 min. The planned "medium" instance (~100 km) addresses this in Phase 4.
-- The f₁–f₂ conflict test (roadmap §2 item 1) needs the A(t) form. It is due in Phase 4.
+- **Synthetic helicopter times barely vary** on the 14 km `small` grid (T_h 10.1–14.8 min); the medium instance
+  (T_h 10.1–66.0 min) is the one to use for Phase 5 development.
 - Sub-regions (Milas/Yatağan suggested) are decided in Phase 6; district polygons are in `data/processed/admin.gpkg`.

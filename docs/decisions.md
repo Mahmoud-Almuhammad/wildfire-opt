@@ -231,10 +231,11 @@ Format: date — decision — reason — status. Changes that deviate from the a
   computation and excluded from the pixel counts; curvature coefficient 0.85714 (GDAL's value for visible light);
   pixels beyond 20 km are not visible. Tower peaks: 33 × 33 px (≈ 1 km) local maxima, flat plateaus give one pixel;
   4,461 maxima → 2,485 in the province → 1,909 within 1 km of any drivable road (tracks included) → 1,876 more than
-  1 km from an existing tower; the top 100 by Σ w over cells with V = 1 are kept.
+  1 km from an existing tower; ~~the top 100 by Σ w over cells with V = 1 are kept~~ (superseded 2026-12-05, Phase 4:
+  greedy marginal coverage, below).
 - **Note:** ranking by individual score clusters the generated towers on the high-w west (Milas/Bodrum); overlap
   between towers is left to the optimisation. A coverage-aware pre-selection (greedy) would be an alternative.
-- **Status:** Active.
+- **Status:** Viewshed details active; the top-100 ranking is superseded.
 
 - **Decision:** Existing sites: OSM points within 1 km are one site (mean position); the OurAirports Fethiye heliport
   merges with the OSM Değirmenbaşı/Fethiye pads. Generated candidates closer than 1 km to an existing site of the
@@ -258,3 +259,83 @@ Format: date — decision — reason — status. Changes that deviate from the a
   > 4 km, 65 of them in Köyceğiz). At 4 km/h these dominate T_a for remote cells (max nearest-engine time 174 min). OSM
   track coverage may be incomplete there, which would overstate engine times.
 - **Status:** Active (limitation; check against official forest-road data if available).
+
+## 2026-12-05 — Phase 4: problem model (decided by Mahmud)
+- **Decision:** Burned-area indicator A_i(t) = (v_i·s_i·t)², with v_i·s_i normalised to mean 1 over the instance's
+  (demand) cells, so f2 = Σ w_i A_i(t_i) is in min². Slope factor s_i = exp(0.069·min(θ_i, 20°)), θ_i = `slope_mean`
+  in degrees (McArthur's rule, spread doubles every 10° upslope, as formalised by Noble, Bary & Gill 1980, Aust. J.
+  Ecol. 5:201–203). Fuel factor v_i = veg_score_i / mean(veg_score). Quadratic growth from the elliptical fire-shape
+  model (Van Wagner 1969; **check the exact citation before the paper**).
+  - The 20° cap is an assumption (Phase 6 sensitivity: no cap; `burned_area.slope_cap_sensitivity: [null]`); 29 % of
+    the real demand cells are steeper than 20°.
+  - The fuel factor from veg_score is an assumption; wind is not modelled (limitation).
+- **Reason:** keeps slope and vegetation in the model as consequence (spread rate) after they were removed from w
+  (Phase 2b), and makes f2 differ from f1 cell by cell (roadmap §2 item 1).
+- **Status:** Active (`scenarios.yaml: model.burned_area`).
+
+- **Decision:** Fallback second objective f2_alt = Σ w_i·1[t_i > T], T = 15 min (roadmap §2 item 1 option a); a cell
+  with t_i = T counts as reached. Computed alongside f2; which one is used is decided after the conflict test.
+- **Status:** Active (both computed); decision pending (Phase 4 conflict test, below).
+
+- **Decision:** Tower constraint g = c − coverage(S_t) ≤ 0, coverage = Σ w_i over cells seen by ≥ 1 selected tower,
+  c = coverage of the instance's existing tower network (policy reading: a new plan must not see less risk than
+  today; the proposal gives no value). Per-scenario override `tower_coverage_min`. Returned as a pymoo-style
+  inequality; single-objective methods use a static penalty f + λ·max(0, g) with λ = `model.penalty_weight`
+  (TODO Phase 5). Replaces the `tower_min_coverage_frac` TODO.
+- **Status:** Active.
+
+- **Decision:** Reference scenario `mugla_ref`: the real instance with K_h = 12, K_t = 28 (= the existing counts) and
+  K_a = 30 (placeholder until Phase 6).
+- **Status:** Active (K_a placeholder).
+
+- **Decision:** Generated tower candidates are chosen by greedy marginal coverage: from an empty set, repeatedly add
+  the eligible DEM peak (1,876) that sees the most not-yet-covered demand weight until 100 are chosen; existing
+  towers' coverage does not count as covered (empty start, plan Q&A 2026-12-05), existing towers are still forced
+  in. Replaces the top-100 ranking by individual visible weight (`resources.yaml: candidates.tower.selection`).
+  Result: w visible from the generated towers 54.6 % → 98.9 %, from all candidates 79.6 % → 99.2 %; 11 peaks are in
+  both sets; cells per generated tower 388 → 302 (`results/figures/phase3_towers_greedy.png`).
+- **Status:** Active.
+
+## 2026-12-05 — Phase 4, implementation decisions (Claude Code)
+- **Decision:** Instance format version 3 adds optional per-cell `cell_slope_deg` and `cell_veg_score` (both or
+  neither; v1/v2 files load with both absent). The real instance takes them from grid.gpkg `slope_mean` and
+  `veg_score`. `Problem` refuses an instance without them (f2 undefined).
+- **Status:** Active.
+
+- **Decision:** Random-key decoder: per type the K largest keys; ties → lower candidate index (stable sort); keys
+  must be finite and in [0, 1]. `algorithms.yaml: encoding: random_key`.
+- **Status:** Active.
+
+- **Decision:** One `EvaluationCounter` per run counts every evaluation (`Problem.evaluate`, `evaluate_selection`,
+  and greedy's `addition_f1`, which counts one evaluation per candidate addition scored). Budget modes: `raise`
+  (request larger than the remainder → BudgetExhausted, nothing evaluated) and `stop` (exactly the remainder is
+  evaluated). In the pymoo adapter, rows beyond the budget get F = G = +inf and are not evaluated.
+- **Status:** Active.
+
+- **Decision:** Greedy baseline: start empty; each step adds the candidate of any type with remaining capacity that
+  gives the lowest f1; ties → lowest global index (helibases, then engines, then towers). With no vehicle selected
+  f1 = ∞, so the first pick is a vehicle. The tower constraint is checked at the end, not repaired.
+  Existing-anchored: existing helibases and towers fixed (12 + 28; medium 4 + 8), the remaining capacity (engines)
+  filled greedily.
+- **Status:** Active.
+
+- **Decision:** Pilot NSGA-II for the conflict test uses pymoo's NSGA2 defaults (population 100, float random
+  sampling, SBX, polynomial mutation), untuned; the distinct non-dominated selections and spreads are taken from
+  the feasible members of the final population. Normalised spread of an objective = (front max − front min) /
+  (max − min over the 1,000 random solutions). Phase 5 sets the real operators and parameters.
+- **Status:** Pilot only.
+
+- **Decision:** Medium synthetic instance (`synthetic.yaml: medium`): 50 × 50 cells of 2 km (100 km), 30 helibase /
+  80 engine / 40 tower candidates, seed 3, 3 hotspots (σ 10–25 km); the first 4 helibases and 8 towers are flagged
+  existing; scenario `synthetic_medium` K = 4 / 8 / 8. Real travel parameters (helicopter 10 min + 148 km/h; engine
+  5 min + distance × 1.454 / 56.3 km/h; tower radius 20 km). Calibrated on the real instance:
+  - engine: the median over demand cells of the least-squares slope of T_a[i, :] on straight-line distance is
+    1.5505 min/km (38.7 km/h straight-line); detour 1.454 = mean of the 4 non-zero Phase 3 hand checks; speed =
+    1.454 × 60 / 1.5505 = 56.3 km/h (the ratio, not the split, is what the data fix).
+  - occlusion 0.537 = 1 − mean share of demand cells within 20 km that a real tower candidate sees (0.4627).
+  - synthetic slope and veg_score fields (Gaussian bumps) span the real demand-cell ranges (0–41°, 0.12–1.0); drawn
+    last, so the other arrays of `small` and `tiny` are unchanged. Per-instance `travel`/`visibility` blocks
+    override the global ones (null = global).
+  - Hotspot σ, existing counts and K are illustrative.
+- **Status:** Active (development and testing only, not in the paper's results).
+
