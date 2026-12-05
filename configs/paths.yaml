@@ -33,6 +33,7 @@ outputs:
   phase3_summary: results/summary/phase3_summary.json
   candidates_map: results/figures/phase3_candidates.png
   time_distributions: results/figures/phase3_time_ecdf.png       # nearest-candidate time per demand cell
+  tower_selection_map: results/figures/phase3_towers_greedy.png  # generated towers: individual ranking vs greedy
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.

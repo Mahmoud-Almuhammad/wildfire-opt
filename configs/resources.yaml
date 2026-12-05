@@ -101,7 +101,11 @@ candidates:
   tower:
     peak_window_m: 1000.0               # local-maximum search window (square side)
     max_road_distance_m: 1000.0         # peak to nearest road of any class
-    top_n: 100                          # keep the best N by visible demand weight
+    top_n: 100                          # number of generated tower candidates
+    # greedy_marginal: from an empty set, repeatedly add the peak covering the most not-yet-covered demand
+    # weight (existing towers' coverage not counted; Mahmud 2026-12-05). top_score: best N by individual
+    # visible weight (the first Phase 3 build; clusters in the high-w west).
+    selection: greedy_marginal
 
 existing:
   # Forced into the candidate sets with existing=True (Phase 6 comparison).

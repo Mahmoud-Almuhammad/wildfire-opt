@@ -374,7 +374,7 @@ def run(cfg: ProjectConfig, args) -> dict:
             "firms": firms_info,
             "kaggle": kaggle_info,
         },
-        "outputs": {k: str(v.relative_to(cfg.root)) if v.is_relative_to(cfg.root) else str(v) for k, v in out.items()},
+        "outputs": {k: cfg.rel(v) for k, v in out.items()},
         "config": _config_snapshot(cfg),
     }
     out["manifest"].write_text(json.dumps(manifest, indent=2, ensure_ascii=False, default=str), encoding="utf-8")

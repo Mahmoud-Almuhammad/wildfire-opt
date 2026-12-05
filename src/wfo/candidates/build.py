@@ -157,6 +157,23 @@ def assemble_instance(demand: pd.DataFrame, heli: pd.DataFrame, engine: pd.DataF
     )
 
 
+def tower_selection_comparison(V_ex: np.ndarray, V_pk: np.ndarray, w: np.ndarray, chosen: np.ndarray,
+                               ranked: np.ndarray) -> dict:
+    """Visible demand weight of the generated tower set under the chosen rule vs individual ranking."""
+    any_ex = V_ex.any(axis=0) if len(V_ex) else np.zeros(V_pk.shape[1], dtype=bool)
+
+    def stats(idx):
+        gen = V_pk[idx].any(axis=0) if idx.size else np.zeros(V_pk.shape[1], dtype=bool)
+        return {"weight_visible_generated": float(w[gen].sum()),
+                "weight_visible_all_candidates": float(w[gen | any_ex].sum()),
+                "cells_visible_generated": int(gen.sum()),
+                "mean_cells_per_generated_tower": float(V_pk[idx].sum(axis=1).mean()) if idx.size else 0.0}
+
+    return {"chosen": stats(np.asarray(chosen)), "top_score": stats(np.asarray(ranked)),
+            "all_eligible_peaks": stats(np.arange(len(V_pk))),
+            "n_common": int(np.intersect1d(chosen, ranked).size)}
+
+
 def demand_table(grid: gpd.GeoDataFrame, lattice: Lattice) -> pd.DataFrame:
     d = grid.loc[grid["is_demand"], ["cell_id", "w"]].sort_values("cell_id").reset_index(drop=True)
     x, y = lattice.centres(d["cell_id"].to_numpy())
@@ -388,10 +405,17 @@ def run(cfg: ProjectConfig, args) -> dict:
     V_ex, f_ex = visibility(vs, ex_xy, lattice, total, cell_ids, R.tower.min_visible_frac)
     V_pk, f_pk = visibility(vs, peaks[["x", "y"]].to_numpy(), lattice, total, cell_ids, R.tower.min_visible_frac)
     score_pk = V_pk.astype(float) @ w
-    top = select.rank_by_score(score_pk, R.candidates.tower.top_n)
+    tc = R.candidates.tower
+    if tc.selection == "greedy_marginal":
+        top, marginal = select.greedy_coverage(V_pk, w, tc.top_n)
+    else:
+        top = select.rank_by_score(score_pk, tc.top_n)
+        marginal = np.full(top.size, np.nan)
+    ranked = select.rank_by_score(score_pk, tc.top_n)  # the alternative rule, for the before/after report
     n_ex = len(tower_sites)
     gen_attrs = peaks.iloc[top][["elevation_m", "road_dist_m"]].assign(
-        visible_weight=score_pk[top], visible_cells=V_pk[top].sum(axis=1))
+        visible_weight=score_pk[top], visible_cells=V_pk[top].sum(axis=1),
+        selection_rank=np.arange(1, top.size + 1), marginal_weight=marginal)
     ex_r, ex_c = d.pixel_of(ex_xy[:, 0], ex_xy[:, 1])
     ex_attrs = pd.DataFrame({
         "elevation_m": d.values[ex_r, ex_c].astype(float),
@@ -428,13 +452,30 @@ def run(cfg: ProjectConfig, args) -> dict:
     rules_gdf = gpd.GeoDataFrame(hb.cells, geometry=lattice.polygons(hb.cells["cell_id"].to_numpy()), crs=crs)
     rules_gdf.to_file(out["candidates"], layer=HELI_RULES_LAYER, driver="GPKG")
 
-    from wfo.viz.maps import candidates_map, time_ecdf
+    from wfo.viz.maps import candidates_map, time_ecdf, tower_selection_map
 
     th = R.checks.time_thresholds_min
     t_eng = T_a.min(axis=1)
     t_heli = T_h.min(axis=1)
     candidates_map(grid, heli, engine, tower, province_ll.to_crs(crs), districts_ll.to_crs(crs), cfg,
                    out["candidates_map"])
+    out["tower_selection_map"] = cfg.path(P.tower_selection_map)
+    pk_xy = peaks[["x", "y"]].to_numpy()
+    panels = []
+    for name, idx in (("top_score", ranked), ("greedy_marginal", top)):
+        gen_vis = V_pk[idx].any(axis=0) if idx.size else np.zeros(len(cell_ids), dtype=bool)
+        all_vis = gen_vis | (V_ex.any(axis=0) if n_ex else False)
+        panels.append({
+            "label": {"top_score": f"Before: top {idx.size} peaks by individual visible weight",
+                      "greedy_marginal": f"After: {idx.size} peaks by greedy marginal coverage"}[name],
+            "xy": pk_xy[idx], "visible_ids": cell_ids[gen_vis],
+            "note": (f"w visible from generated towers {w[gen_vis].sum():.1%}; "
+                     f"from all candidates (with {n_ex} existing) {w[all_vis].sum():.1%}")})
+    tower_selection_map(grid, panels, ex_xy, province_ll.to_crs(crs), districts_ll.to_crs(crs),
+                        out["tower_selection_map"],
+                        f"Muğla generated tower candidates from {len(peaks):,} eligible DEM peaks "
+                        f"(viewshed {R.tower.max_distance_m / 1000:g} km, observer {R.tower.observer_height_m:g} m, "
+                        f"target {R.tower.target_height_m:g} m)")
     time_ecdf({f"helicopter ({len(heli)} candidates)": t_heli, f"engine ({len(engine)} candidates)": t_eng},
               th, out["time_distributions"],
               f"Muğla: time from the nearest candidate, {len(demand):,} demand cells (all candidates open)")
@@ -458,9 +499,10 @@ def run(cfg: ProjectConfig, args) -> dict:
             "block_m": R.candidates.helibase.block_m,
         },
         "engine": {"eligible_nodes": n_eng_eligible, "spacing_m": R.candidates.engine.spacing_m},
-        "towers": {**peak_info, "top_n": R.candidates.tower.top_n,
+        "towers": {**peak_info, "top_n": tc.top_n, "selection": tc.selection, "n_generated": int(top.size),
                    "kept_score_min": float(score_pk[top].min()) if top.size else None,
-                   "kept_score_max": float(score_pk[top].max()) if top.size else None},
+                   "kept_score_max": float(score_pk[top].max()) if top.size else None,
+                   "selection_comparison": tower_selection_comparison(V_ex, V_pk, w, top, ranked)},
         "T_h": quantile_summary(T_h),
         "T_a": quantile_summary(T_a),
         "nearest_heli_min": quantile_summary(t_heli),
@@ -500,7 +542,7 @@ def run(cfg: ProjectConfig, args) -> dict:
         "summary": summary,
         "inputs": {"roads": road_record, "facilities_osm": ex_info["osm"], "ourairports": ex_info["ourairports"],
                    "dem": {k: v for k, v in dem_info.items() if k != "records"}},
-        "outputs": {k: str(v.relative_to(cfg.root)) for k, v in out.items()},
+        "outputs": {k: cfg.rel(v) for k, v in out.items()},
     }
     out["phase3_summary"].parent.mkdir(parents=True, exist_ok=True)
     out["phase3_summary"].write_text(json.dumps(manifest, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
