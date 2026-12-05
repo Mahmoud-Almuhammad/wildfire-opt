@@ -12,6 +12,10 @@ Construction (all parameters in configs/synthetic.yaml):
 * T_h = heli_setup + Euclidean distance / heli_speed
 * T_a = engine_setup + distance * detour_factor / engine_speed
 * V[k, i] = (distance <= tower_radius) and not randomly occluded
+* cell_slope_deg, cell_veg_score: Gaussian-bump fields mapped onto the configured
+  ranges (drawn last, so adding them left the other arrays unchanged)
+* travel / visibility: per-instance blocks override the global ones; with
+  ``n_existing`` the first n candidates of each type are flagged existing
 """
 
 from __future__ import annotations
@@ -39,12 +43,29 @@ def _uniform_points(rng: np.random.Generator, k: int, width: float, height: floa
     return rng.uniform(low=(0.0, 0.0), high=(width, height), size=(k, 2))
 
 
+def _bump_field(rng: np.random.Generator, cell_xy: np.ndarray, n_bumps: int, sigma_frac, extent: float,
+                width: float, height: float, value_range) -> np.ndarray:
+    """Sum of Gaussian bumps (uniform centres, sigma = U(sigma_frac) * extent, amplitude U(0, 1)),
+    min-max mapped onto value_range (a constant field maps to the range midpoint)."""
+    centres = _uniform_points(rng, n_bumps, width, height)
+    sigma = rng.uniform(*sigma_frac, size=n_bumps) * extent
+    amp = rng.uniform(0.0, 1.0, size=n_bumps)
+    f = (amp * np.exp(-(_distances(cell_xy, centres) ** 2) / (2 * sigma**2))).sum(axis=1)
+    lo, hi = value_range
+    span = f.max() - f.min()
+    if span == 0:
+        return np.full(len(f), (lo + hi) / 2)
+    return lo + (f - f.min()) / span * (hi - lo)
+
+
 def generate_instance(cfg: SyntheticConfig, name: str, source: str | None = None) -> Instance:
     """Generate instance ``name`` from ``cfg``. Same config + seed -> identical arrays."""
     if name not in cfg.instances:
         raise KeyError(f"unknown synthetic instance '{name}'; available: {sorted(cfg.instances)}")
     spec = cfg.instances[name]
-    travel, vis, hot = cfg.travel, cfg.visibility, spec.hotspots
+    travel = spec.travel if spec.travel is not None else cfg.travel
+    vis = spec.visibility if spec.visibility is not None else cfg.visibility
+    hot = spec.hotspots
     rng = np.random.default_rng(spec.seed)
 
     cs = spec.cell_size_m
@@ -75,6 +96,14 @@ def generate_instance(cfg: SyntheticConfig, name: str, source: str | None = None
     not_occluded = rng.random(size=in_range.shape) >= vis.occlusion_prob
     V = in_range & not_occluded
 
+    ca = cfg.cell_attributes
+    extent = max(width, height)
+    slope = _bump_field(rng, cell_xy, ca.n_bumps, ca.bump_sigma_frac, extent, width, height, ca.slope_deg_range)
+    veg = _bump_field(rng, cell_xy, ca.n_bumps, ca.bump_sigma_frac, extent, width, height, ca.veg_score_range)
+    ex = spec.n_existing
+    flags = {t: np.arange(n) < (getattr(ex, t) if ex is not None else 0)
+             for t, n in (("heli", spec.n_heli), ("engine", spec.n_engine), ("tower", spec.n_tower))}
+
     meta = make_meta(
         name=name,
         crs=cfg.crs,
@@ -85,6 +114,7 @@ def generate_instance(cfg: SyntheticConfig, name: str, source: str | None = None
             "instance": dataclasses.asdict(spec),
             "travel": dataclasses.asdict(travel),
             "visibility": dataclasses.asdict(vis),
+            "cell_attributes": dataclasses.asdict(ca),
         },
     )
     return Instance(
@@ -101,6 +131,11 @@ def generate_instance(cfg: SyntheticConfig, name: str, source: str | None = None
         engine_id=np.arange(spec.n_engine),
         tower_id=np.arange(spec.n_tower),
         meta=meta,
+        heli_existing=flags["heli"],
+        engine_existing=flags["engine"],
+        tower_existing=flags["tower"],
+        cell_slope_deg=slope,
+        cell_veg_score=veg,
     )
 
 

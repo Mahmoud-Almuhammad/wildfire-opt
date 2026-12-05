@@ -209,7 +209,7 @@ def test_flags_default_to_false_and_round_trip(tmp_path):
     assert loaded.equals(flagged)
     assert loaded.heli_existing.tolist() == [True, False] and loaded.tower_existing.tolist() == [False, True]
     with np.load(tmp_path / "v2.npz") as z:
-        assert int(z["format_version"]) == FORMAT_VERSION == 2
+        assert int(z["format_version"]) == FORMAT_VERSION == 3
 
 
 def test_version_1_file_still_loads(tmp_path):
@@ -238,3 +238,44 @@ def test_version_1_file_with_flags_is_rejected(tmp_path):
 def test_flag_validation(name, value, expected):
     with pytest.raises(InstanceError, match=expected):
         Instance(**make_arrays(), **{name: value})
+
+
+# ---- format version 3: optional per-cell slope and vegetation -----------------
+
+
+def test_cell_attributes_round_trip_and_default_none(tmp_path):
+    plain = Instance(**make_arrays())
+    assert plain.cell_slope_deg is None and plain.cell_veg_score is None and not plain.has_cell_attributes
+    assert load_instance(save_instance(tmp_path / "plain.npz", plain)).equals(plain)
+    inst = Instance(**make_arrays(), cell_slope_deg=np.arange(6.0), cell_veg_score=np.full(6, 0.5))
+    loaded = load_instance(save_instance(tmp_path / "v3.npz", inst))
+    assert loaded.equals(inst) and loaded.has_cell_attributes
+    assert loaded.cell_slope_deg.tolist() == list(range(6)) and not loaded.cell_slope_deg.flags.writeable
+    assert not loaded.equals(plain)
+
+
+def test_version_2_file_loads_without_cell_attributes(tmp_path):
+    inst = Instance(**make_arrays(), heli_existing=[True, False])
+    path = tmp_path / "v2.npz"
+    np.savez(path, **inst.arrays(), meta_json=np.array(json.dumps(inst.meta)), format_version=np.array(2))
+    loaded = load_instance(path)
+    assert loaded.equals(inst) and loaded.cell_slope_deg is None
+
+
+def test_version_2_file_with_cell_attributes_is_rejected(tmp_path):
+    inst = Instance(**make_arrays(), cell_slope_deg=np.ones(6), cell_veg_score=np.ones(6))
+    path = tmp_path / "v2attrs.npz"
+    np.savez(path, **inst.arrays(), meta_json=np.array(json.dumps(inst.meta)), format_version=np.array(2))
+    with pytest.raises(InstanceError, match="unexpected.*cell_slope_deg"):
+        load_instance(path)
+
+
+@pytest.mark.parametrize("extra, expected", [
+    ({"cell_slope_deg": np.ones(6)}, "both or neither"),
+    ({"cell_slope_deg": np.ones(5), "cell_veg_score": np.ones(6)}, "cell_slope_deg: expected shape"),
+    ({"cell_slope_deg": np.ones(6), "cell_veg_score": -np.ones(6)}, "cell_veg_score: values must be >= 0"),
+    ({"cell_slope_deg": np.full(6, np.nan), "cell_veg_score": np.ones(6)}, "cell_slope_deg: contains NaN"),
+])  # fmt: skip
+def test_cell_attribute_validation(extra, expected):
+    with pytest.raises(InstanceError, match=expected):
+        Instance(**make_arrays(), **extra)

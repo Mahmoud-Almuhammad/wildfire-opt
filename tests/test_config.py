@@ -56,11 +56,11 @@ def test_lists_become_tuples_and_configs_are_frozen():
 
 def test_todo_placeholders_are_none_and_require_raises():
     scen = C.load_scenarios()
-    assert scen.model.tower_min_coverage_frac is None
+    assert scen.model.penalty_weight is None
     with pytest.raises(ConfigError) as exc:
-        C.require(scen.model.tower_min_coverage_frac, "scenarios.yaml", "model.tower_min_coverage_frac")
+        C.require(scen.model.penalty_weight, "scenarios.yaml", "model.penalty_weight")
     assert "scenarios.yaml" in str(exc.value)
-    assert "model.tower_min_coverage_frac" in str(exc.value)
+    assert "model.penalty_weight" in str(exc.value)
     assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
 
 
@@ -167,6 +167,13 @@ INVALID_CASES = [
     ("resources.yaml", "existing.helipad_regex", "(unclosed", "existing.helipad_regex"),
     ("resources.yaml", "roads.max_retries", 0, "roads.max_retries"),
     ("resources.yaml", "candidates.tower.selection", "best", "candidates.tower.selection"),
+    ("scenarios.yaml", "model.burned_area.form", "linear", "model.burned_area.form"),
+    ("scenarios.yaml", "model.burned_area.slope_cap_sensitivity", [None, -5.0], "model.burned_area.slope_cap_sensitivity[1]"),
+    ("scenarios.yaml", "model.tower_constraint.reference", "half", "model.tower_constraint.reference"),
+    ("scenarios.yaml", "scenarios.mugla_ref.K_a", -1, "scenarios.mugla_ref.K_a"),
+    ("scenarios.yaml", "scenarios.mugla_ref.tower_coverage_min", 1.5, "scenarios.mugla_ref.tower_coverage_min"),
+    ("scenarios.yaml", "phase4.scenarios", ["nowhere"], "phase4.scenarios"),
+    ("scenarios.yaml", "phase4.top_frac", 0.0, "phase4.top_frac"),
     ("scenarios.yaml", "model.detection_delay_min.without_tower_sensitivity", [-5], 
      "model.detection_delay_min.without_tower_sensitivity[0]"),
     ("paths.yaml", "outputs.instance", _DELETE, "outputs.instance"),
@@ -213,3 +220,24 @@ def test_rel_paths_have_no_user_or_drive(tmp_path):
     assert cfg.rel("results/summary/x.json") == "results/summary/x.json"
     outside = tmp_path / "elsewhere.txt"
     assert cfg.rel(outside) == str(outside)  # outside the repo: unchanged
+
+
+def test_phase4_values_loaded():
+    scen = C.load_scenarios()
+    ba = scen.model.burned_area
+    assert (ba.form, ba.slope_coeff_per_deg, ba.slope_cap_deg, ba.slope_cap_sensitivity) == (
+        "elliptical_slope_fuel", 0.069, 20.0, (None,))
+    ref = scen.scenarios["mugla_ref"]
+    assert (ref.K_h, ref.K_a, ref.K_t, ref.tower_coverage_min) == (12, 30, 28, None)
+    assert scen.model.tower_constraint.reference == "existing"
+    assert scen.phase4.pilot_seeds == (0, 1, 2) and scen.phase4.random_search_evaluations == 10000
+    assert C.load_algorithms().encoding == "random_key"
+
+
+def test_scenario_needs_a_vehicle(config_dir):
+    path = config_dir / "scenarios.yaml"
+    _mutate(path, "scenarios.mugla_ref.K_h", 0)
+    _mutate(path, "scenarios.mugla_ref.K_a", 0)
+    with pytest.raises(ConfigError, match="K_h \+ K_a must be at least 1") as exc:
+        C.load_scenarios(path)
+    assert exc.value.key == "scenarios.mugla_ref.K_h"

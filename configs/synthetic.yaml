@@ -20,6 +20,16 @@ visibility:
   tower_radius_m: 6000.0     # tower k may see cell i if within this radius...
   occlusion_prob: 0.3        # ...and is not randomly occluded (stand-in for terrain)
 
+# Per-cell slope (degrees) and vegetation score for f2 (all instances): a sum of n_bumps Gaussian bumps with
+# uniform random centres, sigma and amplitude in [0, 1], min-max mapped onto the range. Ranges = the real
+# Muğla demand cells (grid.gpkg, 2026-12-05: slope_mean 0.27-40.96 deg, veg_score 0.12-1.00).
+# Drawn after every other array, so the other arrays of small/tiny are unchanged.
+cell_attributes:
+  n_bumps: 6
+  bump_sigma_frac: [0.05, 0.25]   # sigma as a share of the grid's larger side
+  slope_deg_range: [0.0, 41.0]
+  veg_score_range: [0.12, 1.0]
+
 # Instance generated when the CLI is called without --instance.
 default_instance: small
 
@@ -37,6 +47,9 @@ instances:
       sigma_m: [1500.0, 3500.0]   # sigma_k drawn uniformly from this range
       amplitude: [0.5, 1.0]       # a_k drawn uniformly from this range
       background: 0.05
+    travel: null             # null = the global blocks above
+    visibility: null
+    n_existing: null         # null = no existing facilities
     out: data/processed/synthetic_small.npz
 
   tiny:                      # 4 x 5 = 20 cells, 3 + 3 + 2 = 8 candidates (brute-force tests)
@@ -52,4 +65,38 @@ instances:
       sigma_m: [1000.0, 2000.0]
       amplitude: [0.5, 1.0]
       background: 0.05
+    travel: null
+    visibility: null
+    n_existing: null
     out: data/processed/synthetic_tiny.npz
+
+  medium:                    # 50 x 50 cells of 2 km = 100 km extent, 30 + 80 + 40 = 150 candidates (Phase 4)
+    seed: 3
+    n_rows: 50
+    n_cols: 50
+    cell_size_m: 2000.0
+    n_heli: 30
+    n_engine: 80
+    n_tower: 40
+    hotspots:                # sigma scaled with the extent (illustrative)
+      count: 3
+      sigma_m: [10000.0, 25000.0]
+      amplitude: [0.5, 1.0]
+      background: 0.05
+    travel:                  # the real Phase 3 parameters (resources.yaml, decisions.md 2026-12-05)
+      heli_setup_min: 10.0   # Akay & Bilici 2022
+      heli_speed_kmh: 148.0  # Maraş et al. 2023
+      engine_setup_min: 5.0  # resources.yaml engine.setup_min
+      # Calibrated on the real instance (decisions.md 2026-12-05, Phase 4): the median over demand cells of
+      # the least-squares slope of T_a[i, :] on straight-line distance is 1.5505 min/km (= 38.7 km/h
+      # straight-line); detour = mean of the 4 non-zero Phase 3 hand checks (1.454); speed = 1.454 * 60 / 1.5505.
+      engine_speed_kmh: 56.3
+      engine_detour_factor: 1.454
+    visibility:
+      tower_radius_m: 20000.0  # Coşgun et al. 2023 (resources.yaml tower.max_distance_m)
+      occlusion_prob: 0.537    # 1 - mean share of demand cells within 20 km that a real tower candidate sees (0.4627)
+    n_existing:              # the first n candidates of each type are flagged existing (illustrative)
+      heli: 4
+      engine: 0
+      tower: 8
+    out: data/processed/synthetic_medium.npz

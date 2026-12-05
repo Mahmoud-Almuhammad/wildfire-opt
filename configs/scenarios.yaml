@@ -8,13 +8,48 @@ model:
     with_tower: 2.0       # delta when cell i is seen by a selected tower (OGM statement)
     without_tower: 10.0   # delta otherwise (assumption)
     without_tower_sensitivity: [5.0, 15.0]   # Phase 6 sensitivity
-  # Burned-area indicator A(t) for f2. The f2 decision (roadmap §2 item 1) is due in Phase 4.
+  # Burned-area indicator for f2 = sum_i w_i A_i(t_i)   (decisions.md 2026-12-05, Phase 4)
+  #   A_i(t) = (g_i t)^2, quadratic growth of an elliptical fire (Van Wagner 1969)
+  #   g_i = v_i s_i / mean(v s) over the instance's cells, so f2 is in min^2
+  #   s_i = exp(slope_coeff_per_deg * min(slope_i, slope_cap_deg)): McArthur's slope rule (spread doubles
+  #         every 10 degrees upslope) as formalised by Noble, Bary & Gill 1980 (Aust. J. Ecol. 5:201-203)
+  #   v_i = veg_score_i / mean(veg_score)   (fuel factor from the Phase 2 vegetation score; assumption)
+  #   Wind is not modelled (limitation).
   burned_area:
-    form: null            # TODO(Phase 4): e.g. "quadratic" for A(t) = c*t^2
-    params: null          # TODO(Phase 4): {name: value}
+    form: elliptical_slope_fuel
+    slope_coeff_per_deg: 0.069
+    slope_cap_deg: 20.0              # assumption; McArthur's rule is fitted for moderate slopes
+    slope_cap_sensitivity: [null]    # Phase 6: null = no cap
   coverage_threshold_min: 15.0   # T for "covered within T minutes" (OGM strategy: intervene by the 15th minute)
   coverage_threshold_sensitivity_min: [20.0]   # OGM Fire Action Plan 2008, degree I
-  tower_min_coverage_frac: null  # TODO(Phase 4): minimum share of cells seen by towers
+  # Tower constraint g = c - coverage(selected towers) <= 0, coverage = sum of w over cells seen by >= 1
+  # selected tower. reference "existing": c = coverage of the instance's existing tower network (a new plan
+  # must not see less risk than today; the proposal gives no value). Per-scenario override below.
+  tower_constraint:
+    reference: existing
+  penalty_weight: null  # TODO(Phase 5): weight of the constraint violation in single-objective GA/PSO
+
+# Problems = instance file + number of sites to select per type (K_h helibases, K_a engine standby points,
+# K_t towers). tower_coverage_min: null = c from model.tower_constraint.reference, or a share of w in [0, 1].
+scenarios:
+  mugla_ref:                   # reference scenario for Phase 4 (decisions.md 2026-12-05)
+    instance: data/processed/mugla_instance.npz
+    K_h: 12                    # = existing helibase sites
+    K_a: 30                    # placeholder until Phase 6
+    K_t: 28                    # = existing towers
+    tower_coverage_min: null
+  synthetic_medium:            # illustrative (synthetic.yaml): K_h, K_t = its existing counts
+    instance: data/processed/synthetic_medium.npz
+    K_h: 4
+    K_a: 8
+    K_t: 8
+    tower_coverage_min: null
+  synthetic_tiny:              # brute-force tests
+    instance: data/processed/synthetic_tiny.npz
+    K_h: 1
+    K_a: 1
+    K_t: 1
+    tower_coverage_min: null
 
 experiment:
   n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)
@@ -23,3 +58,13 @@ experiment:
   # TODO(Phase 6): sub-region x resource-count scenarios (at least 8-12). Item format:
   #   - {name: milas_h2_a10, sub_region: milas, K_h: 2, K_a: 10, K_t: 3}
   instances: []
+
+# Phase 4 conflict test and baselines (python -m wfo.experiments.phase4); values from the Phase 4 brief.
+phase4:
+  scenarios: [mugla_ref, synthetic_medium]
+  seed: 0                          # random solutions, random search
+  n_random: 1000                   # random-key solutions for Spearman rho
+  top_frac: 0.10                   # rho also within the best 10 % by f1
+  pilot_evaluations: 2000          # pilot NSGA-II budget per run
+  pilot_seeds: [0, 1, 2]
+  random_search_evaluations: 10000

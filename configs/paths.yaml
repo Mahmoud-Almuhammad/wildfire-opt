@@ -34,6 +34,10 @@ outputs:
   candidates_map: results/figures/phase3_candidates.png
   time_distributions: results/figures/phase3_time_ecdf.png       # nearest-candidate time per demand cell
   tower_selection_map: results/figures/phase3_towers_greedy.png  # generated towers: individual ranking vs greedy
+  phase4_conflict: results/summary/phase4_conflict.json
+  phase4_baselines: results/summary/phase4_baselines.json
+  conflict_figure: results/figures/phase4_conflict_{scenario}.png  # one per scenario
+  phase4_runs: results/runs/phase4                              # one JSON per method x scenario x seed (not committed)
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.
