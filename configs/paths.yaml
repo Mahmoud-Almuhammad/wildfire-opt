@@ -7,6 +7,9 @@ raw:
   firms: data/raw/firms     # FIRMS CSVs (scripted country files and/or manual archive files)
   dem: data/raw/dem         # Copernicus GLO-30 tiles
   kaggle: data/raw/kaggle   # optional Kaggle Türkiye CSVs (manual)
+  roads: data/raw/osm/roads                       # osmnx Overpass response cache (road network)
+  facilities: data/raw/osm/facilities_overpass.json   # Overpass response: helipads and towers
+  ourairports: data/raw/ourairports/airports.csv  # OurAirports open data (public domain)
 
 outputs:
   admin: data/processed/admin.gpkg                         # layers: province, districts
@@ -24,6 +27,12 @@ outputs:
   capture_curves: results/figures/phase2b_capture_curves.png
   risk_map: results/figures/phase2_risk_map.png
   log: data/interim/grid_build.log
+  roads_graph: data/interim/roads.gpkg                     # Phase 3: simplified, projected road graph (nodes, edges)
+  candidates: data/processed/candidates.gpkg               # layers: heli, engine, tower
+  instance: data/processed/mugla_instance.npz
+  phase3_summary: results/summary/phase3_summary.json
+  candidates_map: results/figures/phase3_candidates.png
+  candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.
 download:
