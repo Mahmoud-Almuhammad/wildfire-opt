@@ -184,7 +184,9 @@ def _write_gpkg(gdf: gpd.GeoDataFrame, path: Path, layer: str, replace_file: boo
     gdf.to_file(path, layer=layer, driver="GPKG")
 
 
-def _prepare_dem(cfg: ProjectConfig, province_ll: gpd.GeoDataFrame, province_m, lattice: Lattice, args):
+def warp_dem(cfg: ProjectConfig, province_ll: gpd.GeoDataFrame, province_m, lattice: Lattice, args):
+    """DEM on the region CRS at dem.resolution_m over the province extent (aligned
+    to cells) plus one pixel. Returns (values, bounds, info); tiles are cached."""
     d = cfg.risk.dem
     names = dem.tiles_for_bounds(*province_ll.total_bounds)
     paths, records, missing = dem.download_tiles(
@@ -197,9 +199,14 @@ def _prepare_dem(cfg: ProjectConfig, province_ll: gpd.GeoDataFrame, province_m, 
     margin = d.resolution_m  # one pixel so Horn has neighbours at the edge
     bounds = (xmin - margin, ymin - margin, xmax + margin, ymax + margin)
     values = dem.warp_to_grid(paths, cfg.region.crs, bounds, d.resolution_m, d.resampling)
-    mean, vmax = slope_stats(values, bounds[0], bounds[3], d.resolution_m, lattice)
     info = {"tiles": [p.name for p in paths], "tiles_missing_sea": missing, "records": records,
             "warped_shape": list(values.shape), "share_nan": float(np.isnan(values).mean())}
+    return values, bounds, info
+
+
+def _prepare_dem(cfg: ProjectConfig, province_ll: gpd.GeoDataFrame, province_m, lattice: Lattice, args):
+    values, bounds, info = warp_dem(cfg, province_ll, province_m, lattice, args)
+    mean, vmax = slope_stats(values, bounds[0], bounds[3], cfg.risk.dem.resolution_m, lattice)
     return mean, vmax, info
 
 
