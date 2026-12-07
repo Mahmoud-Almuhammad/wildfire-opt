@@ -146,6 +146,14 @@ INVALID_CASES = [
     ("scenarios.yaml", "experiment.budget_evaluations", 1.5, "experiment.budget_evaluations"),
     ("algorithms.yaml", "ga.crossover_prob", 1.5, "ga.crossover_prob"),
     ("algorithms.yaml", "pso", "x", "pso"),
+    ("algorithms.yaml", "encoding", "binary", "encoding"),
+    ("algorithms.yaml", "nsga2.pop_size", 1, "nsga2.pop_size"),
+    ("algorithms.yaml", "pso.velocity_init", "random", "pso.velocity_init"),
+    ("algorithms.yaml", "tuning.grid.pso", {"inertia": [0.5]}, "tuning.grid.pso"),
+    ("algorithms.yaml", "tuning.grid.ga", {"pop_size": []}, "tuning.grid.ga.pop_size"),
+    ("algorithms.yaml", "budget_study.tolerance", 2.0, "budget_study.tolerance"),
+    ("scenarios.yaml", "scenarios.mugla_ref.normalisation", {"ideal": [1.0, 2.0], "nadir": [3.0, 1.0]},
+     "scenarios.mugla_ref.normalisation.nadir"),
     ("synthetic.yaml", "instances.small.n_rows", "14", "instances.small.n_rows"),
     ("synthetic.yaml", "instances.small.seed", None, "instances.small.seed"),
     ("synthetic.yaml", "instances.small.n_rows", True, "instances.small.n_rows"),
@@ -241,3 +249,19 @@ def test_scenario_needs_a_vehicle(config_dir):
     with pytest.raises(ConfigError, match="K_h \+ K_a must be at least 1") as exc:
         C.load_scenarios(path)
     assert exc.value.key == "scenarios.mugla_ref.K_h"
+
+
+def test_phase5_values_loaded():
+    alg = C.load_algorithms()
+    assert alg.common.log_every_evaluations == 500 and alg.common.hv_reference == (1.1, 1.1)
+    assert (alg.pso.chi, alg.pso.c1, alg.pso.c2) == (0.7298, 1.49618, 1.49618)
+    assert alg.tuning.scenario == "synthetic_medium" and len(alg.tuning.seeds) == 10
+    assert alg.tuning.grid.ga == {"pop_size": (50.0, 100.0, 200.0), "mutation_prob_var_per_n": (1.0, 5.0)}
+    assert alg.budget_study.max_evaluations == 100000
+    assert C.load_scenarios().experiment.n_weight_vectors == 5
+
+
+def test_algorithms_scenarios_must_exist(config_dir):
+    _mutate(config_dir / "algorithms.yaml", "tuning.scenario", "nowhere")
+    with pytest.raises(ConfigError, match="tuning.scenario"):
+        C.load_all(config_dir)

@@ -30,6 +30,9 @@ model:
 
 # Problems = instance file + number of sites to select per type (K_h helibases, K_a engine standby points,
 # K_t towers). tower_coverage_min: null = c from model.tower_constraint.reference, or a share of w in [0, 1].
+# normalisation: fixed (f1, f2) bounds for scalarisation and HV, computed BEFORE any algorithm run from a reference
+# set (algorithms.yaml common.normalisation_*: 1,000 random solutions + greedy + existing-anchored); ideal / nadir =
+# component-wise min / max over the feasible reference solutions (decisions.md 2026-12-07).
 scenarios:
   mugla_ref:                   # reference scenario for Phase 4 (decisions.md 2026-12-05)
     instance: data/processed/mugla_instance.npz
@@ -37,18 +40,23 @@ scenarios:
     K_a: 30                    # placeholder until Phase 6
     K_t: 28                    # = existing towers
     tower_coverage_min: null
+    # 2026-12-07, phase5 normalise (seed 0): 101 feasible reference solutions (99/1000 random + greedy + existing)
+    normalisation: {ideal: [18.285600368219875, 410.37898535101874], nadir: [25.781341012166322, 919.3011712251962]}
   synthetic_medium:            # illustrative (synthetic.yaml): K_h, K_t = its existing counts
     instance: data/processed/synthetic_medium.npz
     K_h: 4
     K_a: 8
     K_t: 8
     tower_coverage_min: null
+    # 2026-12-07, phase5 normalise (seed 0): 579 feasible reference solutions (577/1000 random + greedy + existing)
+    normalisation: {ideal: [20.509077952536153, 543.5171655496064], nadir: [35.69537781484749, 1181.3547016437421]}
   synthetic_tiny:              # brute-force tests
     instance: data/processed/synthetic_tiny.npz
     K_h: 1
     K_a: 1
     K_t: 1
     tower_coverage_min: null
+    normalisation: null        # not used in Phase 5 (brute-force tests only)
 
 experiment:
   n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)
