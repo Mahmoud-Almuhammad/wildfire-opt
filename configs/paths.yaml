@@ -38,6 +38,11 @@ outputs:
   phase4_baselines: results/summary/phase4_baselines.json
   conflict_figure: results/figures/phase4_conflict_{scenario}.png  # one per scenario
   phase4_runs: results/runs/phase4                              # one JSON per method x scenario x seed (not committed)
+  phase5_summary: results/summary/phase5_summary.json
+  phase5_tuning: results/summary/phase5_tuning.csv
+  phase5_convergence: results/figures/phase5_convergence.png
+  phase5_fronts: results/figures/phase5_fronts.png
+  phase5_runs: results/runs/phase5                              # one JSON per algorithm x scenario x seed (not committed)
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.

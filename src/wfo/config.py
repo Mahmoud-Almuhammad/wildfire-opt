@@ -522,6 +522,18 @@ class ModelConfig:
 
 
 @dataclass(frozen=True)
+class NormalisationConfig:
+    """Fixed per-scenario objective bounds (f1, f2) for scalarisation and HV (decisions.md 2026-12-07)."""
+
+    ideal: tuple[float, float]
+    nadir: tuple[float, float]
+
+    def __post_init__(self) -> None:
+        if any(n <= i for i, n in zip(self.ideal, self.nadir)):
+            raise _Invalid("nadir", f"must exceed ideal component-wise (ideal {self.ideal}, nadir {self.nadir})")
+
+
+@dataclass(frozen=True)
 class ProblemScenarioConfig:
     """One problem = an instance file + selection counts per type."""
 
@@ -530,6 +542,7 @@ class ProblemScenarioConfig:
     K_a: int = checked(NON_NEGATIVE)
     K_t: int = checked(NON_NEGATIVE)
     tower_coverage_min: Optional[float] = checked(UNIT_INTERVAL)  # None = from tower_constraint.reference
+    normalisation: Optional[NormalisationConfig]  # None = not computed yet
 
     def __post_init__(self) -> None:
         if self.K_h + self.K_a < 1:
@@ -587,47 +600,94 @@ class ScenariosConfig:
 # --------------------------------------------------------------------------
 
 
+ENCODINGS = ("random_key",)
+ALGORITHMS = ("ga", "nsga2", "pso")
+
+
 @dataclass(frozen=True)
 class CommonAlgorithmConfig:
-    log_every_evaluations: Optional[int] = checked(POSITIVE)
+    log_every_evaluations: int = checked(POSITIVE)
+    hv_reference: tuple[float, float] = checked(POSITIVE)
+    normalisation_n_random: int = checked(POSITIVE)
+    normalisation_seed: int = checked(NON_NEGATIVE)
 
 
 @dataclass(frozen=True)
-class GAConfig:
-    pop_size: Optional[int] = checked(POSITIVE)
-    crossover: Optional[str]
-    crossover_prob: Optional[float] = checked(UNIT_INTERVAL)
-    mutation: Optional[str]
-    mutation_prob: Optional[float] = checked(UNIT_INTERVAL)
+class GeneticConfig:
+    """Shared by GA and NSGA-II (same operators; roadmap Phase 5)."""
+
+    pop_size: Optional[int] = checked(Rule("an integer >= 2", lambda v: v >= 2))
+    crossover_prob: float = checked(UNIT_INTERVAL)
+    crossover_eta: float = checked(POSITIVE)
+    crossover_prob_var: float = checked(UNIT_INTERVAL)
+    mutation_eta: float = checked(POSITIVE)
+    mutation_prob: float = checked(UNIT_INTERVAL)
+    mutation_prob_var_per_n: Optional[float] = checked(POSITIVE)
+    eliminate_duplicates: bool
 
 
 @dataclass(frozen=True)
 class PSOConfig:
-    implementation: Optional[str]
-    swarm_size: Optional[int] = checked(POSITIVE)
-    inertia: Optional[float] = checked(NON_NEGATIVE)
-    c1: Optional[float] = checked(NON_NEGATIVE)
-    c2: Optional[float] = checked(NON_NEGATIVE)
+    implementation: str = checked(Rule("'own'", lambda v: v == "own"))
+    chi: float = checked(POSITIVE)
+    c1: float = checked(NON_NEGATIVE)
+    c2: float = checked(NON_NEGATIVE)
+    swarm_size: Optional[int] = checked(Rule("an integer >= 2", lambda v: v >= 2))
+    velocity_clamp: Optional[float] = checked(POSITIVE)
+    velocity_init: str = checked(Rule("'zero'", lambda v: v == "zero"))
 
 
 @dataclass(frozen=True)
-class NSGA2Config:
-    pop_size: Optional[int] = checked(POSITIVE)
+class TuningGridConfig:
+    ga: dict[str, tuple[float, ...]]
+    nsga2: dict[str, tuple[float, ...]]
+    pso: dict[str, tuple[float, ...]]
+
+    def __post_init__(self) -> None:
+        allowed = {"ga": {"pop_size", "mutation_prob_var_per_n"}, "nsga2": {"pop_size", "mutation_prob_var_per_n"},
+                   "pso": {"swarm_size", "velocity_clamp"}}
+        for alg, keys in allowed.items():
+            grid = getattr(self, alg)
+            bad = set(grid) - keys
+            if bad:
+                raise _Invalid(alg, f"unknown grid keys {sorted(bad)}; allowed {sorted(keys)}")
+            for k, vals in grid.items():
+                if not vals or any(v <= 0 for v in vals):
+                    raise _Invalid(f"{alg}.{k}", "needs at least one value, all > 0")
 
 
 @dataclass(frozen=True)
 class TuningConfig:
-    instance: Optional[str]
+    scenario: str = checked(NON_EMPTY)
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    budget: int = checked(POSITIVE)
+    grid: TuningGridConfig
+
+
+@dataclass(frozen=True)
+class BudgetStudyConfig:
+    max_evaluations: int = checked(POSITIVE)
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    tolerance: float = checked(UNIT_INTERVAL)
+    round_to: int = checked(POSITIVE)
+
+
+@dataclass(frozen=True)
+class FinalRunsConfig:
+    scenarios: tuple[str, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
 
 
 @dataclass(frozen=True)
 class AlgorithmsConfig:
-    encoding: Optional[str]
+    encoding: str = checked(Rule(f"one of {ENCODINGS}", lambda v: v in ENCODINGS))
     common: CommonAlgorithmConfig
-    ga: GAConfig
+    ga: GeneticConfig
+    nsga2: GeneticConfig
     pso: PSOConfig
-    nsga2: NSGA2Config
     tuning: TuningConfig
+    budget_study: BudgetStudyConfig
+    final_runs: FinalRunsConfig
 
 
 # --------------------------------------------------------------------------
@@ -932,6 +992,11 @@ class OutputPathsConfig:
     phase4_baselines: str = checked(NON_EMPTY)
     conflict_figure: str = checked(NON_EMPTY)
     phase4_runs: str = checked(NON_EMPTY)
+    phase5_summary: str = checked(NON_EMPTY)
+    phase5_tuning: str = checked(NON_EMPTY)
+    phase5_convergence: str = checked(NON_EMPTY)
+    phase5_fronts: str = checked(NON_EMPTY)
+    phase5_runs: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 
@@ -974,6 +1039,13 @@ class ProjectConfig:
                 "grid.cell_size_m",
                 f"{cell} must be a multiple of landcover.resolution_m ({res}) in {RISK_FILE}",
             )
+        known = set(self.scenarios.scenarios)
+        alg = self.algorithms
+        for key, names in (("tuning.scenario", (alg.tuning.scenario,)), ("final_runs.scenarios", alg.final_runs.scenarios)):
+            unknown = [n for n in names if n not in known]
+            if unknown:
+                raise ConfigError(self.config_dir / ALGORITHMS_FILE, key,
+                                  f"{unknown} not in {SCENARIOS_FILE} scenarios {sorted(known)}")
 
     @property
     def root(self) -> Path:

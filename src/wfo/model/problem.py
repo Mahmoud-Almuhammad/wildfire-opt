@@ -188,6 +188,9 @@ class Problem:
         self.params = p
         self.name = name or inst.meta["name"]
         self.counter = counter if counter is not None else EvaluationCounter()
+        # Called as observer(selection, evaluation) after every counted evaluation of complete solutions
+        # (evaluate, evaluate_selection); greedy's partial addition_f1 scores are not observed.
+        self.observers: list = []
         self.K = {HELI: p.K_h, ENGINE: p.K_a, TOWER: p.K_t}
         self.n = {HELI: inst.n_heli, ENGINE: inst.n_engine, TOWER: inst.n_tower}
         self.offset = {HELI: 0, ENGINE: inst.n_heli, TOWER: inst.n_heli + inst.n_engine}
@@ -235,7 +238,8 @@ class Problem:
         X = np.atleast_2d(np.asarray(X, dtype=float))
         sel = self.decode(X)  # validates before counting
         granted = self.counter.request(len(sel))
-        return self._evaluate(Selection(sel.heli[:granted], sel.engine[:granted], sel.tower[:granted]))
+        sel = Selection(sel.heli[:granted], sel.engine[:granted], sel.tower[:granted])
+        return self._notify(sel, self._evaluate(sel))
 
     def evaluate_selection(self, heli, engine, tower) -> Evaluation:
         """Evaluate one explicit selection (index lists; may be partial, i.e. fewer than K); counted."""
@@ -245,7 +249,16 @@ class Problem:
                 raise ValueError(f"{t}: invalid selection {v.tolist()} (K = {self.K[t]}, n = {self.n[t]})")
         if self.counter.request(1) == 0:
             return Evaluation.concat([])
-        return self._evaluate(Selection(idx[HELI][None, :], idx[ENGINE][None, :], idx[TOWER][None, :]))
+        sel = Selection(idx[HELI][None, :], idx[ENGINE][None, :], idx[TOWER][None, :])
+        ev = self._evaluate(sel)
+        complete = all(idx[t].size == self.K[t] for t in TYPES)
+        return self._notify(sel, ev) if complete else ev
+
+    def _notify(self, sel: Selection, ev: Evaluation) -> Evaluation:
+        if len(ev):
+            for observer in self.observers:
+                observer(sel, ev)
+        return ev
 
     def _evaluate(self, sel: Selection) -> Evaluation:
         parts = []
