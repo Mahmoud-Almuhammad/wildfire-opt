@@ -56,11 +56,11 @@ def test_lists_become_tuples_and_configs_are_frozen():
 
 def test_todo_placeholders_are_none_and_require_raises():
     scen = C.load_scenarios()
-    assert scen.model.penalty_weight is None
+    assert scen.experiment.budget_evaluations is None
     with pytest.raises(ConfigError) as exc:
-        C.require(scen.model.penalty_weight, "scenarios.yaml", "model.penalty_weight")
+        C.require(scen.experiment.budget_evaluations, "scenarios.yaml", "experiment.budget_evaluations")
     assert "scenarios.yaml" in str(exc.value)
-    assert "model.penalty_weight" in str(exc.value)
+    assert "experiment.budget_evaluations" in str(exc.value)
     assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
 
 
