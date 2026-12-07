@@ -5,7 +5,7 @@
 proposed and awaits Mahmud's confirmation** (`experiment.budget_evaluations` stays null + TODO until then). GA,
 NSGA-II, PSO and the baselines run through one interface (`wfo.algorithms.runner.run`); `python -m
 wfo.experiments.phase5 {normalise,tune,budget,run,report}` reproduces everything. The pre-registered f2 check is not
-triggered: f2 stays. 341 tests pass. Phase 6 has not been started.
+triggered: f2 stays. 342 tests pass. Phase 6 has not been started.
 
 ## Done
 ### Phase 5 — algorithms, tuning, budget proposal — 2026-12-07
