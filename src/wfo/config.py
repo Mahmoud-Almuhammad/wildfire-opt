@@ -519,7 +519,6 @@ class ModelConfig:
     coverage_threshold_min: Optional[float] = checked(POSITIVE)
     coverage_threshold_sensitivity_min: tuple[float, ...] = checked(POSITIVE)
     tower_constraint: TowerConstraintConfig
-    penalty_weight: Optional[float] = checked(NON_NEGATIVE)
 
 
 @dataclass(frozen=True)

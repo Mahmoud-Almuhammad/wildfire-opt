@@ -143,14 +143,6 @@ class Evaluation:
         return Evaluation(*(np.concatenate([getattr(p, n) for p in parts]) for n in names))
 
 
-def penalised(ev: Evaluation, objective: np.ndarray, weight: float) -> np.ndarray:
-    """Single-objective value with a static penalty: objective + weight * violation.
-    ``weight`` comes from scenarios.yaml model.penalty_weight (Phase 5)."""
-    if weight < 0:
-        raise ValueError(f"penalty weight must be >= 0, got {weight}")
-    return np.asarray(objective, dtype=float) + weight * ev.violation
-
-
 def growth_factor(slope_deg: np.ndarray, veg_score: np.ndarray, slope_coeff_per_deg: float,
                   slope_cap_deg: float | None) -> np.ndarray:
     """g_i = v_i s_i / mean(v s), s_i = exp(coeff * min(slope_i, cap)), v_i = veg_i / mean(veg)."""

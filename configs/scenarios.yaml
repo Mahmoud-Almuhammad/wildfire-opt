@@ -25,9 +25,8 @@ model:
   # Tower constraint g = c - coverage(selected towers) <= 0, coverage = sum of w over cells seen by >= 1
   # selected tower. reference "existing": c = coverage of the instance's existing tower network (a new plan
   # must not see less risk than today; the proposal gives no value). Per-scenario override below.
-  tower_constraint:
+  tower_constraint:       # handled by Deb's feasibility rules in all algorithms (decisions.md 2026-12-07)
     reference: existing
-  penalty_weight: null  # TODO(Phase 5): weight of the constraint violation in single-objective GA/PSO
 
 # Problems = instance file + number of sites to select per type (K_h helibases, K_a engine standby points,
 # K_t towers). tower_coverage_min: null = c from model.tower_constraint.reference, or a share of w in [0, 1].
@@ -53,8 +52,8 @@ scenarios:
 
 experiment:
   n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)
-  budget_evaluations: null  # TODO(Phase 6): proposal example 10000
-  n_weight_vectors: null    # TODO(Phase 5): M for GA/PSO weighted sums; roadmap §2 item 3 example 5
+  budget_evaluations: null  # TODO(Phase 5): B from the Phase 5 budget study, after Mahmud confirms
+  n_weight_vectors: 5       # M for GA/PSO weighted sums, evenly spaced incl. both extremes (roadmap §2 item 3)
   # TODO(Phase 6): sub-region x resource-count scenarios (at least 8-12). Item format:
   #   - {name: milas_h2_a10, sub_region: milas, K_h: 2, K_a: 10, K_t: 3}
   instances: []

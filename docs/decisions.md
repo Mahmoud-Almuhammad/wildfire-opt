@@ -275,14 +275,15 @@ Format: date — decision — reason — status. Changes that deviate from the a
 
 - **Decision:** Fallback second objective f2_alt = Σ w_i·1[t_i > T], T = 15 min (roadmap §2 item 1 option a); a cell
   with t_i = T counts as reached. Computed alongside f2; which one is used is decided after the conflict test.
-- **Status:** Active (both computed); decision pending (Phase 4 conflict test, below).
+- **Status:** Decided 2026-12-07: f2 stays the objective; f2_alt is a secondary metric only (below).
 
 - **Decision:** Tower constraint g = c − coverage(S_t) ≤ 0, coverage = Σ w_i over cells seen by ≥ 1 selected tower,
   c = coverage of the instance's existing tower network (policy reading: a new plan must not see less risk than
   today; the proposal gives no value). Per-scenario override `tower_coverage_min`. Returned as a pymoo-style
-  inequality; single-objective methods use a static penalty f + λ·max(0, g) with λ = `model.penalty_weight`
-  (TODO Phase 5). Replaces the `tower_min_coverage_frac` TODO.
-- **Status:** Active.
+  inequality. ~~Single-objective methods use a static penalty f + λ·max(0, g) with λ = `model.penalty_weight`
+  (TODO Phase 5).~~ Superseded 2026-12-07: Deb's feasibility rules in all algorithms, no penalty (below). Replaces
+  the `tower_min_coverage_frac` TODO.
+- **Status:** Active (constraint); penalty superseded.
 
 - **Decision:** Reference scenario `mugla_ref`: the real instance with K_h = 12, K_t = 28 (= the existing counts) and
   K_a = 30 (placeholder until Phase 6).
@@ -338,4 +339,51 @@ Format: date — decision — reason — status. Changes that deviate from the a
     override the global ones (null = global).
   - Hotspot σ, existing counts and K are illustrative.
 - **Status:** Active (development and testing only, not in the paper's results).
+
+## 2026-12-07 — Phase 4 results → decisions (decided by Mahmud)
+- **Decision ★-check:** f2 stays as in the approved proposal: f2 = Σ w_i A_i(t_i).
+- **Reason:** the pre-set switch rule (Spearman ρ > 0.95, roadmap §2 item 1 / decisions 2026-12-04) is not met (real
+  0.895, medium 0.446); among the best 10 % by f1, ρ = 0.472 (real), so the objectives conflict where it matters.
+- **Status:** Active.
+
+- **Decision:** f2_alt is not used as an objective. It is reported as a secondary metric (share of w not reached within
+  T, i.e. coverage within T).
+- **Reason:** with δ_none = 10 min and engine setup 5 min, no untowered cell can be reached within T = 15 min, so f2_alt
+  mainly measures tower placement.
+- **Status:** Active.
+
+- **Decision (pre-registered):** if the tuned NSGA-II on the tuning instance (Phase 5) yields fewer than 5 distinct
+  non-dominated solutions or a normalised spread below 5 % in either objective, f2 is revisited before Phase 6.
+  - Operationalised by Claude Code (plan approved 2026-12-07): measured on the external archive of the tuned NSGA-II
+    on synthetic_medium at the proposed budget B, as the **median over the 10 final-run seeds**; distinct = distinct
+    (f1, f2) vectors; normalised spread of objective k = (max − min of f_k on the archive) / (nadir_k − ideal_k) with
+    the scenario's fixed normalisation bounds.
+- **Status:** Pre-registered (evaluated in Phase 5).
+
+- **Decision:** Constraint handling = Deb's feasibility rules in all three algorithms: a feasible solution beats an
+  infeasible one; among infeasible solutions the lower violation max(0, g) wins; among feasible ones the better
+  objective wins. No penalty weight (`model.penalty_weight` removed).
+- **Status:** Active.
+
+- **Decision:** Tuning instance = the medium synthetic instance (`synthetic_medium`); it shares no data with the real
+  test instances. Algorithms are never tuned on real instances.
+- **Status:** Active.
+
+- **Decision:** Greedy is a reference method, reported with its evaluation count, not an equal-budget competitor.
+- **Status:** Active.
+
+## 2026-12-07 — Phase 5 (algorithms), chosen in the plan Q&A (Mahmud)
+- **Decision:** Hypervolume reference point = (1.1, 1.1) after normalising each objective with the scenario's fixed
+  ideal and nadir (10 % beyond the nadir, a common convention, so extreme front points still count).
+- **Note:** the nadir is the worst feasible reference solution (mostly random solutions), so every HV includes a large
+  box shared by all algorithms; 1 % of HV is a modest front improvement.
+- **Status:** Active.
+
+- **Decision:** PSO = own implementation of the constriction-coefficient PSO of Clerc & Kennedy (2002, IEEE Trans.
+  Evol. Comput. 6(1):58–73): χ = 0.7298, c1 = c2 = 1.49618, gbest topology, synchronous updates, positions clipped to
+  [0, 1] with the velocity kept, velocity clamped per component (clamp tuned), initial velocity 0 (Engelbrecht 2012,
+  "Particle swarm optimization: velocity initialization", IEEE CEC). pbest/gbest updates use Deb's rules.
+- **Reason:** a short own implementation keeps the random-key decoder, the evaluation counter and the feasibility
+  rules identical to GA/NSGA-II (roadmap §2 item 6 allows mealpy or own).
+- **Status:** Active.
 

@@ -14,7 +14,6 @@ from wfo.model.problem import (
     ProblemParams,
     growth_factor,
     load_problem,
-    penalised,
     problem_params,
 )
 
@@ -178,10 +177,7 @@ def test_constraint_from_existing_towers_and_override():
     prob3 = Problem(inst, params(cmin=0.9))
     ev = prob3.evaluate_selection([0], [0], [1])
     assert ev.g[0] == pytest.approx(0.4) and ev.violation[0] == pytest.approx(0.4) and not ev.feasible[0]
-    assert penalised(ev, ev.f1, 100.0)[0] == pytest.approx(ev.f1[0] + 40.0)
     assert Problem(hand_instance(tower_existing=(False, False)), params()).coverage_min == 0.0
-    with pytest.raises(ValueError):
-        penalised(ev, ev.f1, -1.0)
 
 
 def test_objective_matrix():
