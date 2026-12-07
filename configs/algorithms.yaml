@@ -13,23 +13,23 @@ common:
 # share the operators: uniform random keys, binary tournament / survival with Deb's feasibility rules,
 # SBX crossover and polynomial mutation. Crossover and eta values are pymoo's defaults.
 ga:
-  pop_size: null                  # TODO(Phase 5 tuning): grid in tuning.grid.ga
+  pop_size: 100                   # Phase 5 tuning 2026-12-07 (phase5_tuning.csv): grid in tuning.grid.ga
   crossover_prob: 0.9             # SBX probability per mating (pymoo default)
   crossover_eta: 15.0             # SBX distribution index (pymoo default)
   crossover_prob_var: 0.5         # SBX per-variable exchange probability (pymoo default)
   mutation_eta: 20.0              # PM distribution index (pymoo default)
   mutation_prob: 1.0              # every offspring goes through PM; the per-variable probability below decides
-  mutation_prob_var_per_n: null   # TODO(Phase 5 tuning): per-variable mutation probability = k / n_var
+  mutation_prob_var_per_n: 1.0    # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); per-variable mutation probability = k / n_var
   eliminate_duplicates: true      # pymoo default
 
 nsga2:
-  pop_size: null                  # TODO(Phase 5 tuning)
+  pop_size: 200                   # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid
   crossover_prob: 0.9
   crossover_eta: 15.0
   crossover_prob_var: 0.5
   mutation_eta: 20.0
   mutation_prob: 1.0
-  mutation_prob_var_per_n: null   # TODO(Phase 5 tuning)
+  mutation_prob_var_per_n: 1.0    # Phase 5 tuning 2026-12-07 (phase5_tuning.csv)
   eliminate_duplicates: true
 
 # Constriction-coefficient PSO (Clerc & Kennedy 2002), own implementation, gbest topology, Deb's rules for
@@ -39,8 +39,8 @@ pso:
   chi: 0.7298
   c1: 1.49618
   c2: 1.49618
-  swarm_size: null                # TODO(Phase 5 tuning)
-  velocity_clamp: null            # TODO(Phase 5 tuning): max |v| per component (keys live in [0, 1])
+  swarm_size: 100                 # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid
+  velocity_clamp: 0.2             # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid; max |v| per component (keys in [0, 1])
   velocity_init: zero
 
 # Limited grid on the tuning instance only (Phase 5 brief); choose by median archive HV, ties -> lower IQR.

@@ -1,0 +1,104 @@
+{
+ "normalisation": {
+  "synthetic_medium": {
+   "ideal": [
+    20.509077952536153,
+    543.5171655496064
+   ],
+   "nadir": [
+    35.69537781484749,
+    1181.3547016437421
+   ],
+   "n_feasible": 579,
+   "sources": {
+    "random_feasible": 577,
+    "random_total": 1000,
+    "greedy": {
+     "f1": 20.509077952536153,
+     "f2": 624.8896173263674,
+     "feasible": true
+    },
+    "existing_anchored": {
+     "f1": 23.62748337082661,
+     "f2": 574.6437853750248,
+     "feasible": true
+    }
+   },
+   "evaluations": 4024
+  },
+  "mugla_ref": {
+   "ideal": [
+    18.285600368219875,
+    410.37898535101874
+   ],
+   "nadir": [
+    25.781341012166322,
+    919.3011712251962
+   ],
+   "n_feasible": 101,
+   "sources": {
+    "random_feasible": 99,
+    "random_total": 1000,
+    "greedy": {
+     "f1": 18.285600368219875,
+     "f2": 410.37898535101874,
+     "feasible": true
+    },
+    "existing_anchored": {
+     "f1": 20.401427536331717,
+     "f2": 492.7195703720168,
+     "feasible": true
+    }
+   },
+   "evaluations": 36412
+  }
+ },
+ "updated_utc": "2026-12-07T08:01:19+00:00",
+ "tuning": {
+  "scenario": "synthetic_medium",
+  "budget": 20000,
+  "seeds": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "rule": "max median archive HV, ties -> lower IQR",
+  "chosen": {
+   "ga": {
+    "config": "mutation_prob_var_per_n=1_pop_size=100",
+    "values": {
+     "mutation_prob_var_per_n": 1.0,
+     "pop_size": 100
+    },
+    "hv_median": 1.3600621660692225,
+    "hv_iqr": 0.006766885675259182
+   },
+   "nsga2": {
+    "config": "mutation_prob_var_per_n=1_pop_size=200",
+    "values": {
+     "mutation_prob_var_per_n": 1.0,
+     "pop_size": 200
+    },
+    "hv_median": 1.3718144849653986,
+    "hv_iqr": 0.0074995921123997
+   },
+   "pso": {
+    "config": "swarm_size=100_velocity_clamp=0.2",
+    "values": {
+     "swarm_size": 100,
+     "velocity_clamp": 0.2
+    },
+    "hv_median": 1.2576145801995793,
+    "hv_iqr": 0.021339048995125065
+   }
+  },
+  "table": "results/summary/phase5_tuning.csv"
+ }
+}
