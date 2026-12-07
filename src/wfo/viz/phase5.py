@@ -85,8 +85,8 @@ def convergence_figure(curves: dict, checkpoints: np.ndarray, proposal: dict, sc
              for a in curves if a != "random_search")
     axes[1].set_ylim(max(0.0, lo - 0.01), 1.005)
     axes[1].set_ylabel("median HV / median HV at the last checkpoint", fontsize=8, color=TEXT_SECONDARY)
-    per = ", ".join(f"{STYLE[a][0].split(' ')[0]} {v:,}" for a, v in proposal["per_algorithm"].items())
-    axes[1].set_title(f"Budget rule: first checkpoint within the tolerance ({per})", fontsize=9,
+    per = ", ".join(f"{STYLE[a][0].split(' ')[0]} {v / 1000:g}k" for a, v in proposal["per_algorithm"].items())
+    axes[1].set_title(f"Budget rule, first checkpoint ≥ {1 - proposal['tolerance']:.0%}: {per}", fontsize=9,
                       color=TEXT_PRIMARY, loc="left")
     axes[1].annotate(f"proposed B = {B:,}", (B / 1000.0, axes[1].get_ylim()[0]), xytext=(4, 6),
                      textcoords="offset points", fontsize=8, color=TEXT_PRIMARY)

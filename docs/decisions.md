@@ -387,3 +387,26 @@ Format: date — decision — reason — status. Changes that deviate from the a
   rules identical to GA/NSGA-II (roadmap §2 item 6 allows mealpy or own).
 - **Status:** Active.
 
+
+## 2026-12-07 — Phase 5, implementation decisions and results (Claude Code)
+- **Decision:** normalisation bounds (scenarios.yaml, `python -m wfo.experiments.phase5 normalise`, seed 0):
+  synthetic_medium ideal (20.509, 543.5), nadir (35.695, 1181.4) from 579 feasible reference solutions;
+  mugla_ref ideal (18.286, 410.4), nadir (25.781, 919.3) from 101. On mugla_ref greedy sets both ideal components.
+- **Note:** algorithms find points better than the reference-set ideal (normalised values < 0), so HV can exceed
+  1.21 = 1.1²; the bounds stay fixed, so HV values remain comparable within a scenario.
+- **Decision:** GA and PSO sub-runs (one per weight vector, budget split_budget(B, 5)) are interleaved one
+  generation / iteration at a time and share one archive; the state at any total b then equals a run with budget b
+  (tested), so one 100,000-evaluation run per seed gives the whole HV-vs-budget curve.
+- **Decision:** GA uses pymoo PM with per-individual probability 1.0 and per-variable probability k/n (the tuned
+  quantity); SBX/PM distribution indices and SBX probabilities are pymoo defaults (prob 0.9, eta 15, prob_var 0.5;
+  PM eta 20).
+- **Decision (tuning, synthetic_medium, 10 seeds × 20,000 evaluations, max median archive HV; phase5_tuning.csv):**
+  GA pop 100, mutation 1/n (median HV 1.3601, IQR 0.0068); NSGA-II pop 200, mutation 1/n (1.3718, 0.0075); PSO
+  swarm 100, clamp 0.2 (1.2576, 0.0213). NSGA-II pop size and both PSO values are at the edge of the grid; the grid
+  was fixed by the brief and was not extended. 1/n vs 5/n differs by less than one IQR for GA and NSGA-II at pop 100–200.
+- **Proposal (not yet confirmed by Mahmud):** B = 20,000 evaluations. Smallest checkpoint where the median HV is
+  within 1 % of the 100,000-evaluation value: GA 16,000, PSO 13,000, NSGA-II 12,000; max 16,000, rounded up to 20,000.
+- **Pre-registered f2 check at B = 20,000** (median over seeds 20–29): synthetic_medium NSGA-II 66.5 distinct
+  non-dominated solutions, spreads 14.5 % (f1) / 19.4 % (f2) → **not triggered; f2 stays.** For information,
+  mugla_ref: 14 solutions, spreads 0.7 % / 0.6 % (would trigger; not part of the rule).
+- **Status:** Active (B pending Mahmud's confirmation).

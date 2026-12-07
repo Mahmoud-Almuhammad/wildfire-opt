@@ -1,13 +1,60 @@
 # Progress
 
 ## Current state
-**Phase 4 (problem model, evaluation, conflict test, baselines) is done** as of 2026-12-05, except the f2 decision,
-which is Mahmud's (with the instructor) after reading the conflict-test numbers below. `wfo.model.problem.Problem`
-is the one problem class for every algorithm; `python -m wfo.experiments.phase4 --config-dir configs` runs the
-conflict test and baselines. Phase 3 was fixed first (greedy tower candidates, no absolute paths) and the instance
-rebuilt (format v3). 287 tests pass. Phase 5 has not been started.
+**Phase 5 (algorithms, tuning, budget proposal) is done** as of 2026-12-07, except that **B = 20,000 evaluations is
+proposed and awaits Mahmud's confirmation** (`experiment.budget_evaluations` stays null + TODO until then). GA,
+NSGA-II, PSO and the baselines run through one interface (`wfo.algorithms.runner.run`); `python -m
+wfo.experiments.phase5 {normalise,tune,budget,run,report}` reproduces everything. The pre-registered f2 check is not
+triggered: f2 stays. 341 tests pass. Phase 6 has not been started.
 
 ## Done
+### Phase 5 — algorithms, tuning, budget proposal — 2026-12-07
+- **Decisions** (decisions.md 2026-12-07, commit 497ef6a): f2 kept; f2_alt secondary metric only; pre-registered f2
+  check; Deb's rules in all algorithms (penalty weight removed); tuning instance = synthetic_medium; greedy is a
+  reference method reported with its evaluation count; HV reference (1.1, 1.1); PSO choices.
+- **Code** (`src/wfo/algorithms/`): `runner.run(algorithm, instance, scenario, seed, budget, cfg)` for ga, nsga2, pso,
+  random_search, greedy, existing_anchored. One `EvaluationCounter(B, 'raise')`, batches cut to the remaining
+  budget (exactly B used, tested). External archive of feasible non-dominated points (`archive.py`); log every 500
+  evaluations: archive HV, size, spreads, best weighted sum per weight vector (`metrics.py`). GA (pymoo, weighted sums)
+  and PSO (own, `pso.py`, constriction, v0 = 0) run 5 interleaved sub-runs with B/5 each; NSGA-II (pymoo) one run
+  with B. Deb's rules: pymoo CV-based tournament/survival, `deb.py` for PSO. Uniform random initialisation.
+- **Normalisation** (fixed before any run; scenarios.yaml): 1,000 random + greedy + existing-anchored, min/max over
+  the feasible ones. medium ideal (20.51, 543.5), nadir (35.70, 1181.4); mugla_ref ideal (18.29, 410.4) = greedy,
+  nadir (25.78, 919.3). Fronts reach below the ideal, so HV can exceed 1.21.
+- **Tuning** (medium, 10 seeds × 20,000, `results/summary/phase5_tuning.csv`, 47 s with 12 processes): GA pop 100,
+  mutation 1/n; NSGA-II pop 200, 1/n; PSO swarm 100, clamp 0.2 (written to algorithms.yaml). NSGA-II pop and both
+  PSO values are at the grid edge.
+- **Budget study** (medium, seeds 10–19, 100,000 evaluations, `results/figures/phase5_convergence.png`): median HV
+  reaches 99 % of its 100k value at GA 16,000, PSO 13,000, NSGA-II 12,000 → **proposed B = 20,000** (rounded up to a
+  multiple of 5,000). Median HV at 100k: NSGA-II 1.379, GA 1.360, PSO 1.264, random search 1.133.
+- **Final runs at B = 20,000** (seeds 20–29; `results/summary/phase5_summary.json`,
+  `results/figures/phase5_fronts.png`, logs in `results/runs/phase5/`):
+
+  | scenario / method | median HV (IQR) | median archive | spreads f1 / f2 | evaluations |
+  |---|---|---|---|---|
+  | medium NSGA-II | 1.376 (0.008) | 66.5 | 0.145 / 0.194 | 20,000 |
+  | medium GA | 1.358 (0.010) | 42 | 0.285 / 0.249 | 20,000 |
+  | medium PSO | 1.276 (0.017) | 28 | 0.142 / 0.205 | 20,000 |
+  | medium random search | 1.104 (0.020) | 7 | 0.212 / 0.195 | 20,000 |
+  | medium greedy / existing-anchored | 1.070 / 0.940 | 1 | – | 2,411 / 613 |
+  | mugla_ref NSGA-II | 1.183 (0.029) | 14 | 0.007 / 0.006 | 20,000 |
+  | mugla_ref GA | 1.119 (0.021) | 5 | 0.011 / 0.013 | 20,000 |
+  | mugla_ref PSO | 1.026 (0.024) | 6 | 0.007 / 0.003 | 20,000 |
+  | mugla_ref random search | 0.761 (0.017) | 3 | 0.036 / 0.026 | 20,000 |
+  | mugla_ref greedy / existing-anchored | 1.210 / 0.767 | 1 | – | 26,966 / 8,446 |
+
+- **Pre-registered f2 check** (medium NSGA-II, median over 10 seeds): 66.5 distinct solutions, spreads 14.5 % / 19.4 %
+  → not triggered, f2 stays. mugla_ref (information only): 14 solutions, spreads 0.7 % / 0.6 %.
+- **On mugla_ref greedy is the best single method**: it dominates every GA, PSO and random-search archive point;
+  NSGA-II finds points greedy does not dominate in 8 of 10 runs (95 of 147 archive points; lower f2 at slightly
+  higher f1), but its fronts span < 1 % of the normalised range. Greedy uses 26,966 evaluations (> B).
+  On medium the algorithms beat greedy clearly (all but 1–4 archive points per method are not dominated by greedy).
+- **Tests** (`tests/test_algorithms.py`): budget exact for budgets not divisible by 5 or the population; split sums to
+  B; same seed → identical record; Deb pairs and pymoo GA tournament/survival + NSGA-II survival agree; archive vs
+  brute force (infeasible never enters, duplicates once); HV hand-computed and = pymoo; checkpoints at multiples of
+  500; interleaved = sequential; state at b = run with budget b; PSO clamp/clipping/partial steps; observer hook;
+  normalisation recomputes; `--jobs` does not change results.
+
 ### Phase 4 — problem model, evaluation, conflict test, baselines — 2026-12-05
 - **Phase 3 fixes** (commit e289e12): generated towers by greedy marginal coverage (empty start): w visible from the
   generated towers 54.6 % → 98.9 %, from all candidates 79.6 % → 99.2 %, 11 peaks in both sets
@@ -194,14 +241,19 @@ python -m wfo.candidates.build --config-dir configs
 # Phase 4 (synthetic instances incl. medium, then conflict test + baselines; ~2 min)
 python -m wfo.data.synthetic --config configs/synthetic.yaml --instance all
 python -m wfo.experiments.phase4 --config-dir configs
+# Phase 5 (each stage ~1 min with --jobs 12; run/report need the confirmed B)
+python -m wfo.experiments.phase5 normalise --check
+python -m wfo.experiments.phase5 tune --jobs 12
+python -m wfo.experiments.phase5 budget --jobs 12
+python -m wfo.experiments.phase5 run --budget 20000 --jobs 12
+python -m wfo.experiments.phase5 report --budget 20000
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- **f2 decision** (Mahmud, report to instructor): f2 = Σ w A(t) or f2_alt, from the Phase 4 conflict numbers.
+- **Confirm B** (Mahmud): proposed 20,000 evaluations; then set `experiment.budget_evaluations`.
 - Check the exact Van Wagner (1969) citation before the paper.
-- Phase 5: algorithms (GA, PSO, NSGA-II) on the Problem class; set `model.penalty_weight` and the operators.
 - Phase 6: K_a (placeholder 30) and the scenario grid.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
@@ -209,8 +261,11 @@ python -m wfo.experiments.phase4 --config-dir configs
 - **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
   Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
   if it can be obtained.
-- **f2 vs f2_alt** (Phase 4 conflict test above): weak (f1, f2) conflict on the real instance in the pilot, stronger
-  (f1, f2_alt) conflict; the pilot is unconverged, so a longer NSGA-II run (Phase 5) may change the picture.
+- **Real-instance fronts are narrow**: on mugla_ref at B = 20,000 the NSGA-II fronts span < 1 % of the normalised
+  range and greedy dominates all GA/PSO results (Phase 5 above). The pre-registered check (medium) keeps f2; whether
+  B should differ for the real scenarios (529 variables vs 150) or algorithms should be compared with greedy at its
+  own evaluation count is open for Phase 6.
+- **Grid edges**: tuned NSGA-II pop (200) and PSO swarm/clamp (100, 0.2) are at the edge of the fixed grid.
 - **Feasibility**: only 9.9 % of random solutions meet the tower constraint on mugla_ref (c = existing coverage with
   K_t = existing count); algorithms need constraint handling that works with few feasible random starts.
 - **Helibase block 10 km** (105 candidates incl. 12 existing) and engine spacing 7 km (296) were chosen to hit the
