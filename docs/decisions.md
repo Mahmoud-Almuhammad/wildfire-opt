@@ -641,3 +641,62 @@ before any Phase 6c computation.
   4.0 s, PSO 1.5 s, NSGA-II 5.3 s, random 1.1 s, greedy < 0.01 s; R4_high 5.2 / 2.4 / 6.8 / 2.4 / 0.02 s; mugla_ref
   18.0 / 12.8 / 23.8 / 15.3 / 0.31 s. Parallel wall times (Phase 6b) were up to ~15× longer and are not reported.
 - **Status:** Active.
+
+## 2026-12-10 — Phase 6d: Phase 7 post hoc analyses and sensitivity design (Mahmud; recorded by Claude Code before any Phase 6d computation)
+- **Decision (post hoc, recorded before any new result; `phase6.yaml` phase7_post_hoc):** Phase 6c showed that the
+  20 seeds of an arm reach few distinct outcomes: NSGA-II's min-f1 solutions give 2–8 distinct validation mean t values
+  per instance (uniform-w control 1–10; 2–20 distinct selections, which often differ only away from the event cells).
+  Seed-level tests therefore treat optimiser repetitions as independent samples (pseudo-replication) and say nothing
+  about other samples of fires. Phase 7 adds, **labelled as post hoc**: (a) event-level paired comparisons of the
+  median-run solutions (Phase 6c rule) for risk-w NSGA-II vs uniform-w NSGA-II, risk-w greedy vs uniform-w greedy,
+  NSGA-II vs the existing layout and greedy vs the existing layout: Wilcoxon signed-rank (two-sided, zeros dropped) per
+  instance and pooled over the 4 base instances; (b) a bootstrap over validation events (10,000 resamples, events
+  resampled within each sub-region, percentile 95 % CI) of the difference in mean validation t for the same pairs, per
+  instance and pooled. The bootstrap seed is not set yet (null + TODO, Phase 7). The seed-level Mann–Whitney results
+  stay in the report and are described as consistency across optimiser runs.
+- **Sensitivity design (pre-registered; `phase6.yaml` phase6d):** the 4 base instances; GA, PSO, NSGA-II and random
+  search with 10 seeds (600–609, not used before; the loader checks disjointness), B = 50,000, tuned settings, the
+  Phase 6 snapshots; greedy; existing layout. Each scenario changes one parameter of the main setting and keeps
+  everything else: K per instance, candidates and existing sites, validation events and their mapping. c keeps its
+  definition (coverage of the existing towers) and is recomputed under the scenario's w. Normalisation bounds per
+  scenario and instance by the Phase 6b procedure (1,000 uniform + 1,000 tower-anchored random solutions + greedy +
+  existing layout; the Phase 6b gates must pass, otherwise the scenario-instance is reported and not run). Validation
+  metrics are computed under the scenario's own model (t, A(t), threshold); the median run is the lower median of 10
+  (5th by validation mean t, ties by lower seed).
+- **Scenarios, from decisions.md and the configs** (class in brackets):
+  - helicopter speed 225 km/h (2026-12-05, Phase 3; `resources.yaml`) [matrices: T_h = setup + distance / speed
+    recomputed from the instance coordinates];
+  - engine road speeds at the "good" and "poor" columns of the speed table (60/50/30 and 40/30/20 km/h for asphalt /
+    gravel / forest road; 2026-12-05, Phase 3) [rebuild of T_a on the cached road network, same graph and
+    candidates; ~3 s in Phase 3];
+  - no slope cap in A(t) (2026-12-05, Phase 4; `slope_cap_sensitivity: [null]`) [rerun];
+  - KDE bandwidth h = 3 and 8 km; background share ε = 0.25; the earlier weighted form w = 0.5·density_n +
+    0.25·slope_n + 0.25·veg_n; detection-based density (`density.unit: detections`) (all 2026-12-05, Phase 2)
+    [weights: w recomputed on the same grid from the same training events / detections, then sliced and
+    renormalised per sub-region as in Phase 6a];
+  - δ_none = 5 and 15 min (2026-12-05, Phase 3) [rerun];
+  - T = 20 min (2026-12-05, Phase 3) [re-evaluation only: f1, f2 and the archives do not change, so rankings, HV,
+    gains, Jaccard and regret equal the main ones by construction; f2_alt and the validation share within T are
+    recomputed for the main runs];
+  - grid 2 km (`region.yaml`) [rebuild of grid, candidates and instances; **not run**, cost estimate only, waiting
+    for Mahmud's decision].
+- **Differences from the brief's description (decisions.md followed):** (1) "slope cap changed (and no cap)": only
+  "no cap" is defined; no other cap value is run. (2) Engine speeds: the lower/upper values are the "poor"/"good"
+  columns, i.e. −20/−25/−20 % and +20/+25/+20 % per road class (the roadmap's "±20 %" is approximate). (3) The
+  earlier w form keeps the main density (events, h = 5 km); when it was the baseline it used h = 2 km — only the
+  form changes here. (4) Detection-based density is a Phase 6 sensitivity variant in decisions.md (2026-12-05) but
+  not in the brief's list; it is included. (5) For h = 3 and 8 km only the KDE bandwidth changes: the FIRMS buffer
+  (15 km), grid lattice and events stay as built (the 3·h buffer rule would give 9 and 24 km; at 8 km the 15 km
+  buffer is < 3·h, so border cells may be biased low — limitation).
+- **Not defined in the project documents, so not run (listed, not guessed):** another slope-cap value; a lower
+  helicopter speed (roadmap "±20 %"; only 225 km/h is defined); risk weights a, b, c other than the earlier form
+  (roadmap); other vegetation scores per class (`risk.yaml` says "tested in the Phase 6 sensitivity analysis" but
+  gives no alternative); another slope coefficient of A(t) (roadmap "A(t) parameter").
+- **Outputs (descriptive, no tests):** per scenario and instance: median HV per arm and the ranking of GA, PSO,
+  NSGA-II and random search; Kendall's τ-b against the main ranking (Phase 6b medians on the same instance) and the
+  number of scenario-instance pairs where NSGA-II ranks first; in-sample (f1, f2) and validation (mean t) gains of
+  greedy and of the NSGA-II median-run min-f1 solution over the existing layout (min and %); Jaccard similarity per
+  resource type between the main NSGA-II median-run min-f1 solution (Phase 6c) and the scenario's; regret = the main
+  median-run solution evaluated under the scenario's model, f1 and validation mean t relative to the scenario's own
+  median-run solution (%, with its feasibility under the scenario's constraint).
+- **Status:** Active.

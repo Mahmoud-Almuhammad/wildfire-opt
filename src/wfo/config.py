@@ -911,6 +911,92 @@ class Phase6cConfig:
     timing: TimingConfig
 
 
+W_KINDS = ("risk", "uniform")
+
+
+@dataclass(frozen=True)
+class PostHocPairConfig:
+    name: str = checked(NON_EMPTY)
+    a_arm: str = checked(NON_EMPTY)
+    a_algorithm: str = checked(NON_EMPTY)
+    a_w: str = checked(Rule(f"one of {W_KINDS}", lambda v: v in W_KINDS))
+    b_arm: str = checked(NON_EMPTY)
+    b_algorithm: str = checked(NON_EMPTY)
+    b_w: str = checked(Rule(f"one of {W_KINDS}", lambda v: v in W_KINDS))
+
+
+@dataclass(frozen=True)
+class PostHocEventTestConfig:
+    test: str = checked(Rule("'wilcoxon_signed_rank'", lambda v: v == "wilcoxon_signed_rank"))
+    alternative: str = checked(Rule("'two-sided'", lambda v: v == "two-sided"))
+    zero_method: str = checked(Rule("one of wilcox, pratt, zsplit", lambda v: v in ("wilcox", "pratt", "zsplit")))
+    pooled_level: str = checked(NON_EMPTY)
+
+
+@dataclass(frozen=True)
+class BootstrapConfig:
+    resamples: int = checked(AT_LEAST_ONE)
+    stratify: str = checked(Rule("'sub_region'", lambda v: v == "sub_region"))
+    interval: str = checked(Rule("'percentile'", lambda v: v == "percentile"))
+    level: float = checked(ALPHA)
+    seed: Optional[int] = checked(NON_NEGATIVE)
+
+
+@dataclass(frozen=True)
+class PostHocConfig:
+    """Phase 7 post hoc analyses recorded before Phase 6d (event-level comparisons of median-run solutions)."""
+
+    pairs: tuple[PostHocPairConfig, ...]
+    event_test: PostHocEventTestConfig
+    bootstrap: BootstrapConfig
+
+
+# Phase 6d: parameter -> how the scenario is produced (phase6.yaml comments)
+SENSITIVITY_PARAMETERS = {
+    "helicopter_speed_kmh": "matrices", "engine_speed_condition": "rebuild", "slope_cap_deg": "rerun",
+    "kde_bandwidth_m": "weights", "background_share": "weights", "weights_form": "weights",
+    "density_unit": "weights", "delta_none_min": "rerun", "threshold_min": "reevaluate", "cell_size_m": "rebuild_all",
+}
+
+
+@dataclass(frozen=True)
+class SensitivityScenarioConfig:
+    kind: str = checked(Rule(f"one of {sorted(set(SENSITIVITY_PARAMETERS.values()))}",
+                             lambda v: v in SENSITIVITY_PARAMETERS.values()))
+    parameter: str = checked(Rule(f"one of {list(SENSITIVITY_PARAMETERS)}", lambda v: v in SENSITIVITY_PARAMETERS))
+    value: Optional[Any]
+    run: bool
+
+    def __post_init__(self) -> None:
+        if SENSITIVITY_PARAMETERS[self.parameter] != self.kind:
+            raise _Invalid("kind", f"{self.parameter} is a '{SENSITIVITY_PARAMETERS[self.parameter]}' scenario")
+        if self.value is None and self.parameter != "slope_cap_deg":
+            raise _Invalid("value", "only slope_cap_deg may be null (no cap)")
+        if self.parameter in ("engine_speed_condition", "weights_form", "density_unit"):
+            if not isinstance(self.value, str):
+                raise _Invalid("value", f"{self.parameter} needs a string")
+        elif self.value is not None and (isinstance(self.value, bool) or not isinstance(self.value, (int, float))
+                                         or self.value <= 0):
+            raise _Invalid("value", f"{self.parameter} needs a number > 0")
+
+
+@dataclass(frozen=True)
+class Phase6dConfig:
+    instances: tuple[str, ...] = checked(NON_EMPTY)
+    algorithms: tuple[str, ...]
+    deterministic: tuple[str, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    scenarios: dict[str, SensitivityScenarioConfig]
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.algorithms, ("ga", "nsga2", "pso", "random_search"), "algorithms")
+        _check_algorithms(self.deterministic, DETERMINISTIC_METHODS, "deterministic")
+        if not self.seeds or len(set(self.seeds)) != len(self.seeds):
+            raise _Invalid("seeds", f"needs distinct seeds, got {list(self.seeds)}")
+        if not self.scenarios:
+            raise _Invalid("scenarios", "needs at least one scenario")
+
+
 @dataclass(frozen=True)
 class Phase6Config:
     construction: ConstructionConfig
@@ -922,6 +1008,8 @@ class Phase6Config:
     statistics: StatisticsConfig
     timing_pilot_seed: int = checked(NON_NEGATIVE)
     phase6c: Phase6cConfig
+    phase7_post_hoc: PostHocConfig
+    phase6d: Phase6dConfig
 
     def arm_instances(self, arm: str) -> tuple[str, ...]:
         a = self.arms[arm]
@@ -954,7 +1042,17 @@ class Phase6Config:
             raise _Invalid("phase6c.validation.paired.against", f"{v.paired.against!r} is not an arm")
         if v.paired.level not in self.construction.resource_levels:
             raise _Invalid("phase6c.validation.paired.level", "not in construction.resource_levels")
-        groups = {"phase6 seeds": set(self.seeds), "phase6c.timing.seeds": set(self.phase6c.timing.seeds)}
+        bad = [i for i in self.phase6d.instances if i not in names]
+        if bad:
+            raise _Invalid("phase6d.instances", f"{bad} are not Phase 6 instances")
+        for k, pr in enumerate(self.phase7_post_hoc.pairs):
+            for arm in (pr.a_arm, pr.b_arm):
+                if arm not in self.arms:
+                    raise _Invalid(f"phase7_post_hoc.pairs.{k}", f"{arm!r} is not an arm")
+        if self.phase7_post_hoc.event_test.pooled_level not in self.construction.resource_levels:
+            raise _Invalid("phase7_post_hoc.event_test.pooled_level", "not in construction.resource_levels")
+        groups = {"phase6 seeds": set(self.seeds), "phase6c.timing.seeds": set(self.phase6c.timing.seeds),
+                  "phase6d.seeds": set(self.phase6d.seeds)}
         for name, a in self.arms.items():
             if a.seeds is not None:
                 groups[f"arms.{name}.seeds"] = set(a.seeds)
@@ -1364,7 +1462,8 @@ class ProjectConfig:
         alg = self.algorithms
         used = set(alg.tuning.seeds) | set(alg.budget_study.seeds) | set(alg.final_runs.seeds) | \
             set(alg.phase5b.budget_check.seeds) | set(alg.phase5b.seeded_pilot.seeds)
-        all_seeds = {"seeds": set(p6.seeds), "phase6c.timing.seeds": set(p6.phase6c.timing.seeds)}
+        all_seeds = {"seeds": set(p6.seeds), "phase6c.timing.seeds": set(p6.phase6c.timing.seeds),
+                     "phase6d.seeds": set(p6.phase6d.seeds)}
         all_seeds |= {f"arms.{n}.seeds": set(a.seeds) for n, a in p6.arms.items() if a.seeds is not None}
         for key, sd in all_seeds.items():
             if used & sd:
