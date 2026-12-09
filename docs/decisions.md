@@ -600,3 +600,44 @@ before any Phase 6c computation.
   R4_high and mugla_ref, seeds 500–502 (timing only, not used elsewhere); median wall time per run and the machine
   (CPU, cores, RAM, Python, numpy).
 - **Status:** Active.
+
+## 2026-12-10 — Phase 6c: results and implementation notes (design as pre-registered 2026-12-09)
+- **Implementation:** arms in `phase6.yaml` may carry their own `instances` and `seeds` (null = the Phase 6 ones);
+  `make_all` runs greedy on every instance of the design (uniform-w scenarios and mugla_ref included). The Phase 6b
+  commands (`phase6b run`, `phase6b report`) stay restricted to the Phase 6b arms, and `phase6b_sanity.csv` regenerates
+  byte-identical. Validation uses `Problem.cell_response` (per-cell t and A(t) of one complete selection; counted, not
+  passed to the observers).
+- **Uniform-w instances:** `<R>_uw.npz` = the sub-region instance with w = 1/N; c under uniform w: R1 0.506 (risk-w
+  0.517), R2 0.766 (0.786), R3 0.742 (0.748), R4 0.530 (0.511). All gates pass (greedy feasible, existing layout
+  feasible where defined, 1,008–1,995 feasible reference solutions, finite non-degenerate bounds); bounds written to
+  scenarios.yaml before any uniform-w run.
+- **Validation events:** 65 events of 2022–2025 lie in the province; each lies in exactly one sub-region (R1 29, R2 11,
+  R3 12, R4 13). Used (cell is a demand cell of the instance): R1 24, R2 10, R3 12, R4 10, province 56. Excluded:
+  outside the grid R1 1, R4 1 (province 2); non-demand cell R1 4, R2 1, R4 2 (province 7); demand cell of another
+  sub-region: none. The 30 validation events outside the province (15 km FIRMS buffer) are not used.
+- **Result (event-level paired test, base level, NSGA-II median run vs existing layout, Wilcoxon, α = 0.05):** pooled
+  n = 56 events (45 non-zero), NSGA-II faster at 32, existing faster at 13, median difference −0.81 min, mean −2.73
+  min, p = 0.00042. Per instance (n small): R1_base n 24, p = 0.012; R2_base n 10 (5 non-zero), p = 0.19; R3_base n 12
+  (8 non-zero), p = 0.44; R4_base n 10, p = 0.049.
+- **Result (uniform-w control):** the risk-weighted NSGA-II has a lower validation mean t than the uniform-w control on
+  all 12 instances (median differences 0.00–2.87 min; A12 0.00–0.32), Holm-adjusted p ≤ 0.0084 everywhere. **Reading
+  of this test:** the 20 seeds vary only the optimiser; the validation events are fixed. Most arms reach the same
+  min-f1 solution in most seeds (IQR 0 on many instances), so the p-values say that the difference is consistent
+  across runs, not that it would hold for another sample of fires. The event samples are small (10–24 per
+  sub-region). Reports must state this; an event-level comparison (e.g. bootstrap over events) would address the
+  sampling of fires and is not part of the pre-registered design (to decide in Phase 7).
+- **Result (existing layout, base and high instances, `phase6c_existing.csv`; difference = method − existing):**
+  in-sample (training w), the median best f1 of GA and NSGA-II and greedy's f1 are below the existing layout's on all
+  8 instances (NSGA-II −0.8 … −14.9 %), PSO on 7 (R3_high +0.4 %); median best f2 of all three main algorithms is lower
+  on all 8 (NSGA-II −4.7 … −25.7 %), greedy's f2 on 7 (R1_base +3.7 %). On the validation mean t (min-f1 solutions)
+  GA is lower on all 8 (−0.2 … −16.1 %), NSGA-II and PSO on 7 (R3_high +1.6 % / +1.5 %), greedy on 7 (R1_high
+  +0.6 %). These are in-sample or model-conditional comparisons (reporting rules: decisions.md 2026-12-09, Phase 6c).
+- **Result (scale case mugla_ref, descriptive only):** median HV NSGA-II 1.219 > greedy 1.210 > GA 1.149 > PSO 1.036 >
+  random 0.794 > existing layout 0.767; NSGA-II archives dominate greedy in 3 of 20 runs and contain points mutually
+  non-dominated with it in 19 of 20; GA 0 / 1, PSO 0 / 0. On the 56 province validation events greedy has the lowest
+  mean t (17.43 min; NSGA-II median 18.09, GA 18.37, PSO 18.74, random 19.92, existing layout 20.81).
+- **Result (sequential timing, one worker, nothing else running; i7-13620H, 10 cores / 16 threads, 31.8 GB RAM,
+  Python 3.11.18, numpy 2.4.6, MKL BLAS at its default 10 threads):** median wall time per run (B = 50,000) R1_low GA
+  4.0 s, PSO 1.5 s, NSGA-II 5.3 s, random 1.1 s, greedy < 0.01 s; R4_high 5.2 / 2.4 / 6.8 / 2.4 / 0.02 s; mugla_ref
+  18.0 / 12.8 / 23.8 / 15.3 / 0.31 s. Parallel wall times (Phase 6b) were up to ~15× longer and are not reported.
+- **Status:** Active.

@@ -258,6 +258,19 @@ class Problem:
         complete = all(idx[t].size == self.K[t] for t in TYPES)
         return self._notify(sel, ev) if complete else ev
 
+    def cell_response(self, heli, engine, tower) -> tuple[np.ndarray, np.ndarray]:
+        """Per-cell response time t_i and burned-area indicator A_i(t_i) = (g_i t_i)^2 of one complete selection
+        (out-of-sample validation, Phase 6c); counted as one evaluation, not passed to the observers."""
+        idx = {t: np.asarray(v, dtype=np.int64).reshape(-1) for t, v in zip(TYPES, (heli, engine, tower))}
+        for t, v in idx.items():
+            if v.size != self.K[t] or np.unique(v).size != v.size or (v.size and not 0 <= v.min() <= v.max() < self.n[t]):
+                raise ValueError(f"{t}: need {self.K[t]} distinct indices in [0, {self.n[t]}), got {v.tolist()}")
+        self.counter.request(1)
+        best = self._best_vehicle(idx[HELI][None, :], idx[ENGINE][None, :])[0]
+        seen = self._seen(idx[TOWER][None, :])[0]
+        t = np.where(seen, self.params.delta_tower, self.params.delta_none) + best
+        return t, (self.growth * t) ** 2
+
     def _notify(self, sel: Selection, ev: Evaluation) -> Evaluation:
         if len(ev):
             for observer in self.observers:

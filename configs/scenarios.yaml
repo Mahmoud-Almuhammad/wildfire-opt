@@ -167,84 +167,96 @@ scenarios:
     K_a: 4
     K_t: 3
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1033 feasible reference solutions (32/1000 uniform + 1000/1000 tower-anchored + greedy)
+    normalisation: {ideal: [23.471751404944705, 740.8608647373471], nadir: [34.14770860200447, 1597.7066786917692]}
   R1_base_uw:
     instance: data/processed/phase6/R1_uw.npz
     K_h: 2
     K_a: 9
     K_t: 3
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1034 feasible reference solutions (32/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [21.727769149475858, 637.8472490295428], nadir: [32.175051533435706, 1441.348655335759]}
   R1_high_uw:
     instance: data/processed/phase6/R1_uw.npz
     K_h: 3
     K_a: 13
     K_t: 5
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1487 feasible reference solutions (485/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [18.941530914887483, 474.605494710735], nadir: [27.86079810409744, 1101.2305959871214]}
   R2_low_uw:
     instance: data/processed/phase6/R2_uw.npz
     K_h: 2
     K_a: 3
     K_t: 8
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1222 feasible reference solutions (221/1000 uniform + 1000/1000 tower-anchored + greedy)
+    normalisation: {ideal: [19.909693670809503, 528.9397472722424], nadir: [29.30325939064454, 1167.7639858209209]}
   R2_base_uw:
     instance: data/processed/phase6/R2_uw.npz
     K_h: 3
     K_a: 7
     K_t: 8
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1223 feasible reference solutions (221/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [18.580591056927847, 473.00953300147626], nadir: [27.60955745554464, 1050.821154854047]}
   R2_high_uw:
     instance: data/processed/phase6/R2_uw.npz
     K_h: 5
     K_a: 10
     K_t: 12
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1954 feasible reference solutions (952/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [16.99628440589025, 394.67845853824576], nadir: [24.416576128005623, 854.3049935219301]}
   R3_low_uw:
     instance: data/processed/phase6/R3_uw.npz
     K_h: 2
     K_a: 3
     K_t: 10
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1008 feasible reference solutions (7/1000 uniform + 1000/1000 tower-anchored + greedy)
+    normalisation: {ideal: [21.85105481673153, 596.5530220453068], nadir: [41.13367838127364, 2386.7957980589867]}
   R3_base_uw:
     instance: data/processed/phase6/R3_uw.npz
     K_h: 3
     K_a: 6
     K_t: 10
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1009 feasible reference solutions (7/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [20.011361196979905, 491.5318492160371], nadir: [38.251862429736946, 2227.202842813813]}
   R3_high_uw:
     instance: data/processed/phase6/R3_uw.npz
     K_h: 5
     K_a: 9
     K_t: 15
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1767 feasible reference solutions (765/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [17.51211388949787, 377.4815868764437], nadir: [27.12616537114833, 1096.4467386074025]}
   R4_low_uw:
     instance: data/processed/phase6/R4_uw.npz
     K_h: 2
     K_a: 4
     K_t: 7
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1482 feasible reference solutions (481/1000 uniform + 1000/1000 tower-anchored + greedy)
+    normalisation: {ideal: [21.871033421848217, 586.5219549801545], nadir: [35.447564298325425, 1520.3846561356986]}
   R4_base_uw:
     instance: data/processed/phase6/R4_uw.npz
     K_h: 4
     K_a: 8
     K_t: 7
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1483 feasible reference solutions (481/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [19.36600000461098, 475.83594079436494], nadir: [31.95781516713714, 1249.405165807893]}
   R4_high_uw:
     instance: data/processed/phase6/R4_uw.npz
     K_h: 6
     K_a: 12
     K_t: 11
     tower_coverage_min: null
-    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+    # 1995 feasible reference solutions (993/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
+    normalisation: {ideal: [17.722039869839612, 384.159149783179], nadir: [28.627958213794937, 980.5561375285566]}
 
 experiment:
   n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)

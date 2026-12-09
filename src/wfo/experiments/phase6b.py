@@ -290,7 +290,7 @@ def cmd_run(cfg, args) -> int:
     import time
 
     t0 = time.perf_counter()
-    res = make_all.run_all(cfg, cfg.path(cfg.paths.outputs.phase6_runs), jobs=args.jobs)
+    res = make_all.run_all(cfg, cfg.path(cfg.paths.outputs.phase6_runs), arms=phase6b_arms(cfg), jobs=args.jobs)
     _summary(cfg, "run", {"jobs": args.jobs, "runs_returned": len(res), "wall_time_h": (time.perf_counter() - t0) / 3600,
                           "runs_dir": cfg.rel(cfg.path(cfg.paths.outputs.phase6_runs))})
     return 0
@@ -304,11 +304,23 @@ SANITY_COLUMNS = ["instance", "arm", "algorithm", "runs_expected", "runs_complet
                   "evaluations_median", "wall_time_s_median"]
 
 
-def sanity_table(cfg) -> list[dict]:
+def phase6b_arms(cfg) -> list[str]:
+    """The Phase 6b design: the arms on the 12 Phase 6 instances with the Phase 6 seeds (not the Phase 6c arms)."""
+    return [n for n, a in cfg.phase6.arms.items() if a.instances is None and a.seeds is None]
+
+
+def sanity_table(cfg, arms=None, instances=None) -> list[dict]:
+    """Per instance x arm x method sanity summary; default = the Phase 6b design (:func:`phase6b_arms`) on the 12
+    Phase 6 instances."""
     from wfo.experiments import make_all
 
     runs_dir = cfg.path(cfg.paths.outputs.phase6_runs)
-    specs = [s for s in make_all.build_specs(cfg, runs_dir) if not s["not_defined"] and not s["blocked"]]
+    arms = phase6b_arms(cfg) if arms is None else arms
+    instances = [i.name for i in cfg.phase6.instances] if instances is None else instances
+    specs = [s for s in make_all.build_specs(cfg, runs_dir, instances=instances, arms=arms)
+             if not s["not_defined"] and not s["blocked"]]
+    order = {a: k for k, a in enumerate(cfg.phase6.arms)}
+    specs.sort(key=lambda s: (instances.index(s["instance"]), order[s["arm"]]))   # rows: instance, then arm order
     groups: dict = {}
     for s in specs:
         groups.setdefault((s["instance"], s["arm"], s["algorithm"]), []).append(s)

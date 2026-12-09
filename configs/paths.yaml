@@ -56,6 +56,17 @@ outputs:
   phase6b_sanity: results/summary/phase6b_sanity.csv            # per instance x arm x method: sanity summary of the runs
   phase6a_runs: results/runs/phase6a                            # timing pilot (not committed)
   phase6_runs: results/runs/phase6                              # make_all: <arm>/<instance>/<method>__seed<k>.json
+  phase6c_validation: results/summary/phase6c_validation.csv    # per instance x arm x selection: validation metrics
+  phase6c_validation_runs: results/summary/phase6c_validation_runs.csv  # one row per run x selection
+  phase6c_existing: results/summary/phase6c_existing.csv        # existing layout vs greedy and main arms
+  phase6c_uniform_w: results/summary/phase6c_uniform_w.csv      # uniform-w control vs risk-w NSGA-II
+  phase6c_scale: results/summary/phase6c_scale_mugla_ref.csv    # scale case (descriptive only)
+  phase6c_timing: results/summary/phase6c_timing.csv            # sequential timing
+  phase6c_summary: results/summary/phase6c_summary.json
+  phase6c_fig_validation: results/figures/phase6c_validation_t.png
+  phase6c_fig_map: results/figures/phase6c_map_{instance}.png   # one per base instance
+  phase6c_fig_uniform_w: results/figures/phase6c_uniform_w.png
+  phase6c_timing_runs: results/runs/phase6c_timing              # timing runs (not committed, not used elsewhere)
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.
