@@ -1,13 +1,91 @@
 # Progress
 
 ## Current state
-**Phase 6 main runs are done** as of 2026-12-09 (Phase 6b): count rule anchored on the existing network, all 12
-instances pass the gates, and `make_all` completed all **1,220 runs** (12 instances × [3 main + random + seeded
-NSGA-II] × 20 seeds + 12 greedy + 8 existing layouts; B = 50,000). Only a descriptive sanity summary exists
-(`results/summary/phase6b_sanity.csv`); statistical tests are Phase 7, out-of-sample validation and sensitivity
-analyses Phase 6c. 389 tests pass.
+**Phase 6c is done** as of 2026-12-10: out-of-sample validation on the 2022–2025 events, existing-layout comparison,
+uniform-w control (240 NSGA-II runs), descriptive scale case on mugla_ref (82 runs) and sequential timing. The full
+Phase 6 design (`make_all`) is complete: **1,554 runs** (4 existing-layout runs not defined at the low level). Next:
+Phase 6d sensitivity analyses, then Phase 7 statistical tests (main arm). 416 tests pass.
 
 ## Done
+### Phase 6c — validation, existing layout, uniform-w control, scale case, timing — 2026-12-09/10
+- **Pre-registration first** (commit 1bea068, before any Phase 6c computation): `configs/phase6.yaml` (arms
+  `nsga2_uniform_w`, `scale`, `scale_existing`; section `phase6c`) and decisions.md 2026-12-09 (Phase 6c), which also
+  records the Phase 6b results as descriptive, the scale finding, the existing-layout reporting rules and that
+  parallel wall times are not reported. Results and notes: decisions.md 2026-12-10 (Phase 6c).
+- **Commands**: `python -m wfo.experiments.phase6c {uniform-instances [--check] [--write-config], run --jobs N, report,
+  timing}`. Outputs `results/summary/phase6c_{validation,validation_runs,existing,uniform_w,scale_mugla_ref,timing}.csv`,
+  `phase6c_summary.json`; figures `results/figures/phase6c_validation_t.png`, `phase6c_uniform_w.png`,
+  `phase6c_map_R{1..4}_base.png`. `make_all` now supports per-arm instances and seeds and runs greedy on every
+  instance of the design; the Phase 6b commands stay on the Phase 6b arms (their tables regenerate unchanged).
+- **Uniform-w instances**: `data/processed/phase6/R{1..4}_uw.npz` (w = 1/N everywhere w enters, so c = existing
+  towers' coverage under uniform w: R1 0.506, R2 0.766, R3 0.742, R4 0.530); all gates pass, bounds in scenarios.yaml.
+- **Runs**: 334 new runs (240 uniform-w NSGA-II, 80 scale stochastic, 13 greedy, 1 existing) in 9 min with 10 workers.
+- **Validation events** (65 in the province, each in one sub-region): used R1 24, R2 10, R3 12, R4 10 (province 56);
+  excluded 9 (2 outside the grid, 7 in non-demand cells; none in another sub-region's demand cell).
+- **Validation mean t [min]** of the min-f1 solutions (median over 20 seeds; greedy and existing one solution;
+  unweighted over events; `phase6c_validation.csv` also has the median t, share within 15 min, mean A(t), IQRs and the
+  min-f2 solutions):
+
+| instance | events | GA | PSO | NSGA-II | random | NSGA-II seeded | NSGA-II uniform w | greedy | existing |
+|---|---|---|---|---|---|---|---|---|---|
+| R1_low | 24 | 20.74 | 21.49 | 20.49 | 22.74 | 20.49 | 23.36 | 21.74 | – |
+| R1_base | 24 | 19.97 | 20.62 | 19.83 | 21.74 | 19.83 | 21.50 | 20.01 | 22.80 |
+| R1_high | 24 | 18.56 | 18.68 | 18.81 | 19.02 | 18.81 | 19.16 | 19.09 | 18.99 |
+| R2_low | 10 | 21.16 | 20.67 | 19.60 | 21.96 | 19.60 | 22.12 | 23.28 | – |
+| R2_base | 10 | 17.91 | 18.45 | 17.96 | 18.42 | 17.96 | 20.60 | 19.81 | 21.06 |
+| R2_high | 10 | 15.97 | 16.77 | 15.97 | 16.77 | 15.97 | 16.93 | 16.25 | 17.23 |
+| R3_low | 12 | 19.36 | 19.54 | 19.36 | 20.96 | 19.36 | 19.72 | 19.86 | – |
+| R3_base | 12 | 16.86 | 17.97 | 16.86 | 18.79 | 16.86 | 18.13 | 17.00 | 18.02 |
+| R3_high | 12 | 15.98 | 16.25 | 16.27 | 16.34 | 15.58 | 16.27 | 15.58 | 16.01 |
+| R4_low | 10 | 19.53 | 19.73 | 19.81 | 21.15 | 19.81 | 21.23 | 20.30 | – |
+| R4_base | 10 | 18.34 | 18.98 | 18.25 | 19.50 | 18.46 | 19.02 | 18.46 | 21.86 |
+| R4_high | 10 | 17.15 | 17.27 | 16.93 | 17.58 | 17.53 | 18.84 | 17.66 | 17.85 |
+
+- **Paired test, base level** (per event: NSGA-II median run − existing layout; Wilcoxon, two-sided, zeros dropped):
+  pooled n = 56 (45 non-zero), NSGA-II faster at 32 events, existing at 13, median −0.81 min, mean −2.73 min,
+  p = 0.00042. Per instance (n small): R1_base n 24, p = 0.012; R2_base n 10 (5 non-zero), p = 0.19; R3_base n 12
+  (8 non-zero), p = 0.44; R4_base n 10, p = 0.049. Maps: `phase6c_map_R*_base.png`.
+- **Uniform-w control** (validation mean t of the min-f1 solutions, median [IQR] over 20 seeds; Mann–Whitney U, Holm
+  across the 12 instances; A12 = P(t_risk > t_uniform)): risk-weighted lower on all 12.
+
+| instance | risk w | uniform w | A12 | p (Holm) |
+|---|---|---|---|---|
+| R1_low | 20.49 [20.49, 20.49] | 23.36 [23.36, 23.36] | 0.000 | 8.9e-09 |
+| R1_base | 19.83 [19.83, 19.83] | 21.50 [21.50, 21.50] | 0.000 | 7.4e-08 |
+| R1_high | 18.81 [18.81, 18.81] | 19.16 [19.00, 19.33] | 0.135 | 0.00014 |
+| R2_low | 19.60 [19.60, 19.60] | 22.12 [21.32, 22.12] | 0.000 | 1.9e-07 |
+| R2_base | 17.96 [17.65, 17.96] | 20.60 [20.40, 20.60] | 0.005 | 2.6e-07 |
+| R2_high | 15.97 [15.97, 15.97] | 16.93 [16.93, 16.93] | 0.050 | 1.1e-06 |
+| R3_low | 19.36 [19.36, 19.36] | 19.72 [19.72, 19.72] | 0.136 | 6.1e-05 |
+| R3_base | 16.86 [16.86, 16.86] | 18.13 [18.13, 18.13] | 0.050 | 1.1e-06 |
+| R3_high | 16.27 [16.23, 16.27] | 16.27 [16.27, 16.27] | 0.321 | 0.0084 |
+| R4_low | 19.81 [19.81, 19.82] | 21.23 [21.01, 21.23] | 0.145 | 0.00017 |
+| R4_base | 18.25 [18.07, 18.34] | 19.02 [19.02, 19.02] | 0.080 | 1.3e-05 |
+| R4_high | 16.93 [16.93, 16.93] | 18.84 [18.65, 18.84] | 0.000 | 7.4e-08 |
+
+  Caution: the seeds vary only the optimiser, the events are fixed and few (10–24), and most runs reach the same
+  min-f1 solution (IQR 0), so the p-values show consistency across runs, not robustness to another sample of fires.
+- **Existing layout** (`phase6c_existing.csv`, base/high): in-sample, NSGA-II median best f1 −0.8 … −14.9 % and best
+  f2 −4.7 … −25.7 % vs the existing layout on all 8 instances; greedy f1 lower on 8, f2 on 7 (R1_base +3.7 %).
+  Validation mean t: GA lower on 8, NSGA-II and PSO on 7 (R3_high +1.6 / +1.5 %), greedy on 7 (R1_high +0.6 %).
+  In-sample and model-conditional (reporting rules in decisions.md).
+- **Scale case mugla_ref (descriptive only; it set B)**: median HV NSGA-II 1.219, greedy 1.210, GA 1.149, PSO 1.036,
+  random 0.794, existing 0.767; NSGA-II archives dominate greedy in 3 of 20 runs and hold mutually non-dominated points
+  in 19; GA 0 / 1, PSO 0 / 0. Validation (56 events): greedy has the lowest mean t (17.43 min; NSGA-II 18.09, GA 18.37,
+  PSO 18.74, random 19.92, existing 20.81).
+- **Sequential timing** (one worker, nothing else running; i7-13620H 10 cores / 16 threads, 31.8 GB RAM, Python
+  3.11.18, numpy 2.4.6, MKL at its default 10 threads; median of seeds 500–502, B = 50,000):
+
+| instance | GA | PSO | NSGA-II | random | greedy |
+|---|---|---|---|---|---|
+| R1_low (1,953 cells) | 4.0 s | 1.5 s | 5.3 s | 1.1 s | < 0.01 s |
+| R4_high (2,744 cells) | 5.2 s | 2.4 s | 6.8 s | 2.4 s | 0.02 s |
+| mugla_ref (9,822 cells) | 18.0 s | 12.8 s | 23.8 s | 15.3 s | 0.31 s |
+
+- **Tests** (416 in total; `tests/test_phase6c.py`, 19): selection ties, Holm, A12, lower-median run, `cell_response` against the
+  objectives, uniform-w instance and its c, event exclusion reasons, scenarios.yaml write-back, Phase 6c design and
+  invalid configs; the design-count test covers per-arm instances and seeds.
+
 ### Phase 6b — count rule fixed, gates, Phase 6 main runs — 2026-12-09
 - **Commands**: `python -m wfo.experiments.phase6b {instances [--check],gates,run --jobs N,report}`; results in
   `results/summary/phase6b_summary.json`, `phase6b_instances.csv`, `phase6b_sanity.csv`; run files in
@@ -415,20 +493,27 @@ python -m wfo.experiments.phase6b instances --check
 python -m wfo.experiments.phase6b gates
 python -m wfo.experiments.phase6b run --jobs 10      # = make_all over the full design
 python -m wfo.experiments.phase6b report
+# Phase 6c (uniform-instances ~3 min, run ~9 min with --jobs 10, report ~20 s, timing ~5 min alone)
+python -m wfo.experiments.phase6c uniform-instances --write-config   # --check: recompute and compare only
+python -m wfo.experiments.phase6c run --jobs 10      # make_all: uniform-w control + scale case (+ greedy)
+python -m wfo.experiments.make_all --dry-run         # full design: 1,554 runs complete
+python -m wfo.experiments.phase6c timing             # run with nothing else running
+python -m wfo.experiments.phase6c report
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- Phase 6c: out-of-sample validation (2022–2025 events) and sensitivity analyses.
+- Phase 6d: sensitivity analyses (detection delay, slope cap, threshold, w variants; decisions.md).
 - Phase 7: statistical tests (α = 0.05), tables and figures; make_all should regenerate them from the run files.
 - Check the exact Van Wagner (1969) citation before the paper.
 - K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
-- **Runtime metric**: the proposal lists running time; wall times from the parallel Phase 6 runs vary ~10× with load.
-  If running time is reported, measure it separately (one run at a time).
+- **Uniform-w test reading**: the pre-registered Mann–Whitney test over seeds treats the validation events as fixed;
+  an event-level comparison (e.g. bootstrap over events, risk-w vs uniform-w median runs) would address the sampling
+  of fires. Not in the pre-registered design; decide for Phase 7.
 - **Reference sets at low/base levels**: the tower-anchored reference solutions use exactly the existing towers
   (K_t = existing), so the nadir there reflects helibase/engine variation only; HV is still comparable within an
   instance.
@@ -437,8 +522,9 @@ python -m wfo.experiments.phase6b report
   if it can be obtained.
 - **Real-instance fronts are narrow**: on mugla_ref the NSGA-II fronts span ~1 % of the normalised range, GA and
   PSO never reach greedy within 100,000 evaluations, and NSGA-II beats greedy only after ~25–50k (Phase 5b). Seeding
-  with greedy helps in 1 of 5 runs per algorithm. How to report greedy (26,966 evaluations on mugla_ref) against the
-  algorithms at B is open for Phase 6; sub-region instances will be smaller than mugla_ref.
+  with greedy helps in 1 of 5 runs per algorithm. Phase 6c scale case (20 seeds, B = 50,000): NSGA-II dominates
+  greedy in 3 of 20 runs; greedy (26,966 evaluations) still has the lowest validation mean t. Reported as a
+  descriptive scale finding (decisions.md 2026-12-09, Phase 6c).
 - **Grid edges**: after the Phase 5b check, NSGA-II pop (400) and PSO clamp (0.3) are again at the edge of the values
   tried; swarm 200 with clamp 0.3 was not tried.
 - **Feasibility**: only 9.9 % of random solutions meet the tower constraint on mugla_ref (c = existing coverage with

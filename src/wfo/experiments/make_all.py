@@ -10,6 +10,9 @@
 * Order: the deterministic methods (greedy, existing-anchored) run first, because the greedy-seeded arm needs
   greedy's selection and evaluation count and every stochastic run records its relation to greedy's point; then
   all stochastic runs (seeds in parallel, --jobs workers, largest first).
+* Arms run on their own instances and seeds (phase6.yaml; null = the 12 Phase 6 instances and seeds 100-119):
+  the Phase 6c uniform-w control (scenarios <instance>_uw) and the descriptive scale case (mugla_ref). greedy runs
+  on every instance of the design.
 * Instances without normalisation bounds (scenarios.yaml) are blocked and never run; the existing-layout arm is
   not defined where an instance has more existing sites of a type than K.
 
@@ -55,43 +58,52 @@ def _out(runs_dir: Path, arm: str, instance: str, algorithm: str, seed: int | No
     return Path(runs_dir) / arm / instance / f"{name}.json"
 
 
+def design_instances(cfg) -> list[str]:
+    """Every instance used by some arm, in order (the Phase 6 instances first, then the Phase 6c ones)."""
+    out = []
+    for arm in cfg.phase6.arms:
+        out += [i for i in cfg.phase6.arm_instances(arm) if i not in out]
+    return out
+
+
 def build_specs(cfg, runs_dir: Path, instances=None, arms=None, seeds=None) -> list[dict]:
-    """One spec per run of the design (restricted to the given instances / arms / seeds). Stochastic specs get
-    their budget, greedy reference point and seeding later (:func:`resolve`), once greedy has run."""
+    """One spec per run of the design (restricted to the given instances / arms / seeds). Each arm runs on its own
+    instances and seeds (phase6.yaml; null = the Phase 6 ones); greedy runs on every instance of the design.
+    Stochastic specs get their budget, greedy reference point and seeding later (:func:`resolve`), once greedy
+    has run."""
     from wfo.algorithms.normalisation import existing_defined
     from wfo.experiments.phase5 import _context
     from wfo.model.problem import Problem, problem_params
 
     p6 = cfg.phase6
     B = cfg.scenarios.experiment.budget_evaluations
-    names = [i.name for i in p6.instances]
+    names = design_instances(cfg)
     for n in instances or ():
         if n not in names:
-            raise ValueError(f"unknown instance {n}; Phase 6 instances: {names}")
+            raise ValueError(f"unknown instance {n}; instances of the design: {names}")
     for a in arms or ():
         if a not in p6.arms:
             raise ValueError(f"unknown arm {a}; arms: {list(p6.arms)}")
-    sel_inst = [n for n in names if instances is None or n in instances]
     sel_arms = [a for a in p6.arms if arms is None or a in arms]
-    sel_seeds = list(p6.seeds if seeds is None else seeds)
-    specs = []
-    for inst_name in sel_inst:
-        sc = cfg.scenarios.scenarios.get(inst_name)
-        if sc is None:
-            raise ValueError(f"{inst_name} is not in scenarios.yaml (python -m wfo.experiments.phase6a instances)")
-        blocked = None if sc.normalisation is not None else "no normalisation bounds in scenarios.yaml"
-        defined = None
-        for arm in sel_arms:
-            ac = p6.arms[arm]
+    specs, defined = [], {}
+    for arm in sel_arms:
+        ac = p6.arms[arm]
+        arm_inst = names if ac.algorithms == ("greedy",) else list(p6.arm_instances(arm))
+        sel_seeds = [s for s in p6.arm_seeds(arm) if seeds is None or s in seeds]
+        for inst_name in [n for n in arm_inst if instances is None or n in instances]:
+            sc = cfg.scenarios.scenarios.get(inst_name)
+            if sc is None:
+                raise ValueError(f"{inst_name} is not in scenarios.yaml")
+            blocked = None if sc.normalisation is not None else "no normalisation bounds in scenarios.yaml"
             for alg in ac.algorithms:
                 base = {"arm": arm, "algorithm": alg, "instance": inst_name, "config_dir": str(cfg.config_dir),
                         "snapshot_at": list(p6.snapshot_at), "budget_rule": ac.budget, "seeded_with": ac.seeded_with,
                         "blocked": blocked, "not_defined": None}
                 if alg == "existing_anchored":
-                    if defined is None:
+                    if inst_name not in defined:
                         _, inst = _context(str(cfg.config_dir), inst_name)
-                        defined = existing_defined(Problem(inst, problem_params(cfg, inst_name)))
-                    if not defined:
+                        defined[inst_name] = existing_defined(Problem(inst, problem_params(cfg, inst_name)))
+                    if not defined[inst_name]:
                         base["not_defined"] = "more existing sites of a type than K"
                 if alg in DETERMINISTIC_METHODS:
                     specs.append({**base, "seed": None, "budget": None, "out": str(_out(runs_dir, arm, inst_name, alg, None))})
@@ -268,6 +280,8 @@ def plan(cfg, runs_dir: Path, instances=None, arms=None, seeds=None) -> dict:
             "design_runs_incl_blocked": totals["runs"] + totals["blocked"],
             "instances": sorted({s["instance"] for s in specs}),
             "seeds": len({s["seed"] for s in specs if s["seed"] is not None}),
+            "by_instance": {i: sum(1 for s in specs if s["instance"] == i and not s["blocked"] and not s["not_defined"])
+                            for i in sorted({s["instance"] for s in specs})},
             "note": "evaluations: stochastic runs only; a greedy-seeded run counts B until greedy has run"}
 
 

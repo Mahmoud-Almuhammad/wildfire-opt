@@ -1285,6 +1285,17 @@ class OutputPathsConfig:
     phase6b_sanity: str = checked(NON_EMPTY)
     phase6a_runs: str = checked(NON_EMPTY)
     phase6_runs: str = checked(NON_EMPTY)
+    phase6c_validation: str = checked(NON_EMPTY)
+    phase6c_validation_runs: str = checked(NON_EMPTY)
+    phase6c_existing: str = checked(NON_EMPTY)
+    phase6c_uniform_w: str = checked(NON_EMPTY)
+    phase6c_scale: str = checked(NON_EMPTY)
+    phase6c_timing: str = checked(NON_EMPTY)
+    phase6c_summary: str = checked(NON_EMPTY)
+    phase6c_fig_validation: str = checked(NON_EMPTY)
+    phase6c_fig_map: str = checked(NON_EMPTY)
+    phase6c_fig_uniform_w: str = checked(NON_EMPTY)
+    phase6c_timing_runs: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 

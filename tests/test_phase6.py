@@ -196,13 +196,16 @@ def test_make_all_plan_counts_the_design(cfg, tmp_path):
         pytest.skip("Phase 6 instance files not built (python -m wfo.experiments.phase6a instances)")
     p = M.plan(cfg, tmp_path)
     p6 = cfg.phase6
-    n_inst, n_seeds = len(p6.instances), len(p6.seeds)
-    stochastic = sum(len(a.algorithms) for a in p6.arms.values() if a.budget != "none")
-    deterministic = sum(len(a.algorithms) for a in p6.arms.values() if a.budget == "none")
+    every = M.design_instances(cfg)
+    expected = 0
+    for name, a in p6.arms.items():
+        n_inst = len(every) if a.algorithms == ("greedy",) else len(p6.arm_instances(name))
+        per = len(p6.arm_seeds(name)) if a.budget != "none" else 1
+        expected += len(a.algorithms) * n_inst * per
     t = p["totals"]
-    assert t["runs"] + t["blocked"] + t["not_defined"] == n_inst * (stochastic * n_seeds + deterministic)
+    assert t["runs"] + t["blocked"] + t["not_defined"] == expected
     assert t["complete"] == 0 and t["missing"] == t["runs"]
-    blocked = [i.name for i in p6.instances if cfg.scenarios.scenarios[i.name].normalisation is None]
+    blocked = [i for i in every if cfg.scenarios.scenarios[i].normalisation is None]
     assert p["blocked_instances"] == sorted(blocked)
 
 
