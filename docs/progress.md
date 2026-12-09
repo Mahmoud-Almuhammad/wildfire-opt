@@ -1,15 +1,57 @@
 # Progress
 
 ## Current state
-**Phase 6a is done** as of 2026-12-09: the Phase 6 design is fixed and pre-registered (`configs/phase6.yaml`),
-**B = 50,000** (`scenarios.yaml`), the 4 sub-regions pass their checks and the 12 instances are built. **4 of the 12
-instances are blocked** (R2_low, R3_low, R3_base: no feasible solution exists; R3_high: no random solution is feasible,
-so the normalisation rule fails) — Mahmud decides how to treat them. `make_all --dry-run`: 813 runnable runs on 8
-instances (1,217 with the blocked ones). Timing pilot: ≈ 1.4 h wall on 10 workers for the 813 runs (≈ 2.0 h for all
-1,217). 381 tests pass. The Phase 6 runs have not been started.
+**Phase 6 main runs are done** as of 2026-12-09 (Phase 6b): count rule anchored on the existing network, all 12
+instances pass the gates, and `make_all` completed all **1,220 runs** (12 instances × [3 main + random + seeded
+NSGA-II] × 20 seeds + 12 greedy + 8 existing layouts; B = 50,000). Only a descriptive sanity summary exists
+(`results/summary/phase6b_sanity.csv`); statistical tests are Phase 7, out-of-sample validation and sensitivity
+analyses Phase 6c. 389 tests pass.
 
 ## Done
-### Phase 6a — Phase 6 design, instances, timing pilot — 2026-12-09
+### Phase 6b — count rule fixed, gates, Phase 6 main runs — 2026-12-09
+- **Commands**: `python -m wfo.experiments.phase6b {instances [--check],gates,run --jobs N,report}`; results in
+  `results/summary/phase6b_summary.json`, `phase6b_instances.csv`, `phase6b_sanity.csv`; run files in
+  `results/runs/phase6/<arm>/<instance>/` (not committed). The Phase 6a instance table stays as a record of the
+  rejected rule.
+- **Count rule** (decisions.md 2026-12-09, Phase 6b): base K_h = existing helibases, K_t = existing towers,
+  K_a = round_half_up(30 × share of w); low 0.5 × K_h and K_a, K_t = existing; high 1.5 × all three. K_h/K_a/K_t, low /
+  base / high: R1 1/4/3, 2/9/3, 3/13/5; R2 2/3/8, 3/7/8, 5/10/12; R3 2/3/10, 3/6/10, 5/9/15; R4 2/4/7, 4/8/7, 6/12/11 —
+  as expected by Mahmud (K_a scaled from the unrounded 30 × share, Mahmud's choice). Base levels add up to 12/30/28.
+- **Normalisation reference set**: 1,000 uniform (seed 0) + 1,000 tower-anchored random solutions (seed 1) + greedy +
+  existing layout; 1,001–1,998 feasible per instance (uniform alone: 0 on R3_low/base, 23 on R1_low/base).
+- **Tower-constraint tolerance**: the existing tower set was "infeasible" by ~1e-16 (summation order); a shortfall of
+  ≤ 1e-12 now counts as feasible. Phase 5 bounds recompute unchanged.
+- **Gates** (all passed before any run): greedy feasible on all 12; existing layout feasible on the 8 base/high
+  instances where it is defined; ≥ 500 feasible reference solutions; finite, non-degenerate bounds; 389 tests.
+- **Runs**: `make_all` (10 workers) completed all 1,220 runs in ~29 min (stochastic stage 1,707 s), far below the
+  Phase 6a pilot estimate (~2 h). Per-run wall times vary 10× with the concurrent load (the first, largest runs
+  50–87 s, later ones 3–12 s), so wall times from parallel runs are not a comparison metric.
+- **Sanity summary** (median archive HV over 20 seeds; deterministic methods one run; descriptive only; a run can
+  count in both greedy columns):
+
+| instance | GA | PSO | NSGA-II | random | NSGA-II seeded | greedy | existing | runs dominating greedy GA / PSO / NSGA-II / seeded | runs mutually non-dominated GA / PSO / NSGA-II |
+|---|---|---|---|---|---|---|---|---|---|
+| R1_low | 1.294 | 1.263 | 1.300 | 1.147 | 1.300 | 1.210 | – | 20 / 6 / 20 / 19 | 8 / 18 / 0 |
+| R1_base | 1.383 | 1.332 | 1.407 | 1.210 | 1.406 | 1.142 | 1.098 | 20 / 20 / 20 / 20 | 0 / 5 / 0 |
+| R1_high | 1.247 | 1.203 | 1.272 | 1.082 | 1.262 | 1.210 | 1.083 | 14 / 0 / 20 / 19 | 17 / 12 / 14 |
+| R2_low | 1.332 | 1.309 | 1.354 | 1.241 | 1.358 | 1.155 | – | 20 / 20 / 20 / 20 | 0 / 0 / 0 |
+| R2_base | 1.287 | 1.250 | 1.308 | 1.174 | 1.308 | 1.210 | 0.977 | 20 / 12 / 20 / 20 | 9 / 15 / 2 |
+| R2_high | 1.284 | 1.227 | 1.298 | 1.138 | 1.298 | 1.210 | 1.173 | 20 / 8 / 20 / 20 | 0 / 14 / 0 |
+| R3_low | 1.225 | 1.213 | 1.232 | 1.167 | 1.230 | 1.210 | – | 19 / 7 / 20 / 19 | 12 / 18 / 7 |
+| R3_base | 1.206 | 1.187 | 1.216 | 1.144 | 1.214 | 1.210 | 1.139 | 2 / 0 / 15 / 14 | 17 / 3 / 20 |
+| R3_high | 1.218 | 1.194 | 1.227 | 1.141 | 1.221 | 1.210 | 1.191 | 4 / 0 / 20 / 18 | 20 / 7 / 20 |
+| R4_low | 1.341 | 1.294 | 1.357 | 1.185 | 1.355 | 1.210 | – | 20 / 20 / 20 / 20 | 0 / 1 / 0 |
+| R4_base | 1.240 | 1.196 | 1.254 | 1.092 | 1.246 | 1.210 | 0.760 | 17 / 1 / 20 / 18 | 11 / 16 / 8 |
+| R4_high | 1.243 | 1.190 | 1.263 | 1.067 | 1.253 | 1.210 | 1.033 | 19 / 0 / 20 / 19 | 7 / 8 / 0 |
+
+  Median HV orders NSGA-II > GA > PSO > random on all 12 instances (no tests yet). Unlike mugla_ref, the algorithms
+  routinely dominate greedy on the sub-regions (NSGA-II in 20/20 runs on 11 instances, 15/20 on R3_base); PSO does so
+  in at most 1 of 20 runs on R1_high, R3_base, R3_high, R4_base and R4_high. The greedy-seeded NSGA-II's median HV is
+  between 0.010 below and 0.004 above the unseeded one. The existing layout's HV is below greedy's on all 8 instances
+  where it is defined and below random search's median on 5 of them. Median archive sizes: NSGA-II 2–43.5, GA 3–10,
+  PSO 3–8 (phase6b_sanity.csv).
+
+### Phase 6a — Phase 6 design, instances, timing pilot — 2026-12-09 (count rule and blocked instances superseded by Phase 6b)
 - **Commands**: `python -m wfo.experiments.phase6a {subregions,instances [--check],timing [--jobs N],plan}` and
   `python -m wfo.experiments.make_all [--dry-run] [--jobs N] [--instances ..] [--arms ..] [--seeds ..]`; results in
   `results/summary/phase6a_summary.json`, `phase6a_instances.csv`, `results/figures/phase6a_subregions.png`;
@@ -364,35 +406,32 @@ python -m wfo.experiments.phase5b seeded --jobs 10
 python -m wfo.experiments.phase5b districts
 # Phase 6a (instances ~2 min, timing ~3 min with --jobs 10)
 python -m wfo.experiments.phase6a subregions
-python -m wfo.experiments.phase6a instances
-python -m wfo.experiments.phase6a instances --check
 python -m wfo.experiments.phase6a timing --jobs 10
 python -m wfo.experiments.phase6a plan
 python -m wfo.experiments.make_all --dry-run
-# Phase 6 (not run yet): python -m wfo.experiments.make_all --jobs 10
+# Phase 6b (instances ~2 min, gates ~1 min, run ~30 min with --jobs 10)
+python -m wfo.experiments.phase6b instances
+python -m wfo.experiments.phase6b instances --check
+python -m wfo.experiments.phase6b gates
+python -m wfo.experiments.phase6b run --jobs 10      # = make_all over the full design
+python -m wfo.experiments.phase6b report
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- **Decide the 4 blocked Phase 6 instances** (Mahmud): R2_low, R3_low, R3_base (no feasible solution) and R3_high
-  (normalisation rule fails); see Open questions.
-- Set the significance level α (phase6.yaml statistics.alpha) before Phase 7.
-- Run Phase 6: `python -m wfo.experiments.make_all --jobs 10`, then the summary tables and figures (to be added to
-  make_all).
+- Phase 6c: out-of-sample validation (2022–2025 events) and sensitivity analyses.
+- Phase 7: statistical tests (α = 0.05), tables and figures; make_all should regenerate them from the run files.
 - Check the exact Van Wagner (1969) citation before the paper.
 - K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
-- **Blocked Phase 6 instances**: K_t scaled by the share of w falls below the existing tower count in R2 (8) and R3
-  (10), while c is the coverage of all existing towers there. Options (not applied): (a) K_t ≥ the sub-region's
-  existing tower count (as in mugla_ref, where K_t = existing), scaling only K_h and K_a; (b) c from the existing
-  towers scaled to K_t; (c) keep the 8 runnable instances (Friedman with 8 blocks); (d) regroup districts. For
-  R3_high a feasible set exists but random sampling never hits it, so its normalisation would need another reference
-  set. R2_base (4 feasible reference solutions) and R4_low (11) have fragile nadir points.
-- **Greedy is strong on the sub-regions too?** Phase 6 will show; on mugla_ref only NSGA-II (1 of 5 runs, after
-  ~52k) dominated greedy unseeded.
+- **Runtime metric**: the proposal lists running time; wall times from the parallel Phase 6 runs vary ~10× with load.
+  If running time is reported, measure it separately (one run at a time).
+- **Reference sets at low/base levels**: the tower-anchored reference solutions use exactly the existing towers
+  (K_t = existing), so the nadir there reflects helibase/engine variation only; HV is still comparable within an
+  instance.
 - **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
   Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
   if it can be obtained.

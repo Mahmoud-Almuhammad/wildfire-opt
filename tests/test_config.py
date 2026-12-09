@@ -55,15 +55,14 @@ def test_lists_become_tuples_and_configs_are_frozen():
         syn.travel.heli_speed_kmh = 1.0
 
 
-def test_todo_placeholders_are_none_and_require_raises():
-    p6 = C.load_phase6()
-    assert p6.statistics.alpha is None
+def test_require_raises_on_todo_placeholders():
     with pytest.raises(ConfigError) as exc:
-        C.require(p6.statistics.alpha, "phase6.yaml", "statistics.alpha")
+        C.require(None, "phase6.yaml", "statistics.alpha")
     assert "phase6.yaml" in str(exc.value)
     assert "statistics.alpha" in str(exc.value)
     scen = C.load_scenarios()
     assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
+    assert scen.scenarios["synthetic_tiny"].normalisation is None
 
 
 def test_phase2_values_loaded():
