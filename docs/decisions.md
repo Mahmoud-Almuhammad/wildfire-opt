@@ -549,3 +549,54 @@ Format: date — decision — reason — status. Changes that deviate from the a
   feasible on all 8 where defined, 1,001–1,998 feasible reference solutions per instance (≥ 500), finite bounds with
   nadir > ideal in both objectives, 389 tests pass (phase6b_summary.json gates).
 - **Status:** Active.
+
+## 2026-12-09 — Phase 6c: pre-registration and Phase 6b descriptive results (Mahmud; implemented by Claude Code)
+Written to `configs/phase6.yaml` (arms `nsga2_uniform_w`, `scale`, `scale_existing`; section `phase6c`) and here
+before any Phase 6c computation.
+- **Phase 6b results (descriptive until Phase 7):** by median archive HV the order is NSGA-II > GA > PSO > random
+  search on all 12 instances; NSGA-II's archive contains points dominating greedy in all 20 runs on 11 instances and
+  in 15 of 20 on R3_base; seeding NSGA-II with greedy's selection gives no HV gain (median HV −0.010 … +0.004 vs
+  unseeded). No test has been run on these results.
+- **Scale finding:** on mugla_ref (province scale, Phase 5b) greedy was hard to beat; on the sub-regions it is beaten
+  routinely. This contrast is treated as a finding about scale and is reported through the descriptive scale case
+  below, not through a test.
+- **Existing layout (reporting rules):** its gains are in-sample (training w) and conditional on the model. Reports
+  must not compare the existing layout's single-point HV with archive HV, and must state that existing sites may
+  reflect constraints the model does not include (airports, water access, land ownership, service beyond the
+  sub-region) and that sub-regions are treated as independent.
+- **Wall times:** wall times of parallel runs are not reported (they vary ~10× with load from the other workers);
+  only the sequential timing below is.
+- **Validation design (pre-registered):**
+  - Events: the 2022–2025 FIRMS events (split `val`, never used in w). A sub-region's events are those whose point
+    lies in one of its districts' OSM polygons (as in the Phase 6a checks); for mugla_ref, those in the province
+    polygon. Each event is mapped to the grid lattice cell containing its point (the Phase 2b rule for the test
+    events) and used if that cell is a demand cell of the instance; otherwise it is excluded and counted by reason
+    (outside the grid, non-demand cell, demand cell of another sub-region).
+  - Solution per run: primary = the minimum-f1 point of the run's final archive (ties: lower f2); secondary = the
+    minimum-f2 point (ties: lower f1). Greedy and the existing layout are evaluated as they are.
+  - Metrics per solution, unweighted (each event counts once): mean and median response time t at the event cells,
+    share of events with t ≤ 15 min (`model.coverage_threshold_min`), mean A(t) = mean (g_i t_i)².
+  - Comparisons: per instance, each arm's 20 selected solutions vs greedy and vs the existing layout, descriptive
+    (median and IQR over seeds). Event-level paired comparison at the base level: per event, t under the NSGA-II
+    median-run solution (main arm) vs the existing layout; median run = the run whose primary solution has the median
+    validation mean t, with 20 runs the lower median (10th in ascending order, ties by lower seed); Wilcoxon
+    signed-rank, two-sided, α = 0.05, zero differences dropped (`zero_method="wilcox"`, n with and without zeros
+    reported), pooled over the 4 base instances and per instance. The per-instance n is small (tens of events).
+- **Uniform-w control (pre-registered):** on all 12 instances, NSGA-II with w replaced by uniform weights 1/N on the
+  instance's demand cells, B = 50,000, seeds 400–419. w is replaced everywhere it enters (f1, f2, f2_alt and the
+  tower coverage, so c = the existing towers' coverage under uniform w; the definition of c is unchanged), so the
+  control uses no fire history at all. Normalisation bounds are recomputed for the uniform-w objectives with the
+  Phase 6b reference-set procedure (1,000 uniform + 1,000 tower-anchored random solutions + greedy + existing layout
+  where defined, same seeds) and fixed before any uniform-w run; scenarios `<instance>_uw`. Its primary solutions
+  are evaluated on the same validation events; per instance Mann–Whitney U (two-sided) on validation mean t, 20 vs
+  20 seeds against the main arm's NSGA-II, Holm across the 12 instances, α = 0.05; effect size A12 = P(t_risk >
+  t_uniform) + 0.5·P(=). This tests whether the fire-history weights generalise to later fires.
+- **Scale case mugla_ref (descriptive only):** GA, PSO, NSGA-II and random search, B = 50,000, seeds 300–319, plus
+  greedy and the existing layout; Phase 6b sanity columns and the validation metrics on all 2022–2025 events in the
+  province. mugla_ref was used to set B, so it enters no test and is labelled descriptive everywhere. Its
+  normalisation bounds stay those of Phase 5 (1,000 random + greedy + existing, 101 feasible), so its HV is
+  comparable only within mugla_ref.
+- **Sequential timing:** one worker, nothing else running: GA, PSO, NSGA-II, random search and greedy on R1_low,
+  R4_high and mugla_ref, seeds 500–502 (timing only, not used elsewhere); median wall time per run and the machine
+  (CPU, cores, RAM, Python, numpy).
+- **Status:** Active.

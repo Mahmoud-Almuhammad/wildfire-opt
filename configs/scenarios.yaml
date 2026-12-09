@@ -158,6 +158,93 @@ scenarios:
     tower_coverage_min: null
     # 1998 feasible reference solutions (996/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
     normalisation: {ideal: [17.181882332521518, 361.00647530605113], nadir: [27.84207868889031, 907.4523164833233]}
+  # Phase 6c uniform-w control (phase6.yaml arms.nsga2_uniform_w; decisions.md 2026-12-09, Phase 6c): the
+  # sub-region instance with w = 1/N on its demand cells (`python -m wfo.experiments.phase6c uniform-instances`),
+  # same K; c = the existing towers' coverage under uniform w; normalisation by the Phase 6b reference-set procedure.
+  R1_low_uw:
+    instance: data/processed/phase6/R1_uw.npz
+    K_h: 1
+    K_a: 4
+    K_t: 3
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R1_base_uw:
+    instance: data/processed/phase6/R1_uw.npz
+    K_h: 2
+    K_a: 9
+    K_t: 3
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R1_high_uw:
+    instance: data/processed/phase6/R1_uw.npz
+    K_h: 3
+    K_a: 13
+    K_t: 5
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R2_low_uw:
+    instance: data/processed/phase6/R2_uw.npz
+    K_h: 2
+    K_a: 3
+    K_t: 8
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R2_base_uw:
+    instance: data/processed/phase6/R2_uw.npz
+    K_h: 3
+    K_a: 7
+    K_t: 8
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R2_high_uw:
+    instance: data/processed/phase6/R2_uw.npz
+    K_h: 5
+    K_a: 10
+    K_t: 12
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R3_low_uw:
+    instance: data/processed/phase6/R3_uw.npz
+    K_h: 2
+    K_a: 3
+    K_t: 10
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R3_base_uw:
+    instance: data/processed/phase6/R3_uw.npz
+    K_h: 3
+    K_a: 6
+    K_t: 10
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R3_high_uw:
+    instance: data/processed/phase6/R3_uw.npz
+    K_h: 5
+    K_a: 9
+    K_t: 15
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R4_low_uw:
+    instance: data/processed/phase6/R4_uw.npz
+    K_h: 2
+    K_a: 4
+    K_t: 7
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R4_base_uw:
+    instance: data/processed/phase6/R4_uw.npz
+    K_h: 4
+    K_a: 8
+    K_t: 7
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
+  R4_high_uw:
+    instance: data/processed/phase6/R4_uw.npz
+    K_h: 6
+    K_a: 12
+    K_t: 11
+    tower_coverage_min: null
+    normalisation: null        # TODO(Phase 6c): phase6c uniform-instances
 
 experiment:
   n_runs: 20                # independent runs per algorithm x instance (approved proposal §4)

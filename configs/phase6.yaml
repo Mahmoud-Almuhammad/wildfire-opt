@@ -59,14 +59,40 @@ snapshot_at: [10000, 25000, 50000]
 
 # Arms. budget: B = experiment.budget_evaluations; B_minus_greedy = B minus greedy's evaluation count on the
 # instance; none = deterministic. main_tests: the one arm compared by the statistical tests below.
+# instances: null = the 12 instances above; seeds: null = the seeds above. greedy runs on every instance any arm
+# uses (its selection and evaluation count are needed by the stochastic arms), whatever its own instances say.
 arms:
-  main: {algorithms: [ga, pso, nsga2], budget: B, seeded_with: null, main_tests: true}
-  random: {algorithms: [random_search], budget: B, seeded_with: null, main_tests: false}
-  greedy: {algorithms: [greedy], budget: none, seeded_with: null, main_tests: false}
+  main: {algorithms: [ga, pso, nsga2], budget: B, seeded_with: null, main_tests: true, instances: null, seeds: null}
+  random: {algorithms: [random_search], budget: B, seeded_with: null, main_tests: false, instances: null, seeds: null}
+  greedy: {algorithms: [greedy], budget: none, seeded_with: null, main_tests: false, instances: null, seeds: null}
   # existing layout = existing helibases and towers fixed, the rest greedy; only where K >= existing per type
-  existing: {algorithms: [existing_anchored], budget: none, seeded_with: null, main_tests: false}
+  existing: {algorithms: [existing_anchored], budget: none, seeded_with: null, main_tests: false, instances: null,
+             seeds: null}
   # secondary arm, reported separately: one initial individual encodes greedy's selection (keys 1.0), the rest uniform
-  nsga2_greedy_seeded: {algorithms: [nsga2], budget: B_minus_greedy, seeded_with: greedy, main_tests: false}
+  nsga2_greedy_seeded: {algorithms: [nsga2], budget: B_minus_greedy, seeded_with: greedy, main_tests: false,
+                        instances: null, seeds: null}
+  # Phase 6c control (pre-registered 2026-12-09, decisions.md Phase 6c): NSGA-II with w replaced by uniform weights
+  # 1/N on the instance's demand cells, everywhere w enters (f1, f2, f2_alt and the tower coverage, so c = the
+  # existing towers' coverage under uniform w); everything else as in the main arm. Scenarios <instance>_uw in
+  # scenarios.yaml: same instance slice and K, own normalisation bounds by the same reference-set procedure.
+  nsga2_uniform_w:
+    algorithms: [nsga2]
+    budget: B
+    seeded_with: null
+    main_tests: false
+    instances: [R1_low_uw, R1_base_uw, R1_high_uw, R2_low_uw, R2_base_uw, R2_high_uw,
+                R3_low_uw, R3_base_uw, R3_high_uw, R4_low_uw, R4_base_uw, R4_high_uw]
+    seeds: [400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411, 412, 413, 414, 415, 416, 417, 418, 419]
+  # Phase 6c scale case, DESCRIPTIVE ONLY: mugla_ref set B in Phase 5b, so it enters no statistical test.
+  scale:
+    algorithms: [ga, pso, nsga2, random_search]
+    budget: B
+    seeded_with: null
+    main_tests: false
+    instances: [mugla_ref]
+    seeds: [300, 301, 302, 303, 304, 305, 306, 307, 308, 309, 310, 311, 312, 313, 314, 315, 316, 317, 318, 319]
+  scale_existing: {algorithms: [existing_anchored], budget: none, seeded_with: null, main_tests: false,
+                   instances: [mugla_ref], seeds: null}
 
 # Per run. hv = archive HV with the instance's fixed normalisation; f1_min / f2_min / f2_alt_min = best value in
 # the archive; dominating_greedy = archive points that dominate greedy's (f1, f2); mutually_nondominated_greedy =
@@ -91,3 +117,51 @@ statistics:
   alpha: 0.05    # two-sided; Mann-Whitney U with Holm, and Nemenyi (Mahmud, 2026-12-09)
 
 timing_pilot_seed: 100
+
+# Phase 6c (pre-registered 2026-12-09 before any Phase 6c computation; decisions.md Phase 6c).
+phase6c:
+  validation:
+    split: val                 # FIRMS events 2022-2025 (risk.yaml firms.validation_years); never used in w
+    # Events of a sub-region: the event point lies in one of its districts' OSM polygons (as in the Phase 6a
+    # checks). Province (mugla_ref): the event point lies in the province polygon. Event -> cell: the grid lattice
+    # cell containing the event point (the Phase 2b rule for test events); the event is used if that cell is a
+    # demand cell of the instance, otherwise it is excluded and counted by reason (outside the grid, in a
+    # non-demand cell, in a demand cell of another sub-region).
+    # Solution taken from each stochastic run's final archive: primary = minimum f1 (ties: lower f2), secondary =
+    # minimum f2 (ties: lower f1). Greedy and the existing layout are evaluated as they are.
+    selections: [min_f1, min_f2]
+    # Per solution, unweighted over the events (each event counts once): mean and median t at the event cells,
+    # share of events with t <= model.coverage_threshold_min (15 min), mean A(t) = mean (g_i t_i)^2.
+    metrics: [mean_t, median_t, share_within_threshold, mean_A]
+    # Event-level paired comparison at the base level: per event, t under the NSGA-II (main arm) median-run
+    # solution vs t under the existing layout. Median run = the run whose primary solution has the median
+    # validation mean t; with 20 runs the lower median (10th of 20 in ascending order, ties by lower seed).
+    paired:
+      level: base
+      arm: main
+      algorithm: nsga2
+      against: existing
+      test: wilcoxon_signed_rank
+      alternative: two-sided
+      zero_method: wilcox      # zero differences are dropped; n with and without zeros is reported
+      pooled_and_per_instance: true
+      alpha: 0.05
+    # Uniform-w control: per instance, validation mean t of the primary solutions, nsga2_uniform_w (20 seeds) vs the
+    # main arm's NSGA-II (20 seeds); Holm across the 12 instances. Effect size A12 = P(t_risk > t_uniform)
+    # + 0.5 P(=) (below 0.5: the risk-weighted solutions respond faster to later fires).
+    uniform_w:
+      arm: nsga2_uniform_w
+      against_arm: main
+      algorithm: nsga2
+      metric: mean_t
+      selection: min_f1
+      test: mann_whitney_u
+      alternative: two-sided
+      correction: holm
+      correction_family: the 12 instances
+      alpha: 0.05
+  # Sequential timing: one worker, nothing else running; timing runs only (not used elsewhere).
+  timing:
+    instances: [R1_low, R4_high, mugla_ref]
+    methods: [ga, pso, nsga2, random_search, greedy]
+    seeds: [500, 501, 502]

@@ -801,9 +801,16 @@ class ArmConfig:
     budget: str = checked(Rule(f"one of {ARM_BUDGETS}", lambda v: v in ARM_BUDGETS))
     seeded_with: Optional[str] = checked(Rule("'greedy'", lambda v: v == "greedy"))
     main_tests: bool
+    instances: Optional[tuple[str, ...]]  # None = the Phase 6 instances; else scenario names (scenarios.yaml)
+    seeds: Optional[tuple[int, ...]]      # None = the Phase 6 seeds
 
     def __post_init__(self) -> None:
         _check_algorithms(self.algorithms, RUNNER_METHODS, "algorithms")
+        if self.instances is not None and (not self.instances or len(set(self.instances)) != len(self.instances)):
+            raise _Invalid("instances", f"needs distinct scenario names or null, got {list(self.instances)}")
+        if self.seeds is not None:
+            if not self.seeds or len(set(self.seeds)) != len(self.seeds) or min(self.seeds) < 0:
+                raise _Invalid("seeds", f"needs distinct seeds >= 0 or null, got {list(self.seeds)}")
         det = [a in DETERMINISTIC_METHODS for a in self.algorithms]
         if any(det) and not all(det):
             raise _Invalid("algorithms", "do not mix deterministic and stochastic methods in one arm")
@@ -841,6 +848,69 @@ class StatisticsConfig:
     alpha: Optional[float] = checked(Rule("a number in (0, 1)", lambda v: 0 < v < 1))
 
 
+VALIDATION_METRICS = ("mean_t", "median_t", "share_within_threshold", "mean_A")
+VALIDATION_SELECTIONS = ("min_f1", "min_f2")
+ALPHA = Rule("a number in (0, 1)", lambda v: 0 < v < 1)
+
+
+@dataclass(frozen=True)
+class PairedValidationConfig:
+    level: str = checked(NON_EMPTY)
+    arm: str = checked(NON_EMPTY)
+    algorithm: str = checked(NON_EMPTY)
+    against: str = checked(NON_EMPTY)
+    test: str = checked(Rule("'wilcoxon_signed_rank'", lambda v: v == "wilcoxon_signed_rank"))
+    alternative: str = checked(Rule("'two-sided'", lambda v: v == "two-sided"))
+    zero_method: str = checked(Rule("one of wilcox, pratt, zsplit", lambda v: v in ("wilcox", "pratt", "zsplit")))
+    pooled_and_per_instance: bool
+    alpha: float = checked(ALPHA)
+
+
+@dataclass(frozen=True)
+class UniformWValidationConfig:
+    arm: str = checked(NON_EMPTY)
+    against_arm: str = checked(NON_EMPTY)
+    algorithm: str = checked(NON_EMPTY)
+    metric: str = checked(Rule(f"one of {VALIDATION_METRICS}", lambda v: v in VALIDATION_METRICS))
+    selection: str = checked(Rule(f"one of {VALIDATION_SELECTIONS}", lambda v: v in VALIDATION_SELECTIONS))
+    test: str = checked(Rule("'mann_whitney_u'", lambda v: v == "mann_whitney_u"))
+    alternative: str = checked(Rule("'two-sided'", lambda v: v == "two-sided"))
+    correction: str = checked(Rule("'holm'", lambda v: v == "holm"))
+    correction_family: str = checked(NON_EMPTY)
+    alpha: float = checked(ALPHA)
+
+
+@dataclass(frozen=True)
+class ValidationConfig:
+    split: str = checked(NON_EMPTY)
+    selections: tuple[str, ...]
+    metrics: tuple[str, ...]
+    paired: PairedValidationConfig
+    uniform_w: UniformWValidationConfig
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.selections, VALIDATION_SELECTIONS, "selections")
+        _check_algorithms(self.metrics, VALIDATION_METRICS, "metrics")
+
+
+@dataclass(frozen=True)
+class TimingConfig:
+    instances: tuple[str, ...] = checked(NON_EMPTY)
+    methods: tuple[str, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.methods, ("ga", "nsga2", "pso", "random_search", "greedy"), "methods")
+        if not self.seeds or len(set(self.seeds)) != len(self.seeds):
+            raise _Invalid("seeds", f"needs distinct seeds, got {list(self.seeds)}")
+
+
+@dataclass(frozen=True)
+class Phase6cConfig:
+    validation: ValidationConfig
+    timing: TimingConfig
+
+
 @dataclass(frozen=True)
 class Phase6Config:
     construction: ConstructionConfig
@@ -851,6 +921,15 @@ class Phase6Config:
     metrics: MetricsConfig
     statistics: StatisticsConfig
     timing_pilot_seed: int = checked(NON_NEGATIVE)
+    phase6c: Phase6cConfig
+
+    def arm_instances(self, arm: str) -> tuple[str, ...]:
+        a = self.arms[arm]
+        return tuple(i.name for i in self.instances) if a.instances is None else a.instances
+
+    def arm_seeds(self, arm: str) -> tuple[int, ...]:
+        a = self.arms[arm]
+        return self.seeds if a.seeds is None else a.seeds
 
     def __post_init__(self) -> None:
         names = [i.name for i in self.instances]
@@ -866,6 +945,24 @@ class Phase6Config:
         main = [a for a in self.arms.values() if a.main_tests]
         if len(main) != 1:
             raise _Invalid("arms", "exactly one arm must have main_tests: true")
+        v = self.phase6c.validation
+        for key, arm in (("paired.arm", v.paired.arm), ("uniform_w.arm", v.uniform_w.arm),
+                         ("uniform_w.against_arm", v.uniform_w.against_arm)):
+            if arm not in self.arms:
+                raise _Invalid(f"phase6c.validation.{key}", f"{arm!r} is not an arm {list(self.arms)}")
+        if v.paired.against not in self.arms:
+            raise _Invalid("phase6c.validation.paired.against", f"{v.paired.against!r} is not an arm")
+        if v.paired.level not in self.construction.resource_levels:
+            raise _Invalid("phase6c.validation.paired.level", "not in construction.resource_levels")
+        groups = {"phase6 seeds": set(self.seeds), "phase6c.timing.seeds": set(self.phase6c.timing.seeds)}
+        for name, a in self.arms.items():
+            if a.seeds is not None:
+                groups[f"arms.{name}.seeds"] = set(a.seeds)
+        keys = list(groups)
+        for i, k1 in enumerate(keys):
+            for k2 in keys[i + 1:]:
+                if groups[k1] & groups[k2]:
+                    raise _Invalid(k2, f"seeds {sorted(groups[k1] & groups[k2])} also in {k1}; must be disjoint")
 
 
 # --------------------------------------------------------------------------
@@ -1256,9 +1353,22 @@ class ProjectConfig:
         alg = self.algorithms
         used = set(alg.tuning.seeds) | set(alg.budget_study.seeds) | set(alg.final_runs.seeds) | \
             set(alg.phase5b.budget_check.seeds) | set(alg.phase5b.seeded_pilot.seeds)
-        if used & set(p6.seeds):
-            raise ConfigError(file, "seeds", f"{sorted(used & set(p6.seeds))} were used for tuning or checks "
+        all_seeds = {"seeds": set(p6.seeds), "phase6c.timing.seeds": set(p6.phase6c.timing.seeds)}
+        all_seeds |= {f"arms.{n}.seeds": set(a.seeds) for n, a in p6.arms.items() if a.seeds is not None}
+        for key, sd in all_seeds.items():
+            if used & sd:
+                raise ConfigError(file, key, f"{sorted(used & sd)} were used for tuning or checks "
                                              f"({ALGORITHMS_FILE}); Phase 6 seeds must be disjoint")
+        for n, a in p6.arms.items():
+            bad = [i for i in a.instances or () if i not in self.scenarios.scenarios]
+            if bad:
+                raise ConfigError(file, f"arms.{n}.instances", f"{bad} not in {SCENARIOS_FILE} scenarios")
+            if a.seeds is not None and a.budget != "none" and len(a.seeds) != self.scenarios.experiment.n_runs:
+                raise ConfigError(file, f"arms.{n}.seeds", f"{len(a.seeds)} seeds, but experiment.n_runs = "
+                                                          f"{self.scenarios.experiment.n_runs}")
+        bad = [i for i in p6.phase6c.timing.instances if i not in self.scenarios.scenarios]
+        if bad:
+            raise ConfigError(file, "phase6c.timing.instances", f"{bad} not in {SCENARIOS_FILE} scenarios")
         B = self.scenarios.experiment.budget_evaluations
         if B is not None and max(p6.snapshot_at) > B:
             raise ConfigError(file, "snapshot_at", f"{max(p6.snapshot_at)} exceeds experiment.budget_evaluations ({B})")
