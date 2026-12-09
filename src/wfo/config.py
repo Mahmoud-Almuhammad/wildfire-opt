@@ -37,6 +37,7 @@ ALGORITHMS_FILE = "algorithms.yaml"
 SYNTHETIC_FILE = "synthetic.yaml"
 PATHS_FILE = "paths.yaml"
 RESOURCES_FILE = "resources.yaml"
+PHASE6_FILE = "phase6.yaml"
 
 
 # --------------------------------------------------------------------------
@@ -262,8 +263,15 @@ class BoundaryConfig:
 
 @dataclass(frozen=True)
 class SubRegionConfig:
+    """A group of districts (names as in admin.gpkg, layer districts) that forms one Phase 6 planning unit."""
+
     name: str = checked(NON_EMPTY)
-    admin_name: Optional[str]
+    label: str = checked(NON_EMPTY)
+    districts: tuple[str, ...] = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        if not self.districts or len(set(self.districts)) != len(self.districts):
+            raise _Invalid("districts", f"needs at least one district, no duplicates (got {list(self.districts)})")
 
 
 @dataclass(frozen=True)
@@ -294,6 +302,9 @@ class RegionConfig:
         names = [s.name for s in self.sub_regions]
         if len(names) != len(set(names)):
             raise _Invalid("sub_regions", f"duplicate sub-region names in {names}")
+        districts = [d for s in self.sub_regions for d in s.districts]
+        if len(districts) != len(set(districts)):
+            raise _Invalid("sub_regions", f"a district is in more than one sub-region: {districts}")
 
 
 # --------------------------------------------------------------------------
@@ -561,25 +572,10 @@ class Phase4Config:
 
 
 @dataclass(frozen=True)
-class ScenarioInstanceConfig:
-    name: str = checked(NON_EMPTY)
-    sub_region: Optional[str]
-    K_h: int = checked(NON_NEGATIVE)
-    K_a: int = checked(NON_NEGATIVE)
-    K_t: int = checked(NON_NEGATIVE)
-
-
-@dataclass(frozen=True)
 class ExperimentConfig:
     n_runs: int = checked(POSITIVE)
     budget_evaluations: Optional[int] = checked(POSITIVE)
     n_weight_vectors: Optional[int] = checked(POSITIVE)
-    instances: tuple[ScenarioInstanceConfig, ...]
-
-    def __post_init__(self) -> None:
-        names = [i.name for i in self.instances]
-        if len(names) != len(set(names)):
-            raise _Invalid("instances", f"duplicate instance names in {names}")
 
 
 @dataclass(frozen=True)
@@ -738,6 +734,117 @@ class AlgorithmsConfig:
         bad = [b for b in self.phase5b.budget_check.report_at if b % every]
         if bad:
             raise _Invalid("phase5b.budget_check.report_at", f"{bad} are not multiples of common.log_every_evaluations ({every})")
+
+
+# --------------------------------------------------------------------------
+# phase6.yaml
+# --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ConstructionConfig:
+    """Rules for building the Phase 6 sub-region instances from the reference scenario."""
+
+    reference_scenario: str = checked(NON_EMPTY)
+    resource_levels: dict[str, float] = checked(POSITIVE)
+    adjacency_tolerance_m: float = checked(NON_NEGATIVE)
+    min_candidates_per_type: int = checked(AT_LEAST_ONE)
+    min_validation_events: int = checked(NON_NEGATIVE)
+    validation_split: str = checked(NON_EMPTY)
+
+    def __post_init__(self) -> None:
+        if not self.resource_levels:
+            raise _Invalid("resource_levels", "needs at least one level")
+        factors = list(self.resource_levels.values())
+        if factors != sorted(factors) or len(set(factors)) != len(factors):
+            raise _Invalid("resource_levels", f"factors must be strictly increasing in the order given, got {factors}")
+
+
+@dataclass(frozen=True)
+class Phase6InstanceConfig:
+    name: str = checked(NON_EMPTY)
+    sub_region: str = checked(NON_EMPTY)
+    level: str = checked(NON_EMPTY)
+
+
+ARM_BUDGETS = ("B", "B_minus_greedy", "none")
+DETERMINISTIC_METHODS = ("greedy", "existing_anchored")
+RUNNER_METHODS = ("ga", "nsga2", "pso", "random_search") + DETERMINISTIC_METHODS
+
+
+@dataclass(frozen=True)
+class ArmConfig:
+    """One pre-registered arm: methods, budget rule, optional greedy-seeded start, role in the main tests."""
+
+    algorithms: tuple[str, ...]
+    budget: str = checked(Rule(f"one of {ARM_BUDGETS}", lambda v: v in ARM_BUDGETS))
+    seeded_with: Optional[str] = checked(Rule("'greedy'", lambda v: v == "greedy"))
+    main_tests: bool
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.algorithms, RUNNER_METHODS, "algorithms")
+        det = [a in DETERMINISTIC_METHODS for a in self.algorithms]
+        if any(det) and not all(det):
+            raise _Invalid("algorithms", "do not mix deterministic and stochastic methods in one arm")
+        if all(det) and (self.budget != "none" or self.seeded_with is not None):
+            raise _Invalid("budget", "deterministic methods take budget 'none' and no seeding")
+        if not any(det) and self.budget == "none":
+            raise _Invalid("budget", "stochastic methods need a budget rule")
+        if self.seeded_with is not None:
+            _check_algorithms(self.algorithms, ("ga", "nsga2"), "algorithms")
+            if self.budget != "B_minus_greedy":
+                raise _Invalid("budget", "a greedy-seeded arm uses 'B_minus_greedy'")
+        elif self.budget == "B_minus_greedy":
+            raise _Invalid("budget", "'B_minus_greedy' is only for a greedy-seeded arm")
+
+
+@dataclass(frozen=True)
+class MetricsConfig:
+    primary: str = checked(NON_EMPTY)
+    secondary: tuple[str, ...] = checked(NON_EMPTY)
+    greedy_relations: tuple[str, ...] = checked(NON_EMPTY)
+
+
+@dataclass(frozen=True)
+class StatisticsConfig:
+    metric: str = checked(NON_EMPTY)
+    per_instance_test: str = checked(NON_EMPTY)
+    per_instance_alternative: str = checked(NON_EMPTY)
+    per_instance_pairs: str = checked(NON_EMPTY)
+    correction: str = checked(NON_EMPTY)
+    correction_family: str = checked(NON_EMPTY)
+    effect_size: str = checked(NON_EMPTY)
+    across_instances_test: str = checked(NON_EMPTY)
+    across_instances_statistic: str = checked(NON_EMPTY)
+    post_hoc: str = checked(NON_EMPTY)
+    alpha: Optional[float] = checked(Rule("a number in (0, 1)", lambda v: 0 < v < 1))
+
+
+@dataclass(frozen=True)
+class Phase6Config:
+    construction: ConstructionConfig
+    instances: tuple[Phase6InstanceConfig, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    snapshot_at: tuple[int, ...] = checked(POSITIVE)
+    arms: dict[str, ArmConfig]
+    metrics: MetricsConfig
+    statistics: StatisticsConfig
+    timing_pilot_seed: int = checked(NON_NEGATIVE)
+
+    def __post_init__(self) -> None:
+        names = [i.name for i in self.instances]
+        if not names or len(names) != len(set(names)):
+            raise _Invalid("instances", f"needs distinct instance names, got {names}")
+        bad = [i.name for i in self.instances if i.level not in self.construction.resource_levels]
+        if bad:
+            raise _Invalid("instances", f"{bad}: level not in construction.resource_levels")
+        if not self.seeds or len(set(self.seeds)) != len(self.seeds):
+            raise _Invalid("seeds", f"needs distinct seeds, got {list(self.seeds)}")
+        if list(self.snapshot_at) != sorted(set(self.snapshot_at)):
+            raise _Invalid("snapshot_at", "must be strictly increasing")
+        main = [a for a in self.arms.values() if a.main_tests]
+        if len(main) != 1:
+            raise _Invalid("arms", "exactly one arm must have main_tests: true")
 
 
 # --------------------------------------------------------------------------
@@ -1051,6 +1158,12 @@ class OutputPathsConfig:
     phase5b_budget_real: str = checked(NON_EMPTY)
     phase5b_runs: str = checked(NON_EMPTY)
     district_stats: str = checked(NON_EMPTY)
+    phase6_instances: str = checked(NON_EMPTY)
+    phase6a_instances: str = checked(NON_EMPTY)
+    phase6a_subregions: str = checked(NON_EMPTY)
+    phase6a_summary: str = checked(NON_EMPTY)
+    phase6a_runs: str = checked(NON_EMPTY)
+    phase6_runs: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 
@@ -1082,6 +1195,7 @@ class ProjectConfig:
     synthetic: SyntheticConfig
     paths: PathsConfig
     resources: ResourcesConfig
+    phase6: Phase6Config
     config_dir: Path
 
     def __post_init__(self) -> None:
@@ -1102,6 +1216,28 @@ class ProjectConfig:
             if unknown:
                 raise ConfigError(self.config_dir / ALGORITHMS_FILE, key,
                                   f"{unknown} not in {SCENARIOS_FILE} scenarios {sorted(known)}")
+        self._check_phase6()
+
+    def _check_phase6(self) -> None:
+        p6, file = self.phase6, self.config_dir / PHASE6_FILE
+        if p6.construction.reference_scenario not in self.scenarios.scenarios:
+            raise ConfigError(file, "construction.reference_scenario", f"not in {SCENARIOS_FILE} scenarios")
+        regions = {s.name for s in self.region.sub_regions}
+        bad = [i.name for i in p6.instances if i.sub_region not in regions]
+        if bad:
+            raise ConfigError(file, "instances", f"{bad}: sub_region not in {REGION_FILE} sub_regions {sorted(regions)}")
+        if len(p6.seeds) != self.scenarios.experiment.n_runs:
+            raise ConfigError(file, "seeds", f"{len(p6.seeds)} seeds, but experiment.n_runs = "
+                                             f"{self.scenarios.experiment.n_runs} in {SCENARIOS_FILE}")
+        alg = self.algorithms
+        used = set(alg.tuning.seeds) | set(alg.budget_study.seeds) | set(alg.final_runs.seeds) | \
+            set(alg.phase5b.budget_check.seeds) | set(alg.phase5b.seeded_pilot.seeds)
+        if used & set(p6.seeds):
+            raise ConfigError(file, "seeds", f"{sorted(used & set(p6.seeds))} were used for tuning or checks "
+                                             f"({ALGORITHMS_FILE}); Phase 6 seeds must be disjoint")
+        B = self.scenarios.experiment.budget_evaluations
+        if B is not None and max(p6.snapshot_at) > B:
+            raise ConfigError(file, "snapshot_at", f"{max(p6.snapshot_at)} exceeds experiment.budget_evaluations ({B})")
 
     @property
     def root(self) -> Path:
@@ -1169,6 +1305,10 @@ def load_resources(path: str | os.PathLike | None = None) -> ResourcesConfig:
     return load_config(ResourcesConfig, _resolve(path, RESOURCES_FILE))
 
 
+def load_phase6(path: str | os.PathLike | None = None) -> Phase6Config:
+    return load_config(Phase6Config, _resolve(path, PHASE6_FILE))
+
+
 def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
     """Load every config file from ``config_dir`` (default: :func:`default_config_dir`)."""
     d = Path(config_dir) if config_dir is not None else default_config_dir()
@@ -1180,5 +1320,6 @@ def load_all(config_dir: str | os.PathLike | None = None) -> ProjectConfig:
         synthetic=load_synthetic(d / SYNTHETIC_FILE),
         paths=load_paths(d / PATHS_FILE),
         resources=load_resources(d / RESOURCES_FILE),
+        phase6=load_phase6(d / PHASE6_FILE),
         config_dir=d,
     )

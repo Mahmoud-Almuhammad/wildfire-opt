@@ -1,0 +1,78 @@
+# Phase 6 design, pre-registered 2026-12-09 before any Phase 6 run (decisions.md 2026-12-09, Phase 6a).
+# Any change after the first Phase 6 run goes to decisions.md with its reason.
+# Budget B: scenarios.yaml experiment.budget_evaluations. Algorithm settings: algorithms.yaml (tuned in Phase 5/5b).
+# Sub-region groups: region.yaml sub_regions.
+
+# Instance construction (python -m wfo.experiments.phase6a instances); the same rules for every sub-region:
+# * demand cells, candidates and existing facilities belong to the district whose polygon contains their centroid;
+#   demand cells within no district polygon go to the nearest district;
+# * demand = the sub-region's cells, w = the reference scenario's w renormalised to sum to 1 (no new KDE);
+# * candidates and existing facilities = those inside the sub-region (facilities outside are ignored: each
+#   sub-region is an independent planning unit);
+# * travel matrices, viewsheds, slope and vegetation are sliced from the reference instance, not recomputed;
+# * tower constraint c = coverage of the existing towers inside the sub-region (as for mugla_ref);
+# * K per type = round_half_up(level factor x reference K x the sub-region's share of total w), at least 1, at most
+#   the sub-region's candidates of that type; levels that round to the same K are separated by 1.
+construction:
+  reference_scenario: mugla_ref
+  resource_levels: {low: 0.5, base: 1.0, high: 1.5}
+  adjacency_tolerance_m: 1.0     # districts count as neighbours if their polygons are this close (shared OSM borders)
+  min_candidates_per_type: 2     # checks on each group (Phase 6a brief)
+  min_validation_events: 10
+  validation_split: val          # FIRMS events 2022-2025 (risk.yaml firms.validation_years)
+
+# The 12 instances = sub-region x resource level. Each is also a scenario in scenarios.yaml (K, normalisation).
+instances:
+  - {name: R1_low, sub_region: R1, level: low}
+  - {name: R1_base, sub_region: R1, level: base}
+  - {name: R1_high, sub_region: R1, level: high}
+  - {name: R2_low, sub_region: R2, level: low}
+  - {name: R2_base, sub_region: R2, level: base}
+  - {name: R2_high, sub_region: R2, level: high}
+  - {name: R3_low, sub_region: R3, level: low}
+  - {name: R3_base, sub_region: R3, level: base}
+  - {name: R3_high, sub_region: R3, level: high}
+  - {name: R4_low, sub_region: R4, level: low}
+  - {name: R4_base, sub_region: R4, level: base}
+  - {name: R4_high, sub_region: R4, level: high}
+
+# Disjoint from every tuning and check seed (algorithms.yaml: 0-29); the loader checks this.
+seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+# Every run saves its full archive at these total evaluation counts (greedy-seeded arm: greedy's evaluations
+# included, i.e. at algorithm evaluations snapshot - greedy's count).
+snapshot_at: [10000, 25000, 50000]
+
+# Arms. budget: B = experiment.budget_evaluations; B_minus_greedy = B minus greedy's evaluation count on the
+# instance; none = deterministic. main_tests: the one arm compared by the statistical tests below.
+arms:
+  main: {algorithms: [ga, pso, nsga2], budget: B, seeded_with: null, main_tests: true}
+  random: {algorithms: [random_search], budget: B, seeded_with: null, main_tests: false}
+  greedy: {algorithms: [greedy], budget: none, seeded_with: null, main_tests: false}
+  # existing layout = existing helibases and towers fixed, the rest greedy; only where K >= existing per type
+  existing: {algorithms: [existing_anchored], budget: none, seeded_with: null, main_tests: false}
+  # secondary arm, reported separately: one initial individual encodes greedy's selection (keys 1.0), the rest uniform
+  nsga2_greedy_seeded: {algorithms: [nsga2], budget: B_minus_greedy, seeded_with: greedy, main_tests: false}
+
+# Per run. hv = archive HV with the instance's fixed normalisation; f1_min / f2_min / f2_alt_min = best value in
+# the archive; dominating_greedy = archive points that dominate greedy's (f1, f2); mutually_nondominated_greedy =
+# archive points neither dominating, dominated by, nor equal to greedy's (relative tolerance 1e-9).
+metrics:
+  primary: hv
+  secondary: [f1_min, f2_min, archive_size, f2_alt_min]
+  greedy_relations: [dominating_greedy, mutually_nondominated_greedy]
+
+# Statistics (roadmap §2 item 4; decisions.md 2026-11-11), on the main arm.
+statistics:
+  metric: hv
+  per_instance_test: mann_whitney_u
+  per_instance_alternative: two-sided
+  per_instance_pairs: all pairs of main-arm algorithms   # GA-PSO, GA-NSGA-II, PSO-NSGA-II
+  correction: holm
+  correction_family: per instance (the 3 pairs)
+  effect_size: vargha_delaney_a12
+  across_instances_test: friedman
+  across_instances_statistic: median hv per algorithm and instance   # 12 blocks x 3 algorithms
+  post_hoc: nemenyi
+  alpha: null    # TODO(Phase 7): significance level, not given in the brief
+
+timing_pilot_seed: 100

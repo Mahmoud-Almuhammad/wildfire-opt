@@ -53,24 +53,36 @@ def dominating(F: np.ndarray, point, rtol: float = DOMINANCE_RTOL) -> np.ndarray
 
 
 class Recorder:
-    def __init__(self, ideal, nadir, ref, weights: np.ndarray, every: int, reference_points: dict | None = None):
+    """Archive + convergence log (every ``every`` evaluations) + full archive copies at ``snapshot_at``
+    (evaluation counts of this run). Batches are split at every such boundary, so both land exactly."""
+
+    def __init__(self, ideal, nadir, ref, weights: np.ndarray, every: int, reference_points: dict | None = None,
+                 snapshot_at=()):
         self.ideal, self.nadir, self.ref = np.asarray(ideal), np.asarray(nadir), tuple(ref)
         self.weights, self.every = weights, every
         self.reference_points = dict(reference_points or {})
+        self.snapshot_at = sorted({int(s) for s in snapshot_at if s > 0})
         self.archive = Archive()
         self.n = 0
         self.log: list[dict] = []
+        self.archives: dict[int, list[dict]] = {}
+
+    def _next_boundary(self) -> int:
+        b = (self.n // self.every + 1) * self.every
+        return min([b] + [s for s in self.snapshot_at if s > self.n])
 
     def __call__(self, sel: Selection, ev: Evaluation) -> None:
         start, m = 0, len(ev)
         while start < m:
-            take = min(m - start, (self.n // self.every + 1) * self.every - self.n)
+            take = min(m - start, self._next_boundary() - self.n)
             part = slice(start, start + take)
             self.archive.add(Selection(sel.heli[part], sel.engine[part], sel.tower[part]), ev.take(part))
             self.n += take
             start += take
             if self.n % self.every == 0:
                 self.log.append(self.snapshot())
+            if self.n in self.snapshot_at:
+                self.archives[self.n] = self.archive.records()
 
     def snapshot(self) -> dict:
         Fn = normalise(self.archive.F, self.ideal, self.nadir)
@@ -265,13 +277,18 @@ def scenario_normalisation(cfg, scenario: str) -> tuple[np.ndarray, np.ndarray]:
 
 def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: int | None, cfg,
         normalisation: tuple | None = None, overrides: dict | None = None, reference_points: dict | None = None,
-        seed_selection: dict | None = None) -> dict:
+        seed_selection: dict | None = None, snapshot_at=(), evaluation_offset: int = 0) -> dict:
     """Run one algorithm on ``instance`` with the scenario's K and normalisation (or ``normalisation`` =
     (ideal, nadir)). ``overrides``: replace fields of the algorithm's config (tuning). Budget is required for
     ga/nsga2/pso/random_search; greedy and existing-anchored ignore it and report their evaluation count.
     ``reference_points`` {name: (f1, f2)}: each checkpoint counts the archive points not dominated by (and not
     equal to) each point. ``seed_selection`` {type: indices} (ga, nsga2 only; diagnostic): the first individual
-    of every initial population encodes this selection (seed_keys), the rest are uniform random."""
+    of every initial population encodes this selection (seed_keys), the rest are uniform random.
+    ``snapshot_at``: total evaluation counts at which the full archive is saved (record key archive_snapshots);
+    ``evaluation_offset``: evaluations spent before this run and counted towards the total (the greedy-seeded arm
+    counts greedy's), so a snapshot at total s is taken after s - offset evaluations of this run. Totals that this
+    run does not reach (s - offset <= 0 or > budget) are listed under snapshots_not_reached. Deterministic methods
+    take no snapshots (their archive is one solution)."""
     import dataclasses
 
     if algorithm not in ALGORITHMS:
@@ -290,7 +307,12 @@ def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: in
         raise ValueError(f"{algorithm} needs a positive budget")
     counter = EvaluationCounter(budget=None if deterministic else budget, on_exhausted="raise")
     problem = Problem(instance, problem_params(cfg, scenario), counter=counter, name=scenario)
-    rec = Recorder(ideal, nadir, ac.hv_reference, weights, ac.log_every_evaluations, reference_points)
+    if evaluation_offset < 0:
+        raise ValueError("evaluation_offset must be >= 0")
+    wanted = {} if deterministic else {int(s): int(s) - evaluation_offset for s in snapshot_at}
+    reachable = {s: k for s, k in wanted.items() if 0 < k <= budget}
+    rec = Recorder(ideal, nadir, ac.hv_reference, weights, ac.log_every_evaluations, reference_points,
+                   snapshot_at=reachable.values())
     problem.observers.append(rec)
 
     t0 = time.perf_counter()
@@ -322,6 +344,9 @@ def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: in
         "best_per_weight": rec.best_per_weight(),
         "archive": rec.archive.records(),
         "convergence": rec.log,
+        "evaluation_offset": evaluation_offset,
+        "archive_snapshots": {str(s): rec.archives[k] for s, k in reachable.items()},
+        "snapshots_not_reached": sorted(set(wanted) - set(reachable)),
     }
 
 
