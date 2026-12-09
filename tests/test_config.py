@@ -15,6 +15,7 @@ LOADERS = {
     "synthetic.yaml": C.load_synthetic,
     "paths.yaml": C.load_paths,
     "resources.yaml": C.load_resources,
+    "phase6.yaml": C.load_phase6,
 }
 
 _DELETE = object()
@@ -55,12 +56,13 @@ def test_lists_become_tuples_and_configs_are_frozen():
 
 
 def test_todo_placeholders_are_none_and_require_raises():
-    scen = C.load_scenarios()
-    assert scen.experiment.budget_evaluations is None
+    p6 = C.load_phase6()
+    assert p6.statistics.alpha is None
     with pytest.raises(ConfigError) as exc:
-        C.require(scen.experiment.budget_evaluations, "scenarios.yaml", "experiment.budget_evaluations")
-    assert "scenarios.yaml" in str(exc.value)
-    assert "experiment.budget_evaluations" in str(exc.value)
+        C.require(p6.statistics.alpha, "phase6.yaml", "statistics.alpha")
+    assert "phase6.yaml" in str(exc.value)
+    assert "statistics.alpha" in str(exc.value)
+    scen = C.load_scenarios()
     assert C.require(scen.experiment.n_runs, "scenarios.yaml", "experiment.n_runs") == 20
 
 
@@ -109,7 +111,8 @@ INVALID_CASES = [
     ("region.yaml", "grid.cel_size_m", 1000, "grid.cel_size_m"),
     ("region.yaml", "crs", "EPSG:4326", "crs"),
     ("region.yaml", "crs", "not-a-crs", "crs"),
-    ("region.yaml", "sub_regions", [{"name": "a"}], "sub_regions[0].admin_name"),
+    ("region.yaml", "sub_regions", [{"name": "a", "label": "A"}], "sub_regions[0].districts"),
+    ("region.yaml", "sub_regions", [{"name": "a", "label": "A", "districts": ["x", "x"]}], "sub_regions[0].districts"),
     ("risk.yaml", "firms.train_years", [2021, 2012], "firms.train_years"),
     ("risk.yaml", "weights", {"form": "weighted", "background_share": 0.5, "fire_density": 0, "slope": 0,
                               "vegetation": 0, "slope_stat": "mean"}, "weights.fire_density"),

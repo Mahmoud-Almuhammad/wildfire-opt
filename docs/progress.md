@@ -1,13 +1,68 @@
 # Progress
 
 ## Current state
-**Phase 5 and the Phase 5b checks are done** as of 2026-12-09. **B is not fixed yet**: the Phase 5 rule now proposes
-**25,000** evaluations on synthetic_medium (after the grid-edge check changed NSGA-II pop to 400 and PSO clamp to
-0.3), while the same rule on mugla_ref would give **50,000**; Mahmud decides (`experiment.budget_evaluations` stays
-null + TODO). The pre-registered f2 check is still not triggered at 25,000: f2 stays. Per-district table for Phase 6
-in `results/summary/district_stats.csv`. 355 tests pass. Phase 6 has not been started.
+**Phase 6a is done** as of 2026-12-09: the Phase 6 design is fixed and pre-registered (`configs/phase6.yaml`),
+**B = 50,000** (`scenarios.yaml`), the 4 sub-regions pass their checks and the 12 instances are built. **4 of the 12
+instances are blocked** (R2_low, R3_low, R3_base: no feasible solution exists; R3_high: no random solution is feasible,
+so the normalisation rule fails) — Mahmud decides how to treat them. `make_all --dry-run`: 813 runnable runs on 8
+instances (1,217 with the blocked ones). Timing pilot: ≈ 1.4 h wall on 10 workers for the 813 runs (≈ 2.0 h for all
+1,217). 381 tests pass. The Phase 6 runs have not been started.
 
 ## Done
+### Phase 6a — Phase 6 design, instances, timing pilot — 2026-12-09
+- **Commands**: `python -m wfo.experiments.phase6a {subregions,instances [--check],timing [--jobs N],plan}` and
+  `python -m wfo.experiments.make_all [--dry-run] [--jobs N] [--instances ..] [--arms ..] [--seeds ..]`; results in
+  `results/summary/phase6a_summary.json`, `phase6a_instances.csv`, `results/figures/phase6a_subregions.png`;
+  instance files in `data/processed/phase6/R{1..4}.npz` (one per sub-region).
+- **Settings**: B = 50,000 for every Phase 6 instance (Phase 5 rule on mugla_ref gives 48,000); tuned settings kept
+  (GA pop 100, 1/n; PSO swarm 100, clamp 0.3; NSGA-II pop 400, 1/n); no further grid extension. Every stochastic run
+  saves its archive at 10,000 / 25,000 / 50,000 evaluations (runner `snapshot_at`; greedy-seeded arm at the same
+  total cost, greedy's evaluations included).
+- **Pre-registered arms** (`configs/phase6.yaml`, seeds 100–119, disjoint from all tuning/check seeds — checked by the
+  loader): main GA/PSO/NSGA-II at B; random search at B; greedy; existing layout where K ≥ existing; secondary
+  NSGA-II with a greedy-encoded initial individual at B − greedy's evaluations. Metrics: HV (primary), best f1, best
+  f2, archive size, best f2_alt, and per run the archive points dominating greedy and those mutually non-dominated
+  with greedy. Statistics: per instance Mann–Whitney U + Holm (3 pairs) + A12; Friedman + Nemenyi on median HV over
+  the instances. α not set yet (null + TODO).
+- **Sub-regions** (centroid in the OSM district polygon; the 39 cells outside every polygon go to the nearest
+  district: Marmaris 11, Datça 6, Milas 6, Fethiye 4, Köyceğiz 4, Bodrum 3, Dalaman 3, Ortaca 1, Seydikemer 1). All four
+  groups are contiguous, have ≥ 2 candidates per type and ≥ 10 validation events; no fix needed.
+
+  | group | districts | demand cells | share of w | candidates heli / engine / tower | existing heli / tower | events train / val |
+  |---|---|---|---|---|---|---|
+  | R1 West | Bodrum, Milas | 1,953 | 0.293 | 39 / 70 / 25 | 2 / 3 | 100 / 29 |
+  | R2 North | Menteşe, Yatağan, Kavaklıdere | 2,434 | 0.226 | 19 / 65 / 27 | 3 / 8 | 35 / 11 |
+  | R3 South | Marmaris, Datça, Ula, Köyceğiz | 2,691 | 0.211 | 20 / 71 / 39 | 3 / 10 | 29 / 12 |
+  | R4 East | Fethiye, Seydikemer, Dalaman, Ortaca | 2,744 | 0.271 | 27 / 90 / 37 | 4 / 7 | 55 / 13 |
+
+- **Instances** (K = round_half_up(f × mugla_ref K × share of w), f = 0.5 / 1 / 1.5, ≥ 1, ≤ candidates; c = coverage of
+  the sub-region's existing towers; no level separation was needed):
+
+  | instance | K h / a / t | c | best coverage with K_t towers (exact) | greedy f1 / f2 / evaluations | greedy feasible | existing layout | feasible reference solutions |
+  |---|---|---|---|---|---|---|---|
+  | R1_low | 2 / 4 / 4 | 0.517 | – | 20.49 / 553 / 953 | yes | yes | 164 |
+  | R1_base | 4 / 9 / 8 | 0.517 | – | 16.67 / 341 / 1,997 | yes | yes | 942 |
+  | R1_high | 5 / 13 / 12 | 0.517 | – | 15.84 / 305 / 2,771 | yes | yes | 1,002 |
+  | R2_low | 1 / 3 / 3 | 0.785 | 0.639 | 23.57 / 745 / 577 | **no** | no | – (blocked) |
+  | R2_base | 3 / 7 / 6 | 0.785 | – | 18.86 / 461 / 1,318 | yes | no | 4 |
+  | R2_high | 4 / 10 / 9 | 0.785 | – | 17.66 / 408 / 1,881 | yes | yes | 377 |
+  | R3_low | 1 / 3 / 3 | 0.748 | 0.512 | 26.89 / 903 / 704 | **no** | no | – (blocked) |
+  | R3_base | 3 / 6 / 6 | 0.748 | 0.686 | 20.17 / 521 / 1,494 | **no** | no | – (blocked) |
+  | R3_high | 4 / 9 / 9 | 0.748 | – | 18.50 / 435 / 2,088 | yes | no | 1 (blocked) |
+  | R4_low | 2 / 4 / 4 | 0.511 | – | 22.63 / 638 / 1,164 | yes | no | 11 |
+  | R4_base | 3 / 8 / 8 | 0.511 | – | 19.47 / 469 / 2,140 | yes | no | 830 |
+  | R4_high | 5 / 12 / 11 | 0.511 | – | 17.39 / 372 / 3,249 | yes | yes | 998 |
+
+  c was not changed. The blocked instances have normalisation null + TODO in scenarios.yaml; make_all skips them.
+- **make_all --dry-run**: 813 runnable runs (main 3 × 160, random 160, seeded NSGA-II 160, greedy 8, existing 5) on
+  8 instances, 40 M evaluations; 404 more on the 4 blocked instances; existing layout not defined on 7 instances.
+- **Timing pilot** (seed 100, full budget, R4_high largest and R1_low smallest by cells × ΣK, the 10 stochastic runs
+  in parallel on 10 workers; i7-13620H, 10 cores / 16 threads): per run GA 70–81 s, NSGA-II 78–83 s, seeded NSGA-II
+  78–82 s, PSO 30–47 s, random 22–45 s, greedy/existing < 1 s. Estimate (linear in cells × ΣK): 813 runs ≈ 13.6
+  worker-hours ≈ **1.4 h wall with 10 workers**; all 1,217 ≈ 20.2 worker-hours ≈ 2.0 h.
+- **Phase 5b finding re-checked** (decisions.md): unseeded NSGA-II seed 14 on mugla_ref does reach 17 points that
+  dominate greedy by 100,000 evaluations (not before ~52,000); GA and PSO never do.
+
 ### Phase 5b — checks before fixing B — 2026-12-09
 - **Command**: `python -m wfo.experiments.phase5b {edges,budget,seeded,districts} [--jobs N]` (settings in
   algorithms.yaml `phase5b`); results in `results/summary/phase5b_summary.json`, run logs in `results/runs/phase5b/`.
@@ -307,18 +362,37 @@ python -m wfo.experiments.phase5b edges --jobs 12
 python -m wfo.experiments.phase5b budget --jobs 15
 python -m wfo.experiments.phase5b seeded --jobs 10
 python -m wfo.experiments.phase5b districts
+# Phase 6a (instances ~2 min, timing ~3 min with --jobs 10)
+python -m wfo.experiments.phase6a subregions
+python -m wfo.experiments.phase6a instances
+python -m wfo.experiments.phase6a instances --check
+python -m wfo.experiments.phase6a timing --jobs 10
+python -m wfo.experiments.phase6a plan
+python -m wfo.experiments.make_all --dry-run
+# Phase 6 (not run yet): python -m wfo.experiments.make_all --jobs 10
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- **Decide B** (Mahmud): 25,000 by the Phase 5 rule on medium, 50,000 by the same rule on mugla_ref (Phase 5b);
-  then set `experiment.budget_evaluations`.
+- **Decide the 4 blocked Phase 6 instances** (Mahmud): R2_low, R3_low, R3_base (no feasible solution) and R3_high
+  (normalisation rule fails); see Open questions.
+- Set the significance level α (phase6.yaml statistics.alpha) before Phase 7.
+- Run Phase 6: `python -m wfo.experiments.make_all --jobs 10`, then the summary tables and figures (to be added to
+  make_all).
 - Check the exact Van Wagner (1969) citation before the paper.
-- Phase 6: K_a (placeholder 30) and the scenario grid.
+- K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
+- **Blocked Phase 6 instances**: K_t scaled by the share of w falls below the existing tower count in R2 (8) and R3
+  (10), while c is the coverage of all existing towers there. Options (not applied): (a) K_t ≥ the sub-region's
+  existing tower count (as in mugla_ref, where K_t = existing), scaling only K_h and K_a; (b) c from the existing
+  towers scaled to K_t; (c) keep the 8 runnable instances (Friedman with 8 blocks); (d) regroup districts. For
+  R3_high a feasible set exists but random sampling never hits it, so its normalisation would need another reference
+  set. R2_base (4 feasible reference solutions) and R4_low (11) have fragile nadir points.
+- **Greedy is strong on the sub-regions too?** Phase 6 will show; on mugla_ref only NSGA-II (1 of 5 runs, after
+  ~52k) dominated greedy unseeded.
 - **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
   Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
   if it can be obtained.

@@ -409,7 +409,7 @@ Format: date — decision — reason — status. Changes that deviate from the a
 - **Pre-registered f2 check at B = 20,000** (median over seeds 20–29): synthetic_medium NSGA-II 66.5 distinct
   non-dominated solutions, spreads 14.5 % (f1) / 19.4 % (f2) → **not triggered; f2 stays.** For information,
   mugla_ref: 14 solutions, spreads 0.7 % / 0.6 % (would trigger; not part of the rule).
-- **Status:** Active (B pending Mahmud's confirmation).
+- **Status:** Active (B fixed at 50,000 on 2026-12-09, Phase 6a).
 
 ## 2026-12-09 — Phase 5b decisions (Mahmud)
 - **Decision:** mugla_ref (whole province) will not be a Phase 6 test instance; the Phase 6 test instances will be
@@ -448,4 +448,68 @@ Format: date — decision — reason — status. Changes that deviate from the a
   district whose OSM polygon contains its centroid; items in no polygon form a row "(outside districts)": 39 demand
   cells (0.3 % of w) and 130 events (100 training, 30 validation), 129 of them outside the province (FIRMS events come
   from the province buffered by 15 km; 2026-12-05).
-- **Status:** Active (B pending Mahmud's confirmation).
+- **Status:** Active (B fixed at 50,000 on 2026-12-09, Phase 6a).
+
+## 2026-12-09 — Phase 6a: Phase 6 design fixed before any Phase 6 run (Mahmud)
+- **Decision (budget):** B = 50,000 evaluations for every Phase 6 instance (`scenarios.yaml`
+  experiment.budget_evaluations). Reason: the Phase 5b budget check on mugla_ref, the largest instance — NSGA-II at
+  20,000 reached only 92.5 % of its 100,000-evaluation HV and 99.5 % at 50,000; the Phase 5 rule (first checkpoint
+  within 1 %) gives 48,000 on mugla_ref (GA 48,000, NSGA-II 45,000, PSO 20,500). The sub-regions are smaller, so 50,000
+  is conservative for them. This replaces the 25,000 proposal from synthetic_medium.
+- **Decision (tuning closed):** the tuning grid was extended once, in Phase 5b; NSGA-II pop 400 vs 200 differs by less
+  than one IQR of median HV. The pre-registered rule (max median archive HV, ties by lower IQR) was applied and the
+  grid is not extended further, because tuning is not a contribution of the study. Settings: GA pop 100, mutation
+  1/n; PSO swarm 100, clamp 0.3; NSGA-II pop 400, mutation 1/n.
+- **Decision (pre-registered arms, `configs/phase6.yaml`):** main = GA, PSO, NSGA-II, seeds 100–119 (disjoint from
+  every tuning and check seed; the loader checks this), budget B; baselines = random search (B, same seeds), greedy
+  (deterministic, its evaluation count reported), existing layout (existing helibases and towers fixed, the rest
+  greedy; only where K ≥ the existing count per type). Every stochastic run saves its full archive at 10,000, 25,000
+  and 50,000 evaluations.
+- **Decision (greedy-seeded arm, secondary):** NSGA-II with one initial individual encoding greedy's selection
+  (selected candidates' keys 1.0, the rest uniform random), budget B − greedy's evaluations on that instance, same
+  seeds; snapshots at the same total cost (greedy's evaluations included). Reported separately, not in the main
+  Friedman test.
+- **Decision (metrics and statistics):** primary = archive HV with each instance's fixed normalisation; secondary =
+  best f1, best f2, archive size, best f2_alt; per run the number of archive points that dominate greedy and,
+  separately, the number that are mutually non-dominated with greedy (relative tolerance 1e-9). Per instance
+  Mann–Whitney U (two-sided) on HV for the three pairs of main-arm algorithms, Holm within the instance, Vargha–Delaney
+  A12; across instances Friedman + Nemenyi on the median HV per algorithm and instance (main arm). The significance
+  level is not set yet (phase6.yaml statistics.alpha null + TODO).
+- **Decision (sub-regions, `region.yaml`):** R1 West = Bodrum, Milas; R2 North = Menteşe, Yatağan, Kavaklıdere;
+  R3 South = Marmaris, Datça, Ula, Köyceğiz; R4 East = Fethiye, Seydikemer, Dalaman, Ortaca. Demand cells, candidates,
+  existing facilities and events belong to the district whose OSM polygon contains their centroid; the 39 demand
+  cells in no polygon go to the nearest district (Marmaris 11, Datça 6, Milas 6, Fethiye 4, Köyceğiz 4, Bodrum 3,
+  Dalaman 3, Ortaca 1, Seydikemer 1; median distance in phase6a_summary.json). Checks (all four groups pass):
+  contiguous in admin.gpkg (district polygons within 1 m count as neighbours), ≥ 2 candidates of each type,
+  ≥ 10 validation events (2022–2025): R1 29, R2 11, R3 12, R4 13.
+- **Decision (instance construction):** demand = the sub-region's cells with the mugla_ref w renormalised to sum to 1
+  (no new KDE); candidates and existing facilities = those inside the sub-region; travel matrices, viewsheds, slope and
+  vegetation are sliced from the mugla_ref instance, not recomputed; c = coverage of the existing towers inside the
+  sub-region; normalisation bounds by the mugla_ref procedure (1,000 random + greedy + existing-anchored where
+  defined), computed before any algorithm run. The f2 growth factor g_i is normalised by its mean over the
+  instance's cells (the Problem's rule for every instance), so f2 values are comparable only within an instance.
+- **Assumption / limitation (independence):** each sub-region is an independent planning unit. Facilities outside it
+  are ignored, although in practice a helicopter or engine from a neighbouring district can respond, and towers
+  outside it can see its cells. Results describe sub-region plans, not the province-wide network.
+- **Decision (resource levels):** K per type = round_half_up(f × mugla_ref K × the sub-region's share of total w),
+  f = 0.5 / 1 / 1.5 (low / base / high), at least 1, at most the candidates of the type; equal levels are separated by 1
+  (none needed). Count semantics (scenarios.yaml): K is the number of sites of a type in a solution; existing sites
+  are ordinary candidates (flagged, not fixed). In mugla_ref K_h 12 = existing helibases, K_t 28 = existing towers and
+  K_a 30 is a placeholder, so every K_a derives from that placeholder.
+- **Result (feasibility; c not changed, as instructed):** greedy is infeasible on R2_low, R3_low and R3_base. Exact
+  enumeration of all K_t-tower subsets shows that **no solution is feasible** there: the best K_t towers cover 0.639
+  (R2_low, K_t 3) and 0.512 / 0.686 (R3_low K_t 3, R3_base K_t 6) of w, below c = 0.785 (R2, 8 existing towers) and
+  0.748 (R3, 10 existing towers). R3_high is feasible (greedy coverage 0.783 ≥ 0.748) but none of the 1,000 random
+  solutions is, so the normalisation rule (≥ 2 feasible reference solutions) fails. Cause: K_t scaled by the share of
+  w falls below the existing tower count in R2 and R3 (R3 has 36 % of the towers but 21 % of w). These four instances
+  are **blocked** (scenarios.yaml normalisation null + TODO) until Mahmud decides; R2_base has only 4 feasible
+  reference solutions (3 random + greedy) and R4_low 11.
+- **Finding (Phase 5b, recorded for reporting; checked against the run files):** unseeded, on mugla_ref within
+  100,000 evaluations (seeds 10–14), GA and PSO produced no archive point that dominates greedy or is mutually
+  non-dominated with it. NSGA-II produced points mutually non-dominated with greedy (lower f2, higher f1) in 4 of 5
+  runs, first at 18,500–26,500 evaluations, and in **1 of 5 runs (seed 14) points that dominate greedy**: 17 at
+  100,000, largest gains f1 −0.032 min (−0.18 %) and f2 −9.5 min² (−2.3 %), not before ~52,000 evaluations (the first
+  checkpoint where its best f1 is below greedy's). So no unseeded run dominated greedy within 50,000 evaluations; the
+  Phase 6a brief's wording "no point dominating greedy within 100k" holds for GA and PSO only. Reports must
+  distinguish "dominates greedy" from "not dominated by greedy" (Phase 6 metrics record both).
+- **Status:** Active; the treatment of the four blocked instances is open.

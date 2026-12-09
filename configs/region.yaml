@@ -26,11 +26,14 @@ boundary:
   max_retries: 4
   retry_backoff_s: 10.0           # wait before retry k is retry_backoff_s * 2**(k-1)
 
-# TODO(Phase 6): sub-regions used to build problem instances. decisions.md
-# suggests Milas and Yatağan. District polygons are stored in
-# data/processed/admin.gpkg for this. Item format:
-#   - {name: milas, admin_name: Milas}
-sub_regions: []
+# Phase 6 sub-regions (decisions.md 2026-12-09, Phase 6a): groups of districts, names as in
+# data/processed/admin.gpkg (layer districts). Each group is one independent planning unit; the instances are
+# built by `python -m wfo.experiments.phase6a instances` (rules in phase6.yaml construction).
+sub_regions:
+  - {name: R1, label: West, districts: [Bodrum, Milas]}
+  - {name: R2, label: North, districts: [Menteşe, Yatağan, Kavaklıdere]}
+  - {name: R3, label: South, districts: [Marmaris, Datça, Ula, Köyceğiz]}
+  - {name: R4, label: East, districts: [Fethiye, Seydikemer, Dalaman, Ortaca]}
 
 grid:
   cell_size_m: 1000.0     # 1 km squares aligned to multiples of the cell size; 2000 for sensitivity (Phase 6)

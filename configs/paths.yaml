@@ -47,6 +47,12 @@ outputs:
   phase5b_budget_real: results/figures/phase5b_budget_real.png
   phase5b_runs: results/runs/phase5b                            # not committed
   district_stats: results/summary/district_stats.csv            # Phase 6 preparation: one row per district
+  phase6_instances: data/processed/phase6                       # one instance file per sub-region (<name>.npz)
+  phase6a_instances: results/summary/phase6a_instances.csv      # one row per Phase 6 instance
+  phase6a_subregions: results/figures/phase6a_subregions.png
+  phase6a_summary: results/summary/phase6a_summary.json
+  phase6a_runs: results/runs/phase6a                            # timing pilot (not committed)
+  phase6_runs: results/runs/phase6                              # make_all: <arm>/<instance>/<method>__seed<k>.json
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.
