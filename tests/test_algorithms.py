@@ -377,3 +377,77 @@ def test_jobs_do_not_change_results(cfg, tmp_path):
     drop = ("wall_time_s", "file")
     assert [{k: v for k, v in r.items() if k not in drop} for r in one] == \
         [{k: v for k, v in r.items() if k not in drop} for r in two]
+
+
+# ---------------------------------------------------------------- Phase 5b additions
+
+
+def test_dominance_helpers():
+    from wfo.algorithms.runner import dominating, not_dominated_by
+
+    F = np.array([[1.0, 5.0], [2.0, 2.0], [3.0, 1.0], [2.0, 3.0], [2.5, 2.5]])
+    assert dominating(F, (2.0, 3.0)).tolist() == [False, True, False, False, False]
+    # (2, 3) dominates (2.5, 2.5)? no (2.5 < 3); equals itself -> counted as dominated
+    assert not_dominated_by(F, (2.0, 3.0)) == 4
+    assert not_dominated_by(np.zeros((0, 2)), (1, 1)) == 0
+    # float noise (same selection evaluated singly vs in a batch) is neither an improvement nor a new point
+    noisy = np.array([[18.2856, 410.38 - 3.4e-13]])
+    assert not dominating(noisy, (18.2856, 410.38))[0] and not_dominated_by(noisy, (18.2856, 410.38)) == 0
+    assert dominating(np.array([[18.2856, 410.0]]), (18.2856, 410.38))[0]
+
+
+def test_seed_keys_decode_to_the_selection(cfg, medium):
+    from wfo.algorithms import baselines
+    from wfo.algorithms.runner import seed_keys
+
+    p = Problem(medium, problem_params(cfg, SCENARIO))
+    g = baselines.greedy(p)
+    x = seed_keys(p, g["selection"], np.random.default_rng(0).random(p.n_var))
+    sel = p.decode(x[None, :])
+    assert sel.row(0) == {t: sorted(v) for t, v in g["selection"].items()}
+    ev = p.evaluate(x[None, :])
+    assert (ev.f1[0], ev.f2[0]) == pytest.approx((g["f1"], g["f2"]), rel=1e-12)
+    with pytest.raises(ValueError):
+        seed_keys(p, g["selection"], np.ones(p.n_var))
+
+
+@pytest.mark.parametrize("alg", ["ga", "nsga2"])
+def test_seeded_run_evaluates_the_seed_and_tracks_reference_points(alg, cfg, medium):
+    from wfo.algorithms import baselines
+    from wfo.algorithms.runner import run as _run
+
+    g = baselines.greedy(Problem(medium, problem_params(cfg, SCENARIO)))
+    ref = {"greedy": [g["f1"], g["f2"]]}
+    rec = _run(alg, medium, SCENARIO, 0, 1000, cfg, overrides=SMALL[alg], reference_points=ref,
+               seed_selection=g["selection"])
+    assert rec["evaluations"] == 1000 and rec["run_info"]["seed_selection"] == g["selection"]
+    F = np.array([[a["f1"], a["f2"]] for a in rec["archive"]])
+    # the greedy point was evaluated: it is in the archive or dominated by an archive point
+    assert np.any(np.all(F <= np.array([g["f1"], g["f2"]]) * (1 + 1e-12), axis=1))
+    for c in rec["convergence"]:
+        assert c["not_dominated_by"]["greedy"] <= c["archive_size"]
+    last = rec["convergence"][-1]
+    assert (last["f1_min"], last["f2_min"]) == (F[:, 0].min(), F[:, 1].min())
+    plain = _run(alg, medium, SCENARIO, 0, 1000, cfg, overrides=SMALL[alg])
+    assert "not_dominated_by" not in plain["convergence"][-1]
+    with pytest.raises(ValueError):
+        _run("pso", medium, SCENARIO, 0, 100, cfg, overrides=SMALL["pso"], seed_selection=g["selection"])
+
+
+def test_district_table_totals(cfg):
+    from wfo.experiments.phase5b import district_table
+
+    out = cfg.paths.outputs
+    if not all(cfg.path(p).exists() for p in (out.admin, out.grid, out.candidates, out.firms_events, out.instance)):
+        pytest.skip("processed real data not built")
+    from wfo.model.instance import load_instance
+
+    table, info = district_table(cfg)
+    total = table[-1]
+    inst = load_instance(cfg.path(out.instance))
+    assert total["district"] == "total" and len(table) == 13 + 2
+    assert total["demand_cells"] == len(inst.w) and total["w_share"] == pytest.approx(1.0)
+    assert (total["heli_candidates"], total["engine_candidates"], total["tower_candidates"]) == \
+        (inst.n_heli, inst.n_engine, inst.n_tower)
+    assert (total["existing_heli"], total["existing_tower"]) == (int(inst.heli_existing.sum()), int(inst.tower_existing.sum()))
+    assert info["outside_events"]["n"] == table[-2]["events_train"] + table[-2]["events_val"]

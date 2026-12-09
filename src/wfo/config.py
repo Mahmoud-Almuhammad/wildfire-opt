@@ -678,6 +678,49 @@ class FinalRunsConfig:
     seeds: tuple[int, ...] = checked(NON_NEGATIVE)
 
 
+SEARCHERS = ("ga", "nsga2", "pso")
+
+
+def _check_algorithms(names: tuple[str, ...], allowed: tuple[str, ...], key: str) -> None:
+    bad = [n for n in names if n not in allowed]
+    if not names or bad or len(set(names)) != len(names):
+        raise _Invalid(key, f"needs distinct values from {allowed}, got {list(names)}")
+
+
+@dataclass(frozen=True)
+class BudgetCheckConfig:
+    """Phase 5b: HV / best objectives vs evaluations on a non-tuning scenario, reported at ``report_at``."""
+    scenario: str = checked(NON_EMPTY)
+    algorithms: tuple[str, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    max_evaluations: int = checked(POSITIVE)
+    report_at: tuple[int, ...] = checked(POSITIVE)
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.algorithms, SEARCHERS, "algorithms")
+        if not self.report_at or max(self.report_at) > self.max_evaluations:
+            raise _Invalid("report_at", f"needs values <= max_evaluations ({self.max_evaluations})")
+
+
+@dataclass(frozen=True)
+class SeededPilotConfig:
+    """Phase 5b diagnostic: one initial individual encodes the greedy selection."""
+    scenario: str = checked(NON_EMPTY)
+    algorithms: tuple[str, ...]
+    seeds: tuple[int, ...] = checked(NON_NEGATIVE)
+    budget: int = checked(POSITIVE)
+
+    def __post_init__(self) -> None:
+        _check_algorithms(self.algorithms, ("ga", "nsga2"), "algorithms")
+
+
+@dataclass(frozen=True)
+class Phase5bConfig:
+    edge_check: TuningGridConfig   # extra values, each tried alone with the other keys at the current choice
+    budget_check: BudgetCheckConfig
+    seeded_pilot: SeededPilotConfig
+
+
 @dataclass(frozen=True)
 class AlgorithmsConfig:
     encoding: str = checked(Rule(f"one of {ENCODINGS}", lambda v: v in ENCODINGS))
@@ -688,6 +731,13 @@ class AlgorithmsConfig:
     tuning: TuningConfig
     budget_study: BudgetStudyConfig
     final_runs: FinalRunsConfig
+    phase5b: Phase5bConfig
+
+    def __post_init__(self) -> None:
+        every = self.common.log_every_evaluations
+        bad = [b for b in self.phase5b.budget_check.report_at if b % every]
+        if bad:
+            raise _Invalid("phase5b.budget_check.report_at", f"{bad} are not multiples of common.log_every_evaluations ({every})")
 
 
 # --------------------------------------------------------------------------
@@ -997,6 +1047,10 @@ class OutputPathsConfig:
     phase5_convergence: str = checked(NON_EMPTY)
     phase5_fronts: str = checked(NON_EMPTY)
     phase5_runs: str = checked(NON_EMPTY)
+    phase5b_summary: str = checked(NON_EMPTY)
+    phase5b_budget_real: str = checked(NON_EMPTY)
+    phase5b_runs: str = checked(NON_EMPTY)
+    district_stats: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 
@@ -1041,7 +1095,9 @@ class ProjectConfig:
             )
         known = set(self.scenarios.scenarios)
         alg = self.algorithms
-        for key, names in (("tuning.scenario", (alg.tuning.scenario,)), ("final_runs.scenarios", alg.final_runs.scenarios)):
+        for key, names in (("tuning.scenario", (alg.tuning.scenario,)), ("final_runs.scenarios", alg.final_runs.scenarios),
+                           ("phase5b.budget_check.scenario", (alg.phase5b.budget_check.scenario,)),
+                           ("phase5b.seeded_pilot.scenario", (alg.phase5b.seeded_pilot.scenario,))):
             unknown = [n for n in names if n not in known]
             if unknown:
                 raise ConfigError(self.config_dir / ALGORITHMS_FILE, key,

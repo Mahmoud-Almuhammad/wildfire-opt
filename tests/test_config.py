@@ -152,6 +152,11 @@ INVALID_CASES = [
     ("algorithms.yaml", "tuning.grid.pso", {"inertia": [0.5]}, "tuning.grid.pso"),
     ("algorithms.yaml", "tuning.grid.ga", {"pop_size": []}, "tuning.grid.ga.pop_size"),
     ("algorithms.yaml", "budget_study.tolerance", 2.0, "budget_study.tolerance"),
+    ("algorithms.yaml", "phase5b.budget_check.algorithms", ["ga", "sa"], "phase5b.budget_check.algorithms"),
+    ("algorithms.yaml", "phase5b.budget_check.report_at", [10000, 200000], "phase5b.budget_check.report_at"),
+    ("algorithms.yaml", "phase5b.budget_check.report_at", [10250], "phase5b.budget_check.report_at"),
+    ("algorithms.yaml", "phase5b.seeded_pilot.algorithms", ["pso"], "phase5b.seeded_pilot.algorithms"),
+    ("algorithms.yaml", "phase5b.edge_check.nsga2", {"swarm_size": [200]}, "phase5b.edge_check.nsga2"),
     ("scenarios.yaml", "scenarios.mugla_ref.normalisation", {"ideal": [1.0, 2.0], "nadir": [3.0, 1.0]},
      "scenarios.mugla_ref.normalisation.nadir"),
     ("synthetic.yaml", "instances.small.n_rows", "14", "instances.small.n_rows"),
@@ -264,4 +269,10 @@ def test_phase5_values_loaded():
 def test_algorithms_scenarios_must_exist(config_dir):
     _mutate(config_dir / "algorithms.yaml", "tuning.scenario", "nowhere")
     with pytest.raises(ConfigError, match="tuning.scenario"):
+        C.load_all(config_dir)
+
+
+def test_phase5b_scenarios_must_exist(config_dir):
+    _mutate(config_dir / "algorithms.yaml", "phase5b.seeded_pilot.scenario", "nowhere")
+    with pytest.raises(ConfigError, match="phase5b.seeded_pilot.scenario"):
         C.load_all(config_dir)
