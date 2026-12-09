@@ -1,14 +1,69 @@
 # Progress
 
 ## Current state
-**Phase 5 (algorithms, tuning, budget proposal) is done** as of 2026-12-07, except that **B = 20,000 evaluations is
-proposed and awaits Mahmud's confirmation** (`experiment.budget_evaluations` stays null + TODO until then). GA,
-NSGA-II, PSO and the baselines run through one interface (`wfo.algorithms.runner.run`); `python -m
-wfo.experiments.phase5 {normalise,tune,budget,run,report}` reproduces everything. The pre-registered f2 check is not
-triggered: f2 stays. 342 tests pass. Phase 6 has not been started.
+**Phase 5 and the Phase 5b checks are done** as of 2026-12-09. **B is not fixed yet**: the Phase 5 rule now proposes
+**25,000** evaluations on synthetic_medium (after the grid-edge check changed NSGA-II pop to 400 and PSO clamp to
+0.3), while the same rule on mugla_ref would give **50,000**; Mahmud decides (`experiment.budget_evaluations` stays
+null + TODO). The pre-registered f2 check is still not triggered at 25,000: f2 stays. Per-district table for Phase 6
+in `results/summary/district_stats.csv`. 355 tests pass. Phase 6 has not been started.
 
 ## Done
+### Phase 5b — checks before fixing B — 2026-12-09
+- **Command**: `python -m wfo.experiments.phase5b {edges,budget,seeded,districts} [--jobs N]` (settings in
+  algorithms.yaml `phase5b`); results in `results/summary/phase5b_summary.json`, run logs in `results/runs/phase5b/`.
+- **Decisions** (decisions.md 2026-12-09): mugla_ref is not a Phase 6 test instance (sub-regions will be), so the
+  budget check on it does not leak; the ★ deviations were not reported to the instructor and are treated as accepted,
+  to be stated with reasons in the methods sections.
+- **Grid edges** (medium, seeds 0–9, 20,000): NSGA-II pop 400 wins (median HV 1.3768 vs 1.3718 at 200; < 1 IQR);
+  PSO clamp 0.3 (swarm 100) wins (1.2813 vs 1.2698 for swarm 200 / clamp 0.2 and 1.2576 before). **algorithms.yaml
+  updated: NSGA-II pop_size 400, PSO velocity_clamp 0.3.** Both are again at the edge of the values tried.
+- **Phase 5 reruns with the new settings** (phase5_summary.json, figures): budget study → first checkpoint within
+  1 %: GA 16,000, NSGA-II 21,000, PSO 18,000 → **proposed B 25,000** (was 20,000). Final runs at 25,000, medium:
+  NSGA-II HV 1.378 (archive 51.5, spreads 0.147 / 0.189), GA 1.360, PSO 1.275, random 1.114; f2 check not triggered.
+  mugla_ref at 25,000: greedy 1.210, NSGA-II 1.171, GA 1.126, PSO 1.019.
+- **Budget check on mugla_ref** (seeds 10–14, 100,000; `results/figures/phase5b_budget_real.png`; greedy f1 18.286,
+  f2 410.4, 26,966 evaluations):
+
+  | algorithm | evaluations | median HV | median best f1 | median best f2 | runs with a point not dominated by greedy |
+  |---|---|---|---|---|---|
+  | GA | 10k / 20k / 50k / 100k | 1.003 / 1.104 / 1.141 / 1.152 | 19.28 / 18.85 / 18.64 / 18.62 | 442.9 / 423.4 / 418.5 / 418.1 | 0 / 0 / 0 / 0 of 5 |
+  | PSO | 10k / 20k / 50k / 100k | 1.006 / 1.042 / 1.052 / 1.054 | 19.24 / 19.06 / 19.06 / 19.05 | 443.1 / 439.0 / 435.6 / 435.5 | 0 / 0 / 0 / 0 of 5 |
+  | NSGA-II | 10k / 20k / 50k / 100k | 1.025 / 1.143 / 1.229 / 1.235 | 19.24 / 18.66 / 18.31 / 18.30 | 439.3 / 415.5 / 400.5 / 399.0 | 0 / 1 / 4 / 4 of 5 |
+
+  The Phase 5 rule on mugla_ref would give B = 50,000 (GA 48,000, NSGA-II 45,000, PSO 20,500). NSGA-II needs ~25k to
+  beat greedy's f2 and gets within 0.1 % of greedy's f1 only at ~50k; GA and PSO never reach greedy.
+- **Greedy-seeded pilot** (diagnostic, mugla_ref, seeds 20–24, 20,000; greedy keys as first individual of every
+  initial population): archives with points dominating greedy GA 1 of 5, NSGA-II 1 of 5; largest gains f1 −0.084 min
+  (−0.46 %), f2 −8.45 min² (−2.06 %); in the other runs greedy's selection survives unimproved. A float-noise artefact
+  (same selection, batch vs single evaluation, ~3e-13) first showed up as "dominating"; dominance now uses a relative
+  tolerance of 1e-9.
+- **District table** (`results/summary/district_stats.csv`; centroid in the OSM district polygon):
+
+  | district | demand cells | share of w | existing heli / tower | candidates heli / engine / tower | events train / val |
+  |---|---|---|---|---|---|
+  | Bodrum | 503 | 0.119 | 1 / 1 | 12 / 21 / 8 | 55 / 10 |
+  | Dalaman | 517 | 0.058 | 0 / 4 | 3 / 18 / 10 | 12 / 1 |
+  | Datça | 333 | 0.023 | 0 / 1 | 3 / 14 / 8 | 5 / 2 |
+  | Fethiye | 824 | 0.067 | 3 / 3 | 11 / 24 / 12 | 7 / 5 |
+  | Kavaklıdere | 321 | 0.027 | 0 / 2 | 1 / 9 / 4 | 2 / 1 |
+  | Köyceğiz | 1,026 | 0.102 | 1 / 5 | 3 / 20 / 15 | 16 / 5 |
+  | Marmaris | 862 | 0.058 | 2 / 2 | 11 / 27 / 10 | 6 / 3 |
+  | Menteşe | 1,474 | 0.115 | 2 / 4 | 9 / 36 / 17 | 12 / 5 |
+  | Milas | 1,441 | 0.173 | 1 / 2 | 27 / 49 / 17 | 45 / 19 |
+  | Ortaca | 170 | 0.021 | 0 / 0 | 6 / 6 / 3 | 9 / 0 |
+  | Seydikemer | 1,224 | 0.124 | 1 / 0 | 7 / 42 / 12 | 27 / 7 |
+  | Ula | 449 | 0.027 | 0 / 2 | 3 / 10 / 6 | 2 / 2 |
+  | Yatağan | 639 | 0.084 | 1 / 2 | 9 / 20 / 6 | 21 / 5 |
+  | (outside districts) | 39 | 0.003 | 0 / 0 | 0 / 0 / 0 | 100 / 30 |
+  | total | 9,822 | 1 | 12 / 28 | 105 / 296 / 128 | 319 / 95 |
+
+  129 of the 130 events outside the districts lie outside the province (FIRMS buffer of 15 km).
+- **Tests**: dominance helpers incl. the float-noise case; greedy keys decode to the greedy selection and evaluate to
+  its (f1, f2); seeded GA / NSGA-II runs evaluate the seed and log reference-point counts; district table totals equal
+  the instance; Phase 5b config validation.
+
 ### Phase 5 — algorithms, tuning, budget proposal — 2026-12-07
+*(Tuned NSGA-II / PSO values, proposed B and final-run numbers below are superseded by Phase 5b above.)*
 - **Decisions** (decisions.md 2026-12-07, commit 497ef6a): f2 kept; f2_alt secondary metric only; pre-registered f2
   check; Deb's rules in all algorithms (penalty weight removed); tuning instance = synthetic_medium; greedy is a
   reference method reported with its evaluation count; HV reference (1.1, 1.1); PSO choices.
@@ -245,14 +300,20 @@ python -m wfo.experiments.phase4 --config-dir configs
 python -m wfo.experiments.phase5 normalise --check
 python -m wfo.experiments.phase5 tune --jobs 12
 python -m wfo.experiments.phase5 budget --jobs 12
-python -m wfo.experiments.phase5 run --budget 20000 --jobs 12
-python -m wfo.experiments.phase5 report --budget 20000
+python -m wfo.experiments.phase5 run --budget 25000 --jobs 12
+python -m wfo.experiments.phase5 report --budget 25000
+# Phase 5b (edges ~1 min, budget ~2 min, seeded ~1 min with --jobs 15)
+python -m wfo.experiments.phase5b edges --jobs 12
+python -m wfo.experiments.phase5b budget --jobs 15
+python -m wfo.experiments.phase5b seeded --jobs 10
+python -m wfo.experiments.phase5b districts
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- **Confirm B** (Mahmud): proposed 20,000 evaluations; then set `experiment.budget_evaluations`.
+- **Decide B** (Mahmud): 25,000 by the Phase 5 rule on medium, 50,000 by the same rule on mugla_ref (Phase 5b);
+  then set `experiment.budget_evaluations`.
 - Check the exact Van Wagner (1969) citation before the paper.
 - Phase 6: K_a (placeholder 30) and the scenario grid.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
@@ -261,17 +322,18 @@ python -m wfo.experiments.phase5 report --budget 20000
 - **Engine reach**: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
   Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road data
   if it can be obtained.
-- **Real-instance fronts are narrow**: on mugla_ref at B = 20,000 the NSGA-II fronts span < 1 % of the normalised
-  range and greedy dominates all GA/PSO results (Phase 5 above). The pre-registered check (medium) keeps f2; whether
-  B should differ for the real scenarios (529 variables vs 150) or algorithms should be compared with greedy at its
-  own evaluation count is open for Phase 6.
-- **Grid edges**: tuned NSGA-II pop (200) and PSO swarm/clamp (100, 0.2) are at the edge of the fixed grid.
+- **Real-instance fronts are narrow**: on mugla_ref the NSGA-II fronts span ~1 % of the normalised range, GA and
+  PSO never reach greedy within 100,000 evaluations, and NSGA-II beats greedy only after ~25–50k (Phase 5b). Seeding
+  with greedy helps in 1 of 5 runs per algorithm. How to report greedy (26,966 evaluations on mugla_ref) against the
+  algorithms at B is open for Phase 6; sub-region instances will be smaller than mugla_ref.
+- **Grid edges**: after the Phase 5b check, NSGA-II pop (400) and PSO clamp (0.3) are again at the edge of the values
+  tried; swarm 200 with clamp 0.3 was not tried.
 - **Feasibility**: only 9.9 % of random solutions meet the tower constraint on mugla_ref (c = existing coverage with
   K_t = existing count); algorithms need constraint handling that works with few feasible random starts.
 - **Helibase block 10 km** (105 candidates incl. 12 existing) and engine spacing 7 km (296) were chosen to hit the
   target ranges (decisions.md); confirm.
-- **Report to instructor**: the baseline w deviates from the approved proposal (slope and vegetation removed from
-  w; decisions.md 2026-12-05 ★), as do the statistical tests (decisions.md, pending ★).
+- **★ deviations** (baseline w; statistical tests): not reported to the instructor; treated as accepted and to be
+  stated with reasons in the methods sections (decisions.md 2026-12-09).
 - **Slope and vegetation** are out of w; Phase 4 may use them in A(t) as a cell-specific growth rate (option in
   decisions.md). Phase 6 sensitivity: h ∈ {3, 8} km, ε = 0.25, and the old weighted form.
 - **Synthetic helicopter times barely vary** on the 14 km `small` grid (T_h 10.1–14.8 min); the medium instance

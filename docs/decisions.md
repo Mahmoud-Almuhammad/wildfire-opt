@@ -19,7 +19,7 @@ Format: date — decision — reason — status. Changes that deviate from the a
 - **Status:** To be decided in Phase 2.
 
 - **Pending:** Target journal (shortlist: Fire / TJFS / PAJES).
-- **Pending ★:** Statistical tests changed from Wilcoxon signed-rank + Friedman to Mann–Whitney U + Holm + Vargha–Delaney A12 per instance, and Friedman + Nemenyi across ≥8–12 instances (roadmap §2, item 4). Report to instructor.
+- **Pending ★:** Statistical tests changed from Wilcoxon signed-rank + Friedman to Mann–Whitney U + Holm + Vargha–Delaney A12 per instance, and Friedman + Nemenyi across ≥8–12 instances (roadmap §2, item 4). ~~Report to instructor.~~ Not reported; treated as accepted and stated in the methods section (2026-12-09).
 - **To do:** Complete references [1], [2], [4] of the proposal (docs/literature.md §7).
 
 ## 2026-11-11 — Phase 1 (environment and repo)
@@ -409,4 +409,43 @@ Format: date — decision — reason — status. Changes that deviate from the a
 - **Pre-registered f2 check at B = 20,000** (median over seeds 20–29): synthetic_medium NSGA-II 66.5 distinct
   non-dominated solutions, spreads 14.5 % (f1) / 19.4 % (f2) → **not triggered; f2 stays.** For information,
   mugla_ref: 14 solutions, spreads 0.7 % / 0.6 % (would trigger; not part of the rule).
+- **Status:** Active (B pending Mahmud's confirmation).
+
+## 2026-12-09 — Phase 5b decisions (Mahmud)
+- **Decision:** mugla_ref (whole province) will not be a Phase 6 test instance; the Phase 6 test instances will be
+  sub-regions. Using mugla_ref for the Phase 5b budget check therefore does not leak into the test results.
+- **Status:** Active.
+
+- **Decision:** The course instructor was not informed of the deviations marked ★ (statistical tests, 2026-11-11;
+  baseline risk weight w, 2026-12-05). They are treated as accepted and will be stated, with their reasons, in the
+  methods section of the course report and of the paper. This replaces "report to instructor" for those entries.
+- **Status:** Active.
+
+## 2026-12-09 — Phase 5b, checks before B is fixed (Claude Code)
+- **Decision (grid edges, synthetic_medium, seeds 0–9, 20,000 evaluations, same rule as tuning):** NSGA-II pop 400
+  (median HV 1.3768, IQR 0.0067) beats pop 200 (1.3718, 0.0075) → **NSGA-II pop_size 400**; PSO clamp 0.3 with swarm
+  100 (1.2813, 0.0282) beats swarm 200 with clamp 0.2 (1.2698) and the old choice (1.2576) → **PSO velocity_clamp
+  0.3**, swarm stays 100. Both winners are again at the edge of the tried values; swarm 200 with clamp 0.3 was not
+  tried. Differences: NSGA-II less than one IQR, PSO about one IQR. algorithms.yaml updated.
+- **Consequence:** the Phase 5 budget study and final runs were rerun with the new settings (phase5_summary.json now
+  reflects them; the 2026-12-07 numbers are in git history, commit 4835bd7). **Proposed B on synthetic_medium is now
+  25,000** (first checkpoint within 1 %: GA 16,000, NSGA-II 21,000, PSO 18,000), replacing the 20,000 proposal.
+  Pre-registered f2 check at 25,000: 51.5 distinct solutions, spreads 14.7 % / 18.9 % → still not triggered.
+- **Result (budget check, mugla_ref, seeds 10–14, 100,000 evaluations):** median HV relative to 100k at 20k / 50k:
+  GA 0.958 / 0.990, PSO 0.989 / 0.999, NSGA-II 0.925 / 0.995. The Phase 5 rule applied to mugla_ref would give
+  50,000 (GA 48,000, NSGA-II 45,000, PSO 20,500). NSGA-II's best f1 approaches greedy's (18.30 vs 18.29 at 100k) and
+  its best f2 passes greedy's after ~25k (399.0 vs 410.4 at 100k); runs with an archive point not dominated by greedy:
+  NSGA-II 0 / 1 / 4 / 4 of 5 at 10k / 20k / 50k / 100k; GA and PSO 0 of 5 throughout.
+- **Decision:** "not dominated by greedy" and "dominates greedy" use a relative tolerance of 1e-9: the same selection
+  evaluated singly (greedy) and in a batch differs by ~3e-13 in f2, which otherwise counts as an improvement
+  (found in the seeded pilot). `wfo.algorithms.runner.DOMINANCE_RTOL`.
+- **Result (greedy-seeded pilot, diagnostic only, mugla_ref, seeds 20–24, 20,000 evaluations):** the greedy keys
+  (selected candidates 1.0, the others uniform random < 1) are the first individual of every initial population (GA:
+  each of the 5 sub-runs). Archives with points dominating greedy: GA 1 of 5, NSGA-II 1 of 5; largest gains f1
+  −0.084 min (−0.46 %), f2 −8.45 min² (−2.06 %). In the other 8 runs greedy's selection itself stays in the archive.
+  Greedy's own 26,966 evaluations are not counted in the budget.
+- **Decision (district table, results/summary/district_stats.csv):** a demand cell, candidate or event belongs to the
+  district whose OSM polygon contains its centroid; items in no polygon form a row "(outside districts)": 39 demand
+  cells (0.3 % of w) and 130 events (100 training, 30 validation), 129 of them outside the province (FIRMS events come
+  from the province buffered by 15 km; 2026-12-05).
 - **Status:** Active (B pending Mahmud's confirmation).

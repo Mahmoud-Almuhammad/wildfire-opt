@@ -23,7 +23,7 @@ ga:
   eliminate_duplicates: true      # pymoo default
 
 nsga2:
-  pop_size: 200                   # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid
+  pop_size: 400                   # Phase 5b edge check 2026-12-09 (phase5b_summary.json; was 200); edge again
   crossover_prob: 0.9
   crossover_eta: 15.0
   crossover_prob_var: 0.5
@@ -40,7 +40,7 @@ pso:
   c1: 1.49618
   c2: 1.49618
   swarm_size: 100                 # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid
-  velocity_clamp: 0.2             # Phase 5 tuning 2026-12-07 (phase5_tuning.csv); edge of the grid; max |v| per component (keys in [0, 1])
+  velocity_clamp: 0.3             # Phase 5b edge check 2026-12-09 (was 0.2); edge again; max |v| per component (keys in [0, 1])
   velocity_init: zero
 
 # Limited grid on the tuning instance only (Phase 5 brief); choose by median archive HV, ties -> lower IQR.
@@ -65,3 +65,25 @@ budget_study:
 final_runs:
   scenarios: [synthetic_medium, mugla_ref]
   seeds: [20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+
+# Phase 5b (2026-12-09): checks before B is fixed. `python -m wfo.experiments.phase5b {edges,budget,seeded,districts}`
+phase5b:
+  # Grid edges: each value is tried alone, the other key at the current choice; tuning scenario, seeds and budget;
+  # same selection rule as tuning (compared with the Phase 5 tuning rows).
+  edge_check:
+    ga: {}
+    nsga2: {pop_size: [400]}
+    pso: {swarm_size: [200], velocity_clamp: [0.3]}
+  # Budget check on the real reference scenario (not a Phase 6 test instance; decisions.md 2026-12-09).
+  budget_check:
+    scenario: mugla_ref
+    algorithms: [ga, pso, nsga2]
+    seeds: [10, 11, 12, 13, 14]            # first five budget-study seeds
+    max_evaluations: 100000
+    report_at: [10000, 20000, 50000, 100000]
+  # Diagnostic only (not part of the main comparison): one initial individual per population encodes greedy.
+  seeded_pilot:
+    scenario: mugla_ref
+    algorithms: [ga, nsga2]
+    seeds: [20, 21, 22, 23, 24]            # first five Phase 5 final-run seeds (unseeded runs to compare with)
+    budget: 20000

@@ -34,10 +34,29 @@ RANDOM_BATCH = 500        # random-search batch size (speed only)
 MAX_EMPTY_ASKS = 20       # stop a pymoo sub-run that keeps proposing only duplicates (never seen in practice)
 
 
+DOMINANCE_RTOL = 1e-9  # relative tolerance: the same selection evaluated singly or in a batch differs by ~1e-13
+
+
+def not_dominated_by(F: np.ndarray, point, rtol: float = DOMINANCE_RTOL) -> int:
+    """Number of rows of F (f1, f2) better than ``point`` by more than ``rtol`` (relative) in at least one
+    objective, i.e. neither dominated by nor equal to it."""
+    F, p = np.asarray(F, dtype=float).reshape(-1, 2), np.asarray(point, dtype=float)
+    return int(np.sum(np.any(F < p - rtol * np.abs(p), axis=1)))
+
+
+def dominating(F: np.ndarray, point, rtol: float = DOMINANCE_RTOL) -> np.ndarray:
+    """Boolean mask of the rows of F (f1, f2) that dominate ``point``: no worse in both objectives and better by
+    more than ``rtol`` (relative) in at least one (both comparisons with the same tolerance)."""
+    F, p = np.asarray(F, dtype=float).reshape(-1, 2), np.asarray(point, dtype=float)
+    tol = rtol * np.abs(p)
+    return np.all(F <= p + tol, axis=1) & np.any(F < p - tol, axis=1)
+
+
 class Recorder:
-    def __init__(self, ideal, nadir, ref, weights: np.ndarray, every: int):
+    def __init__(self, ideal, nadir, ref, weights: np.ndarray, every: int, reference_points: dict | None = None):
         self.ideal, self.nadir, self.ref = np.asarray(ideal), np.asarray(nadir), tuple(ref)
         self.weights, self.every = weights, every
+        self.reference_points = dict(reference_points or {})
         self.archive = Archive()
         self.n = 0
         self.log: list[dict] = []
@@ -60,6 +79,10 @@ class Recorder:
         out["spread_f1"], out["spread_f2"] = float(sp[0]), float(sp[1])
         out["best_per_weight"] = (scalarise(Fn, self.weights).min(axis=0).tolist() if len(Fn)
                                   else [None] * len(self.weights))
+        F = self.archive.F
+        out["f1_min"], out["f2_min"] = (float(F[:, 0].min()), float(F[:, 1].min())) if len(F) else (None, None)
+        if self.reference_points:
+            out["not_dominated_by"] = {k: not_dominated_by(F, p) for k, p in self.reference_points.items()}
         return out
 
     def best_per_weight(self) -> list[dict]:
@@ -78,7 +101,31 @@ class Recorder:
 # ---------------------------------------------------------------- pymoo drivers
 
 
-def _genetic_operators(gc, n_var: int):
+def seed_keys(problem: Problem, selection: dict, base: np.ndarray) -> np.ndarray:
+    """Random keys that decode to ``selection``: ``base`` (uniform in [0, 1)) with the selected candidates' keys
+    set to 1.0, i.e. above every other key."""
+    x = np.array(base, dtype=float)
+    if np.any(x >= 1.0):
+        raise ValueError("base keys must be < 1")
+    for t, idx in selection.items():
+        x[problem.offset[t] + np.asarray(idx, dtype=np.int64)] = 1.0
+    return x
+
+
+def _seeded_sampling(problem: Problem, selection: dict):
+    """pymoo uniform random sampling whose first individual is replaced by the keys of ``selection``."""
+    from pymoo.operators.sampling.rnd import FloatRandomSampling
+
+    class _Seeded(FloatRandomSampling):
+        def _do(self, pproblem, n_samples, *args, **kwargs):
+            X = super()._do(pproblem, n_samples, *args, **kwargs)
+            X[0] = seed_keys(problem, selection, X[0])
+            return X
+
+    return _Seeded()
+
+
+def _genetic_operators(gc, n_var: int, sampling=None):
     from pymoo.operators.crossover.sbx import SBX
     from pymoo.operators.mutation.pm import PM
     from pymoo.operators.sampling.rnd import FloatRandomSampling
@@ -88,7 +135,7 @@ def _genetic_operators(gc, n_var: int):
     k = require(gc.mutation_prob_var_per_n, ALGORITHMS_FILE, "mutation_prob_var_per_n")
     return dict(
         pop_size=int(require(gc.pop_size, ALGORITHMS_FILE, "pop_size")),
-        sampling=FloatRandomSampling(),
+        sampling=sampling if sampling is not None else FloatRandomSampling(),
         crossover=SBX(prob=gc.crossover_prob, eta=gc.crossover_eta, prob_var=gc.crossover_prob_var),
         mutation=PM(prob=gc.mutation_prob, eta=gc.mutation_eta, prob_var=min(1.0, k / n_var)),
         eliminate_duplicates=gc.eliminate_duplicates,
@@ -150,10 +197,14 @@ def _sub_seeds(seed: int, M: int) -> list[int]:
     return [int(s.generate_state(1)[0]) for s in np.random.SeedSequence(seed).spawn(M)]
 
 
-def _run_ga(problem, cfg, seed, budget, ideal, nadir, weights):
+def _sampling(problem, seed_selection):
+    return None if seed_selection is None else _seeded_sampling(problem, seed_selection)
+
+
+def _run_ga(problem, cfg, seed, budget, ideal, nadir, weights, seed_selection=None):
     from pymoo.algorithms.soo.nonconvex.ga import GA
 
-    ops = _genetic_operators(cfg.algorithms.ga, problem.n_var)
+    ops = _genetic_operators(cfg.algorithms.ga, problem.n_var, _sampling(problem, seed_selection))
     caps = split_budget(budget, len(weights))
     subs = [_PymooSubRun(GA(**ops), _pymoo_problem(problem, ideal, nadir, w), s, c)
             for w, s, c in zip(weights, _sub_seeds(seed, len(weights)), caps)]
@@ -161,10 +212,10 @@ def _run_ga(problem, cfg, seed, budget, ideal, nadir, weights):
     return {"pop_size": ops["pop_size"], "sub_budgets": caps, "sub_used": [s.used for s in subs]}
 
 
-def _run_nsga2(problem, cfg, seed, budget, ideal, nadir, weights):
+def _run_nsga2(problem, cfg, seed, budget, ideal, nadir, weights, seed_selection=None):
     from pymoo.algorithms.moo.nsga2 import NSGA2
 
-    ops = _genetic_operators(cfg.algorithms.nsga2, problem.n_var)
+    ops = _genetic_operators(cfg.algorithms.nsga2, problem.n_var, _sampling(problem, seed_selection))
     sub = _PymooSubRun(NSGA2(**ops), _pymoo_problem(problem, ideal, nadir), seed, budget)
     _interleave([sub], problem.counter)
     return {"pop_size": ops["pop_size"]}
@@ -213,14 +264,20 @@ def scenario_normalisation(cfg, scenario: str) -> tuple[np.ndarray, np.ndarray]:
 
 
 def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: int | None, cfg,
-        normalisation: tuple | None = None, overrides: dict | None = None) -> dict:
+        normalisation: tuple | None = None, overrides: dict | None = None, reference_points: dict | None = None,
+        seed_selection: dict | None = None) -> dict:
     """Run one algorithm on ``instance`` with the scenario's K and normalisation (or ``normalisation`` =
     (ideal, nadir)). ``overrides``: replace fields of the algorithm's config (tuning). Budget is required for
-    ga/nsga2/pso/random_search; greedy and existing-anchored ignore it and report their evaluation count."""
+    ga/nsga2/pso/random_search; greedy and existing-anchored ignore it and report their evaluation count.
+    ``reference_points`` {name: (f1, f2)}: each checkpoint counts the archive points not dominated by (and not
+    equal to) each point. ``seed_selection`` {type: indices} (ga, nsga2 only; diagnostic): the first individual
+    of every initial population encodes this selection (seed_keys), the rest are uniform random."""
     import dataclasses
 
     if algorithm not in ALGORITHMS:
         raise ValueError(f"unknown algorithm '{algorithm}'; choose from {ALGORITHMS}")
+    if seed_selection is not None and algorithm not in ("ga", "nsga2"):
+        raise ValueError(f"seed_selection is only implemented for ga and nsga2, not {algorithm}")
     if overrides:
         section = getattr(cfg.algorithms, algorithm)
         alg_cfg = dataclasses.replace(cfg.algorithms, **{algorithm: dataclasses.replace(section, **overrides)})
@@ -233,7 +290,7 @@ def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: in
         raise ValueError(f"{algorithm} needs a positive budget")
     counter = EvaluationCounter(budget=None if deterministic else budget, on_exhausted="raise")
     problem = Problem(instance, problem_params(cfg, scenario), counter=counter, name=scenario)
-    rec = Recorder(ideal, nadir, ac.hv_reference, weights, ac.log_every_evaluations)
+    rec = Recorder(ideal, nadir, ac.hv_reference, weights, ac.log_every_evaluations, reference_points)
     problem.observers.append(rec)
 
     t0 = time.perf_counter()
@@ -244,7 +301,10 @@ def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: in
         extra = {"result": _strip(baselines.existing_anchored(problem))}
     else:
         driver = {"ga": _run_ga, "nsga2": _run_nsga2, "pso": _run_pso, "random_search": _run_random}[algorithm]
-        extra = driver(problem, cfg, seed, budget, ideal, nadir, weights)
+        kw = {} if seed_selection is None else {"seed_selection": seed_selection}
+        extra = driver(problem, cfg, seed, budget, ideal, nadir, weights, **kw)
+        if seed_selection is not None:
+            extra["seed_selection"] = {t: [int(i) for i in v] for t, v in seed_selection.items()}
     wall = time.perf_counter() - t0
     if not rec.log or rec.log[-1]["evaluations"] != rec.n:
         rec.log.append(rec.snapshot())
@@ -256,6 +316,7 @@ def run(algorithm: str, instance: Instance, scenario: str, seed: int, budget: in
         "evaluations": counter.n_evaluations, "evaluations_observed": rec.n, "wall_time_s": wall,
         "config": _algorithm_config(cfg, algorithm), "run_info": extra,
         "normalisation": {"ideal": ideal.tolist(), "nadir": nadir.tolist(), "hv_reference": list(ac.hv_reference)},
+        "reference_points": {k: [float(v) for v in p] for k, p in (reference_points or {}).items()},
         "hv": final["hv"], "archive_size": final["archive_size"],
         "spread": {"f1": final["spread_f1"], "f2": final["spread_f2"]},
         "best_per_weight": rec.best_per_weight(),

@@ -55,15 +55,15 @@ def _job(spec: dict) -> dict:
 
     cfg, inst = _context(spec["config_dir"], spec["scenario"])
     rec = run(spec["algorithm"], inst, spec["scenario"], spec["seed"], spec["budget"], cfg,
-              overrides=spec.get("overrides"))
+              overrides=spec.get("overrides"), reference_points=spec.get("reference_points"),
+              seed_selection=spec.get("seed_selection"))
     rec["tag"] = spec.get("tag", "")
     out = Path(spec["out"])
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
     return {k: rec[k] for k in ("algorithm", "scenario", "seed", "budget", "evaluations", "hv", "archive_size",
                                 "spread", "best_per_weight", "wall_time_s")} | {
-        "tag": rec["tag"], "convergence": [(c["evaluations"], c["hv"]) for c in rec["convergence"]],
-        "file": spec["out"]}
+        "tag": rec["tag"], "convergence": rec["convergence"], "file": spec["out"]}
 
 
 def run_jobs(specs: list[dict], jobs: int) -> list[dict]:
@@ -87,8 +87,8 @@ def run_jobs(specs: list[dict], jobs: int) -> list[dict]:
 # ---------------------------------------------------------------- summary file
 
 
-def _update_summary(cfg, key: str, value) -> None:
-    path = cfg.path(cfg.paths.outputs.phase5_summary)
+def _update_summary(cfg, key: str, value, path=None) -> None:
+    path = cfg.path(path or cfg.paths.outputs.phase5_summary)
     data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     data[key] = value
     data["updated_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -229,7 +229,7 @@ def cmd_budget(cfg, args) -> int:
         rows = []
         for r in results:
             if r["algorithm"] == alg:
-                d = dict(r["convergence"])
+                d = {c["evaluations"]: c["hv"] for c in r["convergence"]}
                 rows.append([d[c] for c in checkpoints])
         curves[alg] = np.asarray(rows)
     prop = propose_budget({a: curves[a] for a in SEARCHERS}, checkpoints, bs.tolerance, bs.round_to)
