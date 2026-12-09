@@ -1394,6 +1394,12 @@ class OutputPathsConfig:
     phase6c_fig_map: str = checked(NON_EMPTY)
     phase6c_fig_uniform_w: str = checked(NON_EMPTY)
     phase6c_timing_runs: str = checked(NON_EMPTY)
+    phase6d_instances: str = checked(NON_EMPTY)
+    phase6d_runs: str = checked(NON_EMPTY)
+    phase6d_sensitivity: str = checked(NON_EMPTY)
+    phase6d_regret: str = checked(NON_EMPTY)
+    phase6d_summary: str = checked(NON_EMPTY)
+    phase6d_figure: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 
