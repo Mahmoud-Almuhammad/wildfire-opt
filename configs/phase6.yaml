@@ -165,3 +165,63 @@ phase6c:
     instances: [R1_low, R4_high, mugla_ref]
     methods: [ga, pso, nsga2, random_search, greedy]
     seeds: [500, 501, 502]
+
+# Phase 7 post hoc analyses (recorded 2026-12-10 before any Phase 6d result; decisions.md 2026-12-10, Phase 6d).
+# Reason: in Phase 6c the 20 seeds of an arm reach only 1-10 distinct validation mean t values per instance, so
+# seed-level tests treat optimiser repetitions as independent samples (pseudo-replication) and say nothing about
+# other samples of fires. These analyses are labelled post hoc; the seed-level Mann-Whitney results stay in the report,
+# described as consistency across optimiser runs.
+phase7_post_hoc:
+  # Solutions: median-run min-f1 solution (Phase 6c rule: lower median of validation mean t, ties by lower seed);
+  # greedy and the existing layout as they are. w: risk = the Phase 6 instance, uniform = its <instance>_uw twin.
+  pairs:
+    - {name: nsga2_risk_vs_uniform, a_arm: main, a_algorithm: nsga2, a_w: risk,
+       b_arm: nsga2_uniform_w, b_algorithm: nsga2, b_w: uniform}
+    - {name: greedy_risk_vs_uniform, a_arm: greedy, a_algorithm: greedy, a_w: risk,
+       b_arm: greedy, b_algorithm: greedy, b_w: uniform}
+    - {name: nsga2_vs_existing, a_arm: main, a_algorithm: nsga2, a_w: risk,
+       b_arm: existing, b_algorithm: existing_anchored, b_w: risk}
+    - {name: greedy_vs_existing, a_arm: greedy, a_algorithm: greedy, a_w: risk,
+       b_arm: existing, b_algorithm: existing_anchored, b_w: risk}
+  # (a) per validation event: t(a) - t(b); Wilcoxon signed-rank per instance (where both solutions exist) and pooled
+  # over the 4 base instances.
+  event_test: {test: wilcoxon_signed_rank, alternative: two-sided, zero_method: wilcox, pooled_level: base}
+  # (b) bootstrap over validation events of the difference in mean validation t, per instance and pooled over the
+  # base instances; events resampled with replacement within each sub-region; percentile CI.
+  bootstrap:
+    resamples: 10000
+    stratify: sub_region
+    interval: percentile
+    level: 0.95
+    seed: null   # TODO(Phase 7): fix the bootstrap seed before running
+
+# Phase 6d sensitivity analyses (pre-registered 2026-12-10 before any Phase 6d computation; decisions.md
+# 2026-12-10, Phase 6d). Each scenario changes one parameter of the main setting and keeps everything else (K per
+# instance, candidates, existing sites, validation events and their mapping). c stays "coverage of the existing towers"
+# and is recomputed under the scenario's w. Normalisation bounds per scenario and instance by the Phase 6b procedure.
+# kind: matrices = T_h recomputed from the instance coordinates; rebuild = T_a recomputed on the cached road network
+# (same graph, same candidates); weights = w recomputed on the same grid and training events, then sliced and
+# renormalised per sub-region; rerun = model parameter only, same matrices; reevaluate = changes only threshold
+# metrics, no new runs; rebuild_all = grid, candidates and instances rebuilt (run: false = cost estimate only).
+phase6d:
+  instances: [R1_base, R2_base, R3_base, R4_base]
+  algorithms: [ga, pso, nsga2, random_search]   # tuned settings (algorithms.yaml), B = experiment.budget_evaluations
+  deterministic: [greedy, existing_anchored]
+  seeds: [600, 601, 602, 603, 604, 605, 606, 607, 608, 609]
+  scenarios:
+    heli_225: {kind: matrices, parameter: helicopter_speed_kmh, value: 225.0, run: true}       # resources.yaml
+    engine_good: {kind: rebuild, parameter: engine_speed_condition, value: good, run: true}     # decisions 2026-12-05
+    engine_poor: {kind: rebuild, parameter: engine_speed_condition, value: poor, run: true}
+    slope_no_cap: {kind: rerun, parameter: slope_cap_deg, value: null, run: true}               # scenarios.yaml
+    kde_h3: {kind: weights, parameter: kde_bandwidth_m, value: 3000.0, run: true}               # decisions 2026-12-05
+    kde_h8: {kind: weights, parameter: kde_bandwidth_m, value: 8000.0, run: true}
+    background_025: {kind: weights, parameter: background_share, value: 0.25, run: true}
+    w_weighted: {kind: weights, parameter: weights_form, value: weighted, run: true}
+    density_detections: {kind: weights, parameter: density_unit, value: detections, run: true}  # decisions 2026-12-05
+    delta_none_5: {kind: rerun, parameter: delta_none_min, value: 5.0, run: true}               # scenarios.yaml
+    delta_none_15: {kind: rerun, parameter: delta_none_min, value: 15.0, run: true}
+    threshold_20: {kind: reevaluate, parameter: threshold_min, value: 20.0, run: true}          # scenarios.yaml
+    grid_2km: {kind: rebuild_all, parameter: cell_size_m, value: 2000.0, run: false}            # region.yaml
+  # Not defined anywhere in the project documents, so not run (listed in decisions.md): another slope cap value; a
+  # lower helicopter speed; risk weights a, b, c other than the earlier form; other vegetation scores; another slope
+  # coefficient of A(t).
