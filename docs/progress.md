@@ -1,12 +1,53 @@
 # Progress
 
 ## Current state
-**Phase 6c is done** as of 2026-12-10: out-of-sample validation on the 2022–2025 events, existing-layout comparison,
-uniform-w control (240 NSGA-II runs), descriptive scale case on mugla_ref (82 runs) and sequential timing. The full
-Phase 6 design (`make_all`) is complete: **1,554 runs** (4 existing-layout runs not defined at the low level). Next:
-Phase 6d sensitivity analyses, then Phase 7 statistical tests (main arm). 416 tests pass.
+**Phase 6d is done** as of 2026-12-10: one-at-a-time sensitivity analyses on the 4 base instances (11 scenarios run,
+1,848 runs; threshold_20 re-evaluated from the main runs; grid 2 km estimated only, waiting for Mahmud's decision).
+The Phase 7 post hoc analyses are pre-registered (decisions.md 2026-12-10, Phase 6d). Next: Phase 7 statistical
+tests. 426 tests pass.
 
 ## Done
+### Phase 6d — sensitivity analyses — 2026-12-10
+- **Pre-registration first** (commit 16b5651, before any Phase 6d computation): `configs/phase6.yaml` sections
+  `phase7_post_hoc` and `phase6d`, decisions.md 2026-12-10 (Phase 6d). Results: decisions.md 2026-12-10 (Phase 6d
+  results).
+- **Commands**: `python -m wfo.experiments.phase6d {prepare, run --jobs N, report}`. Changed instances in
+  `data/processed/phase6d/<scenario>/R{1..4}_base.npz`; runs in `results/runs/phase6d/` (not committed). Outputs
+  `results/summary/phase6d_sensitivity.csv` (one row per scenario × instance, incl. the main row),
+  `phase6d_regret.csv`, `phase6d_summary.json`; figure `results/figures/phase6d_sensitivity.png`.
+- **Reproduction check**: w, T_h and T_a recomputed with the main settings equal mugla_ref exactly; all 44
+  scenario-instances pass the gates.
+- **Classes**: matrices (heli_225), rebuild of T_a (engine_good, engine_poor), weights (kde_h3, kde_h8,
+  background_025, w_weighted, density_detections), rerun (slope_no_cap, delta_none_5, delta_none_15), re-evaluation
+  (threshold_20), not run (grid_2km).
+- **Results** (validation mean t gain of the NSGA-II median-run min-f1 solution over the existing layout, %):
+
+| scenario | R1_base | R2_base | R3_base | R4_base | mean Jaccard (3 types) |
+|---|---|---|---|---|---|
+| main | 13.0 | 14.7 | 6.5 | 16.8 | 1.00 |
+| heli_225 | 12.8 | 13.6 | 7.3 | 19.0 | 0.80 |
+| engine_good | 13.4 | 14.7 | 2.4 | 14.6 | 0.84 |
+| engine_poor | 12.2 | 14.7 | 6.3 | 19.5 | 0.82 |
+| slope_no_cap | 13.0 | 16.2 | 6.5 | 16.1 | 0.72 |
+| kde_h3 | 12.2 | 16.2 | 6.5 | 17.3 | 0.72 |
+| kde_h8 | 9.0 | 16.2 | 6.5 | 16.1 | 0.72 |
+| background_025 | 12.5 | 16.4 | 10.8 | 17.3 | 0.71 |
+| w_weighted | 9.3 | 12.4 | −0.6 | 13.1 | 0.46 |
+| density_detections | 4.0 | 0.6 | 2.6 | 14.3 | 0.53 |
+| delta_none_5 | 6.6 | 11.0 | 1.9 | 10.8 | 0.80 |
+| delta_none_15 | 17.9 | 17.8 | 10.6 | 20.2 | 0.75 |
+| threshold_20 | 13.0 | 14.7 | 6.5 | 16.8 | 1.00 |
+
+- Ranking NSGA-II > GA > PSO > random by median HV in all 48 scenario-instance pairs (τ-b = 1 everywhere).
+  Greedy beats the existing layout on validation in 48/48 pairs, NSGA-II in 47/48. Regret of the main solution: f1
+  −0.7 to +5.7 %, validation mean t −14.2 to +4.7 % (negative: the main solution is faster on the validation
+  events; largest under detection-based density and the weighted form). Details in decisions.md.
+- **grid 2 km cost estimate** (no rebuild): Phase 3 at 1 km took 88 s (viewsheds 67 s); Phase 2 build time was not
+  logged; preparing one instance took ~2 s; the 168 runs would take at most ~11 min sequentially (1 km R4_high
+  timings). The main cost is code: a config-directory variant of the Phase 2/3/6 builders with redirected outputs
+  (helibase candidates and event mapping change with the cells, so Jaccard and regret are not defined for
+  helibases).
+
 ### Phase 6c — validation, existing layout, uniform-w control, scale case, timing — 2026-12-09/10
 - **Pre-registration first** (commit 1bea068, before any Phase 6c computation): `configs/phase6.yaml` (arms
   `nsga2_uniform_w`, `scale`, `scale_existing`; section `phase6c`) and decisions.md 2026-12-09 (Phase 6c), which also
@@ -499,21 +540,26 @@ python -m wfo.experiments.phase6c run --jobs 10      # make_all: uniform-w contr
 python -m wfo.experiments.make_all --dry-run         # full design: 1,554 runs complete
 python -m wfo.experiments.phase6c timing             # run with nothing else running
 python -m wfo.experiments.phase6c report
+# Phase 6d (prepare ~2 min, run ~20 min with --jobs 10, report ~1 min)
+python -m wfo.experiments.phase6d prepare            # reproduction check, changed instances, bounds, gates
+python -m wfo.experiments.phase6d run --jobs 10
+python -m wfo.experiments.phase6d report
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- Phase 6d: sensitivity analyses (detection delay, slope cap, threshold, w variants; decisions.md).
-- Phase 7: statistical tests (α = 0.05), tables and figures; make_all should regenerate them from the run files.
+- Decide on the grid 2 km sensitivity scenario (cost estimate in Phase 6d).
+- Phase 7: statistical tests (α = 0.05), the pre-registered post hoc event-level analyses (bootstrap seed still a TODO in phase6.yaml), tables and figures; make_all should regenerate them from the run files.
 - Check the exact Van Wagner (1969) citation before the paper.
 - K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
 
 ## Open questions
-- **Uniform-w test reading**: the pre-registered Mann–Whitney test over seeds treats the validation events as fixed;
-  an event-level comparison (e.g. bootstrap over events, risk-w vs uniform-w median runs) would address the sampling
-  of fires. Not in the pre-registered design; decide for Phase 7.
+- **Uniform-w test reading**: decided (decisions.md 2026-12-10, Phase 6d): Phase 7 adds event-level Wilcoxon tests
+  and a bootstrap over events as post hoc analyses; the seed-level Mann–Whitney results are described as
+  consistency across optimiser runs.
+- **Grid 2 km**: not run; waiting for Mahmud's decision (cost estimate in Phase 6d).
 - **Reference sets at low/base levels**: the tower-anchored reference solutions use exactly the existing towers
   (K_t = existing), so the nadir there reflects helibase/engine variation only; HV is still comparable within an
   instance.

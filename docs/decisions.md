@@ -700,3 +700,44 @@ before any Phase 6c computation.
   median-run solution evaluated under the scenario's model, f1 and validation mean t relative to the scenario's own
   median-run solution (%, with its feasibility under the scenario's constraint).
 - **Status:** Active.
+
+## 2026-12-10 — Phase 6d: sensitivity results (descriptive, no tests) and implementation notes
+- **Reproduction first.** Before any scenario was built, `phase6d prepare` recomputed w (training events, h = 5 km,
+  ε = 0.5), T_h (148 km/h) and T_a (medium road speeds, cached OSM graph) with the main settings: all three equal the
+  mugla_ref arrays exactly (max |difference| 0). Changed inputs are recomputed at province level the same way and
+  sliced into the 4 base sub-regions by cell and candidate id (w renormalised per sub-region); c is recomputed as
+  the existing towers' coverage under the scenario's w (changes only in the w scenarios). All 44 scenario-instances
+  pass the Phase 6b gates (1,002–1,660 feasible reference solutions). Bounds per scenario-instance were fixed in
+  `prepare`, before any run.
+- **Runs:** 11 scenarios × 4 instances × (4 algorithms × 10 seeds 600–609 + greedy + existing layout) = 1,848 runs,
+  B = 50,000, tuned settings, all complete. threshold_20 re-evaluates the main Phase 6 runs (no new runs). grid 2 km
+  not run (cost estimate in `phase6d_summary.json` → prepare.grid_2km_estimate; decision pending).
+- **The "main" reference row** uses the Phase 6 runs (20 seeds 100–119); the scenarios use 10 seeds. The main
+  median-run seeds reproduce Phase 6c (R1 111, R2 104, R3 112, R4 119).
+- **Results (descriptive):**
+  - Algorithm ranking by median archive HV is NSGA-II > GA > PSO > random search in all 48 scenario-instance pairs
+    (Kendall's τ-b = 1 against the main ranking in 48/48; NSGA-II first in 48/48). Margins of NSGA-II over GA are
+    0.005–0.042 in HV.
+  - In-sample, greedy and the NSGA-II median-run min-f1 solution have lower f1 than the existing layout in all 48
+    pairs (NSGA-II 3.3–18.7 %, median 6.4 %; greedy 0.5–18.3 %, median 5.2 %).
+  - On the validation events (mean t, unweighted), greedy is faster than the existing layout in 48/48 pairs
+    (0.6–19.7 %, median 9.9 %) and the NSGA-II solution in 47/48 (−0.6 to 20.2 %, median 12.9 %); the exception is
+    the earlier weighted w form on R3_base (−0.6 %, i.e. 0.1 min slower). The gains are smallest under the
+    detection-based density (NSGA-II 0.6–4.0 % on R1–R3) and δ_none = 5 min (1.9–11.0 %) and largest under
+    δ_none = 15 min (10.6–20.2 %): a larger penalty for cells without tower coverage widens the gap to the existing
+    layout. NSGA-II is faster than greedy on the validation events in 36/48 pairs.
+  - Solution stability (Jaccard, main NSGA-II median-run solution vs the scenario's): median 1.0 for helibases and
+    towers and 0.56 for engines; the w-form and detection-density scenarios change the most (mean Jaccard over
+    types 0.46 and 0.53), the travel-time and δ scenarios the least (0.75–0.84).
+  - Regret of the main solution under each scenario's model: in-sample f1 −0.7 to +5.7 % (largest under
+    detection-based density on R2, 5.7 %); validation mean t −14.2 to +4.7 %. The main solution stays feasible
+    under every scenario's tower constraint. Negative values occur because the scenario's median run is chosen by
+    validation mean t, not by f1; under the weighted form and the detection-based density the main solution is
+    faster on the validation events than the scenario's own (−2.7 to −14.2 %), consistent with the Phase 2b
+    calibration that selected the event-based density_background w.
+  - T = 20 min changes only the threshold metrics: the share of validation events reached within T improves over
+    the existing layout by 0–33 percentage points.
+- **Reading.** These are one-at-a-time changes on the 4 base instances, 10 seeds each, with no tests; they show the
+  direction and size of the changes, not significance. The validation events are the same 56 (R1 24, R2 10, R3 12,
+  R4 10) in every scenario.
+- **Status:** Active.

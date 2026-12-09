@@ -67,6 +67,12 @@ outputs:
   phase6c_fig_map: results/figures/phase6c_map_{instance}.png   # one per base instance
   phase6c_fig_uniform_w: results/figures/phase6c_uniform_w.png
   phase6c_timing_runs: results/runs/phase6c_timing              # timing runs (not committed, not used elsewhere)
+  phase6d_instances: data/processed/phase6d                     # <scenario>/<sub-region>.npz (changed inputs only)
+  phase6d_runs: results/runs/phase6d                            # <scenario>/<instance>/<method>[__seed<k>].json
+  phase6d_sensitivity: results/summary/phase6d_sensitivity.csv  # per scenario x instance
+  phase6d_regret: results/summary/phase6d_regret.csv
+  phase6d_summary: results/summary/phase6d_summary.json
+  phase6d_figure: results/figures/phase6d_sensitivity.png
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.
