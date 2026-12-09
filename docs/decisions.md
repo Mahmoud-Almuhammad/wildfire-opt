@@ -512,4 +512,40 @@ Format: date — decision — reason — status. Changes that deviate from the a
   checkpoint where its best f1 is below greedy's). So no unseeded run dominated greedy within 50,000 evaluations; the
   Phase 6a brief's wording "no point dominating greedy within 100k" holds for GA and PSO only. Reports must
   distinguish "dominates greedy" from "not dominated by greedy" (Phase 6 metrics record both).
-- **Status:** Active; the treatment of the four blocked instances is open.
+- **Status:** Superseded for the count rule and the blocked instances by 2026-12-09, Phase 6b; the rest stays active.
+
+## 2026-12-09 — Phase 6b: count rule anchored on the existing network (Mahmud; implemented by Claude Code)
+- **Decision:** the Phase 6a count rule (every K scaled by the sub-region's share of w) produced infeasible
+  instances: K_t fell below the existing tower count (R2: 8, R3: 10 towers) while c is the coverage of the whole
+  existing tower network of the sub-region. It is replaced by a rule anchored on the existing network, consistent with
+  mugla_ref (K_h = existing helibases, K_t = existing towers): base K_h = existing helibases, K_t = existing towers,
+  K_a = round_half_up(30 × share of total w); low K_h, K_a = round_half_up(0.5 × base), at least 1, K_t = existing;
+  high K_h, K_a = round_half_up(1.5 × base), K_t = round_half_up(1.5 × existing towers); at most the candidates of the
+  type; levels whose factors differ but round to the same K are separated by 1 (not needed). For K_a the factor
+  multiplies the unrounded base 30 × share (Mahmud, 2026-12-09: the literal "0.5 × rounded base" would give R1 5/14
+  and R2 4/11 engines at low/high instead of 4/13 and 3/10); the designed equality of K_t at low and base is not
+  separated. Counts (K_h/K_a/K_t, low / base / high): R1 1/4/3, 2/9/3, 3/13/5; R2 2/3/8, 3/7/8, 5/10/12; R3 2/3/10,
+  3/6/10, 5/9/15; R4 2/4/7, 4/8/7, 6/12/11. The base levels add up to mugla_ref's 12/30/28. c is unchanged.
+- **Meaning of the levels:** low = cut in helibases and engines; base = relocation at the size of the existing
+  network; high = expansion. Towers never fall below the existing count, because c is defined by the existing network.
+- **Assumption:** engine counts are still derived from mugla_ref's placeholder K_a = 30 (no OGM data yet); this is a
+  stated assumption of the study.
+- **Decision (normalisation reference set, all 12 instances):** 1,000 uniform random solutions (seed 0, feasible
+  ones kept) + 1,000 random solutions whose tower part is the existing towers (plus random extra towers when
+  K_t > existing; helibase and engine parts uniform; seed 1) + greedy + the existing layout where defined. Reason:
+  uniform random solutions are rarely feasible when K_t equals the existing tower count (R1 23/1000, R3 0/1000).
+  These evaluations are preprocessing and count toward no algorithm's budget. At the low and base levels (K_t =
+  existing) the tower-anchored solutions all use exactly the existing towers, so apart from the uniform ones the
+  feasible reference set varies only helibases and engines.
+- **Decision (existing layout):** existing helibases and towers fixed, greedy chooses the rest; defined where
+  K_h ≥ existing helibases and K_t ≥ existing towers, i.e. at the base and high levels (8 instances), not at low.
+- **Decision (numerical tolerance of the tower constraint):** a selection that sees exactly the cells of the existing
+  network has coverage equal to c, but the two sums differ by ~1e-16 (summation order), which made the existing
+  layout "infeasible" on R1_base and R2_base and all 1,000 tower-anchored solutions on R1. A shortfall of at most
+  1e-12 now counts as g = 0 (`wfo.model.problem.COVERAGE_ATOL`). The Phase 5 normalisation bounds recompute unchanged.
+- **Decision:** α = 0.05, two-sided, for Mann–Whitney U with Holm (within each instance over the 3 pairs) and for
+  Nemenyi (Friedman / Nemenyi on the main arm only).
+- **Result (gates, all passed before any Phase 6 run):** greedy feasible on all 12 instances, existing layout
+  feasible on all 8 where defined, 1,001–1,998 feasible reference solutions per instance (≥ 500), finite bounds with
+  nadir > ideal in both objectives, 389 tests pass (phase6b_summary.json gates).
+- **Status:** Active.

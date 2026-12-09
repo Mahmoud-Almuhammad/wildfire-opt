@@ -37,6 +37,10 @@ ON_EXHAUSTED = ("raise", "stop")
 # Batch evaluation works on (rows x n_cells) float64 arrays of about this size, so they stay in the CPU cache
 # (on the real instance 4-8 rows were ~2.5x faster than 400 rows); speed only, not a model parameter.
 CHUNK_BYTES = 512 * 2**10
+# Float tolerance of the tower constraint: a selection that sees exactly the cells of the existing network has
+# coverage == c, but the two sums can differ by ~1e-16 (summation order), which made it "infeasible". A shortfall of
+# at most this much counts as g = 0 (decisions.md 2026-12-09, Phase 6b). Not a model parameter (w sums to 1).
+COVERAGE_ATOL = 1e-12
 
 
 class BudgetExhausted(RuntimeError):
@@ -294,7 +298,9 @@ class Problem:
         f2[no_vehicle] = np.inf
         f2_alt = (t > p.threshold_min) @ self.w
         coverage = seen @ self.w
-        return Evaluation(f1, f2, f2_alt, coverage, self.coverage_min - coverage)
+        g = self.coverage_min - coverage
+        g[(g > 0.0) & (g <= COVERAGE_ATOL)] = 0.0
+        return Evaluation(f1, f2, f2_alt, coverage, g)
 
     # ---------------------------------------------------------------- greedy support
     def addition_f1(self, heli, engine, tower) -> list[tuple[str, np.ndarray, np.ndarray]]:

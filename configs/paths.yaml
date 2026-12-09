@@ -48,9 +48,12 @@ outputs:
   phase5b_runs: results/runs/phase5b                            # not committed
   district_stats: results/summary/district_stats.csv            # Phase 6 preparation: one row per district
   phase6_instances: data/processed/phase6                       # one instance file per sub-region (<name>.npz)
-  phase6a_instances: results/summary/phase6a_instances.csv      # one row per Phase 6 instance
+  phase6a_instances: results/summary/phase6a_instances.csv      # Phase 6a record (rejected count rule)
   phase6a_subregions: results/figures/phase6a_subregions.png
   phase6a_summary: results/summary/phase6a_summary.json
+  phase6b_instances: results/summary/phase6b_instances.csv      # one row per Phase 6 instance (count rule of Phase 6b)
+  phase6b_summary: results/summary/phase6b_summary.json
+  phase6b_sanity: results/summary/phase6b_sanity.csv            # per instance x arm x method: sanity summary of the runs
   phase6a_runs: results/runs/phase6a                            # timing pilot (not committed)
   phase6_runs: results/runs/phase6                              # make_all: <arm>/<instance>/<method>__seed<k>.json
   candidates_log: data/interim/candidates_build.log

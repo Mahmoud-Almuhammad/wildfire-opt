@@ -1,20 +1,17 @@
 """Phase 6a: sub-regions, instance construction and timing pilot (phase6.yaml; region.yaml sub_regions).
 
     python -m wfo.experiments.phase6a subregions             checks per group + map (phase6a_subregions.png)
-    python -m wfo.experiments.phase6a instances [--check]    instance files, K, c, greedy, normalisation, CSV
     python -m wfo.experiments.phase6a timing [--jobs N]      one seed per arm on the largest / smallest instance
     python -m wfo.experiments.phase6a plan                   make_all --dry-run counts -> summary
 
-`instances` prints the scenarios.yaml entries (K, normalisation) of the 12 instances; `--check` recomputes them
-and compares with scenarios.yaml. Results go to results/summary/phase6a_summary.json (one key per command) and
-phase6a_instances.csv.
+Instances are built by `python -m wfo.experiments.phase6b instances` (count rule of Phase 6b); the Phase 6a
+instance table (phase6a_instances.csv, rejected count rule) is kept as a record. Results go to
+results/summary/phase6a_summary.json (one key per command).
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
-import dataclasses
 import json
 import logging
 import sys
@@ -24,12 +21,10 @@ import numpy as np
 
 from wfo.config import default_config_dir, load_all
 from wfo.experiments.phase5 import _update_summary
-from wfo.model.problem import ENGINE, HELI, TOWER, TYPES
+from wfo.model.problem import HELI, TOWER, TYPES
 
 log = logging.getLogger(__name__)
 
-K_KEYS = {HELI: "K_h", ENGINE: "K_a", TOWER: "K_t"}
-EXACT_MAX_SETS = 5_000_000  # enumerate tower subsets for the exact max coverage only up to this many (run time)
 
 
 def _summary(cfg, key: str, value) -> None:
@@ -200,178 +195,6 @@ def cmd_subregions(cfg, args) -> int:
     return 0 if not failing else 1
 
 
-# ---------------------------------------------------------------- instances
-
-
-def _params(cfg, K: dict[str, int]):
-    from wfo.model.problem import problem_params
-
-    base = problem_params(cfg, cfg.phase6.construction.reference_scenario)
-    return dataclasses.replace(base, K_h=K[HELI], K_a=K[ENGINE], K_t=K[TOWER], tower_coverage_min=None)
-
-
-def build_instances(cfg, write: bool = True) -> list[dict]:
-    """Sub-region instance files and, per Phase 6 instance, K, c, greedy / existing-anchored results and the
-    normalisation bounds (computed before any algorithm run)."""
-    from wfo.algorithms import baselines
-    from wfo.algorithms.normalisation import existing_defined, reference_bounds
-    from wfo.model import subregion as sr
-    from wfo.model.instance import save_instance
-    from wfo.model.problem import EvaluationCounter, Problem
-
-    c6 = cfg.phase6.construction
-    a = assignment(cfg)
-    ref = a["ref"]
-    ref_sc = cfg.scenarios.scenarios[c6.reference_scenario]
-    ref_K = {HELI: ref_sc.K_h, ENGINE: ref_sc.K_a, TOWER: ref_sc.K_t}
-    inst_dir = cfg.path(cfg.paths.outputs.phase6_instances)
-    rows = []
-    for s in cfg.region.sub_regions:
-        cells = np.isin(a["cell"], s.districts)
-        cand = {t: np.isin(a["cand"][t], s.districts) for t in TYPES}
-        ev = np.isin(a["event_district"], s.districts)
-        inst = sr.slice_instance(ref, cells, cand, s.name, "python -m wfo.experiments.phase6a instances",
-                                 sub_region=s.name, label=s.label, districts=list(s.districts),
-                                 parent_file=cfg.rel(cfg.path(ref_sc.instance)),
-                                 outside_cells_assigned=int((cells & a["outside"]).sum()))
-        path = inst_dir / f"{s.name}.npz"
-        if write:
-            save_instance(path, inst)
-        share = float(ref.w[cells].sum())
-        n_cand = {t: inst.n_heli if t == HELI else inst.n_engine if t == ENGINE else inst.n_tower for t in TYPES}
-        Ks, notes = sr.scale_counts(ref_K, share, dict(c6.resource_levels), n_cand)
-        for ic in (i for i in cfg.phase6.instances if i.sub_region == s.name):
-            K = Ks[ic.level]
-            params = _params(cfg, K)
-            problem = Problem(inst, params, counter=EvaluationCounter(), name=ic.name)
-            g = baselines.greedy(problem)
-            ex = baselines.existing_anchored(problem) if existing_defined(problem) else None
-            row = {"instance": ic.name, "sub_region": s.name, "label": s.label, "level": ic.level,
-                   "level_factor": c6.resource_levels[ic.level], "districts": "; ".join(s.districts),
-                   "file": cfg.rel(path), "demand_cells": inst.n_cells,
-                   "outside_cells_assigned": int((cells & a["outside"]).sum()), "w_share": share,
-                   **{f"{t}_candidates": n_cand[t] for t in TYPES},
-                   **{f"existing_{t}": int(getattr(inst, f"{t}_existing").sum()) for t in TYPES},
-                   **{K_KEYS[t]: K[t] for t in TYPES},
-                   **{f"{K_KEYS[t]}_raw": c6.resource_levels[ic.level] * ref_K[t] * share for t in TYPES},
-                   "K_adjustments": [n for n in notes if n["level"] == ic.level],
-                   "c": problem.coverage_min, "max_coverage_K_t_greedy": sr.max_tower_coverage(inst, K[TOWER]),
-                   "max_coverage_K_t_exact": (None if g["feasible"] else
-                                              sr.max_tower_coverage_exact(inst, K[TOWER], EXACT_MAX_SETS)),
-                   "greedy_f1": g["f1"], "greedy_f2": g["f2"], "greedy_coverage": g["coverage"],
-                   "greedy_feasible": g["feasible"], "greedy_evaluations": g["evaluations"],
-                   "existing_defined": ex is not None,
-                   "existing_f1": ex["f1"] if ex else None, "existing_f2": ex["f2"] if ex else None,
-                   "existing_feasible": ex["feasible"] if ex else None,
-                   "existing_evaluations": ex["evaluations"] if ex else None,
-                   "events_train": int((ev & (a["events"]["split"] == "train").to_numpy()).sum()),
-                   "events_val": int((ev & (a["events"]["split"] == c6.validation_split).to_numpy()).sum())}
-            mx = row["max_coverage_K_t_exact"]
-            row["feasible_set"] = ("non-empty (greedy is feasible)" if g["feasible"] else
-                                   "unknown" if mx is None else
-                                   "empty (exact max coverage of K_t towers < c)" if mx < row["c"] else
-                                   "non-empty (exact max coverage >= c)")
-            try:
-                b = reference_bounds(cfg, ic.name, inst, params)
-                row |= {"ideal_f1": b["ideal"][0], "ideal_f2": b["ideal"][1], "nadir_f1": b["nadir"][0],
-                        "nadir_f2": b["nadir"][1], "n_feasible_reference": b["n_feasible"],
-                        "random_feasible": b["sources"]["random_feasible"], "normalisation_error": None}
-            except RuntimeError as exc:
-                row |= {"ideal_f1": None, "ideal_f2": None, "nadir_f1": None, "nadir_f2": None,
-                        "n_feasible_reference": None, "random_feasible": None, "normalisation_error": str(exc)}
-            rows.append(row)
-            log.info("%s: K %s, c %.4f, greedy f1 %.3f feasible %s", ic.name, K, row["c"], g["f1"], g["feasible"])
-    return rows
-
-
-CSV_COLUMNS = ["instance", "sub_region", "label", "level", "level_factor", "districts", "demand_cells",
-               "outside_cells_assigned", "w_share", "heli_candidates", "engine_candidates", "tower_candidates",
-               "existing_heli", "existing_engine", "existing_tower", "K_h", "K_a", "K_t", "K_h_raw", "K_a_raw",
-               "K_t_raw", "c", "max_coverage_K_t_greedy", "max_coverage_K_t_exact", "feasible_set", "greedy_f1", "greedy_f2", "greedy_coverage",
-               "greedy_feasible", "greedy_evaluations", "existing_defined", "existing_f1", "existing_f2",
-               "existing_feasible", "ideal_f1", "ideal_f2", "nadir_f1", "nadir_f2", "n_feasible_reference",
-               "random_feasible", "events_train", "events_val"]
-
-
-def scenario_yaml(rows: list[dict]) -> str:
-    lines = []
-    for r in rows:
-        if r["ideal_f1"] is None:
-            note = (f"    # BLOCKED: feasible set {r['feasible_set']}; greedy "
-                    f"{'feasible' if r['greedy_feasible'] else 'infeasible'}; {r['normalisation_error']}")
-            nm = "null  # TODO(Phase 6): Mahmud decides (phase6a_summary.json instances)"
-        else:
-            note = (f"    # {r['n_feasible_reference']} feasible reference solutions ({r['random_feasible']}/1000 random + "
-                    f"greedy{' + existing-anchored' if r['existing_defined'] else ''})")
-            nm = f"{{ideal: [{r['ideal_f1']!r}, {r['ideal_f2']!r}], nadir: [{r['nadir_f1']!r}, {r['nadir_f2']!r}]}}"
-        lines += [f"  {r['instance']}:", f"    instance: {r['file']}", f"    K_h: {r['K_h']}", f"    K_a: {r['K_a']}",
-                  f"    K_t: {r['K_t']}", "    tower_coverage_min: null", note, f"    normalisation: {nm}"]
-    return "\n".join(lines)
-
-
-def check_scenarios(cfg, rows: list[dict]) -> list[str]:
-    """Differences between the computed instances and scenarios.yaml (empty = all match)."""
-    bad = []
-    for r in rows:
-        sc = cfg.scenarios.scenarios.get(r["instance"])
-        if sc is None:
-            bad.append(f"{r['instance']}: not in scenarios.yaml")
-            continue
-        if cfg.rel(cfg.path(sc.instance)) != r["file"]:
-            bad.append(f"{r['instance']}: instance {sc.instance} != {r['file']}")
-        for k in ("K_h", "K_a", "K_t"):
-            if getattr(sc, k) != r[k]:
-                bad.append(f"{r['instance']}: {k} {getattr(sc, k)} != {r[k]}")
-        if sc.tower_coverage_min is not None:
-            bad.append(f"{r['instance']}: tower_coverage_min must be null (c = existing towers)")
-        want = None if r["ideal_f1"] is None else ((r["ideal_f1"], r["ideal_f2"]), (r["nadir_f1"], r["nadir_f2"]))
-        have = None if sc.normalisation is None else (sc.normalisation.ideal, sc.normalisation.nadir)
-        if (want is None) != (have is None) or (want and not np.allclose(np.ravel(want), np.ravel(have), rtol=1e-12)):
-            bad.append(f"{r['instance']}: normalisation {have} != {want}")
-    return bad
-
-
-def cmd_instances(cfg, args) -> int:
-    rows = build_instances(cfg, write=not args.check)
-    if args.check:
-        bad = check_scenarios(cfg, rows)
-        print("\n".join(bad) if bad else f"scenarios.yaml matches the {len(rows)} computed instances")
-        return 1 if bad else 0
-    path = cfg.path(cfg.paths.outputs.phase6a_instances)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=CSV_COLUMNS, extrasaction="ignore")
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: (round(v, 6) if isinstance(v, float) and not k.startswith(("ideal", "nadir")) else v)
-                        for k, v in r.items()})
-    ref = cfg.phase6.construction.reference_scenario
-    sc = cfg.scenarios.scenarios[ref]
-    out = {"table": cfg.rel(path), "reference_scenario": ref,
-           "reference_counts": {"K_h": sc.K_h, "K_a": sc.K_a, "K_t": sc.K_t},
-           "count_semantics": "K = number of sites selected per type in a solution (existing sites are ordinary "
-                              "candidates, flagged but not fixed). mugla_ref: K_h 12 = existing helibases, K_t 28 = "
-                              "existing towers, K_a 30 = placeholder (scenarios.yaml)",
-           "count_rule": "K = round_half_up(factor x reference K x share of total w), >= 1, <= candidates of the type; "
-                         "equal levels separated by 1 (higher level raised, or lower level lowered at the candidate limit)",
-           "levels": dict(cfg.phase6.construction.resource_levels),
-           "greedy_infeasible": [r["instance"] for r in rows if not r["greedy_feasible"]],
-           "no_feasible_solution": [r["instance"] for r in rows if r["feasible_set"].startswith("empty")],
-           "normalisation_failed": [r["instance"] for r in rows if r["normalisation_error"]],
-           "existing_not_defined": [r["instance"] for r in rows if not r["existing_defined"]],
-           "instances": rows}
-    _summary(cfg, "instances", _to_builtin(out))
-    for r in rows:
-        print(f"{r['instance']:<8} cells {r['demand_cells']:>5}  w {r['w_share']:.3f}  K {r['K_h']}/{r['K_a']}/{r['K_t']} "
-              f"(raw {r['K_h_raw']:.2f}/{r['K_a_raw']:.2f}/{r['K_t_raw']:.2f})  c {r['c']:.4f} (max {r['max_coverage_K_t_greedy']:.4f})  "
-              f"greedy f1 {r['greedy_f1']:.3f} f2 {r['greedy_f2']:.1f} cov {r['greedy_coverage']:.4f} "
-              f"{'feasible' if r['greedy_feasible'] else 'INFEASIBLE'} ({r['greedy_evaluations']} ev)  "
-              f"existing {'yes' if r['existing_defined'] else 'no'}  ref feasible {r['n_feasible_reference']}  "
-              f"{r['K_adjustments'] or ''}")
-    print("\n# scenarios.yaml entries:\n" + scenario_yaml(rows))
-    return 0
-
-
 # ---------------------------------------------------------------- timing pilot
 
 
@@ -451,13 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config-dir", type=Path, default=default_config_dir())
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("subregions")
-    sub.add_parser("instances").add_argument("--check", action="store_true")
     sub.add_parser("timing").add_argument("--jobs", type=int, default=1)
     sub.add_parser("plan")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_all(args.config_dir)
-    return {"subregions": cmd_subregions, "instances": cmd_instances, "timing": cmd_timing,
+    return {"subregions": cmd_subregions, "timing": cmd_timing,
             "plan": cmd_plan}[args.cmd](cfg, args)
 
 

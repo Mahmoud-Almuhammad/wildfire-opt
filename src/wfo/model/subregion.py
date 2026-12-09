@@ -100,19 +100,33 @@ def round_half_up(x: float) -> int:
     return int(math.floor(x + 0.5))
 
 
-def scale_counts(ref_K: dict[str, int], share: float, levels: dict[str, float], n_cand: dict[str, int],
+def count_anchors(kinds: dict[str, str], existing: dict[str, int], ref_K: dict[str, int], share: float) -> dict[str, float]:
+    """Anchor of each type's count: 'existing' = the sub-region's existing sites, 'reference_share' = the reference
+    K x the sub-region's share of total w (unrounded)."""
+    out = {}
+    for t, kind in kinds.items():
+        if kind == "existing":
+            out[t] = float(existing[t])
+        elif kind == "reference_share":
+            out[t] = ref_K[t] * share
+        else:
+            raise ValueError(f"unknown count anchor {kind!r} for {t}")
+    return out
+
+
+def scale_counts(anchor: dict[str, float], factors: dict[str, dict[str, float]], n_cand: dict[str, int],
                  minimum: int = 1) -> tuple[dict[str, dict[str, int]], list[dict]]:
-    """K per level and type: round_half_up(factor x ref_K x share), at least ``minimum``, at most the number of
-    candidates. Levels (in the order given, increasing factors) that end up equal are separated by 1: first upwards
-    (a level is raised to one more than the level below), then, where that exceeds the candidates, downwards (a
-    level is lowered to one less than the level above). Returns ({level: {type: K}}, adjustments) where every
-    adjustment records the rounded value, the final value and the reason."""
-    names = list(levels)
+    """K per level and type: round_half_up(factor[level][type] x anchor[type]), at least ``minimum``, at most the
+    number of candidates. Consecutive levels (in the order given) whose factors differ but whose K end up equal are
+    separated by 1: first upwards (the higher level is raised), then, where that exceeds the candidates, downwards
+    (the lower level is lowered). Levels with equal factors keep equal K. Returns ({level: {type: K}}, adjustments)
+    where every adjustment records the raw and rounded value, the final value and the reason."""
+    names = list(factors)
     out = {lv: {} for lv in names}
     notes = []
     for t in TYPES:
         cap = n_cand[t]
-        raw = {lv: levels[lv] * ref_K[t] * share for lv in names}
+        raw = {lv: factors[lv][t] * anchor[t] for lv in names}
         rounded = {lv: round_half_up(raw[lv]) for lv in names}
         K = {lv: min(max(rounded[lv], minimum), cap) for lv in names}
         for lv in names:
@@ -120,12 +134,13 @@ def scale_counts(ref_K: dict[str, int], share: float, levels: dict[str, float], 
                 notes.append({"type": t, "level": lv, "raw": raw[lv], "rounded": rounded[lv], "set_to": K[lv],
                               "reason": f"minimum {minimum}" if rounded[lv] < minimum else f"only {cap} candidates"})
         clipped = dict(K)
-        for lo, hi in zip(names, names[1:]):          # upwards
-            K[hi] = min(max(K[hi], K[lo] + 1), cap)
-        for lo, hi in zip(names[-2::-1], names[:0:-1]):  # downwards (pairs from the top)
-            K[lo] = min(K[lo], K[hi] - 1)
+        gap = {(lo, hi): 1 if factors[hi][t] > factors[lo][t] else 0 for lo, hi in zip(names, names[1:])}
+        for lo, hi in zip(names, names[1:]):            # upwards
+            K[hi] = min(max(K[hi], K[lo] + gap[lo, hi]), cap)
+        for lo, hi in reversed(list(zip(names, names[1:]))):  # downwards (pairs from the top)
+            K[lo] = min(K[lo], K[hi] - gap[lo, hi])
         if K[names[0]] < minimum:
-            raise ValueError(f"{t}: {len(names)} distinct levels do not fit between {minimum} and {cap} candidates")
+            raise ValueError(f"{t}: the levels do not fit between {minimum} and {cap} candidates")
         for lv in names:
             if K[lv] != clipped[lv]:
                 notes.append({"type": t, "level": lv, "raw": raw[lv], "rounded": rounded[lv], "set_to": K[lv],

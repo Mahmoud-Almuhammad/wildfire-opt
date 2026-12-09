@@ -741,23 +741,44 @@ class AlgorithmsConfig:
 # --------------------------------------------------------------------------
 
 
+COUNT_TYPES = ("heli", "engine", "tower")
+COUNT_ANCHORS = ("existing", "reference_share")
+
+
 @dataclass(frozen=True)
 class ConstructionConfig:
-    """Rules for building the Phase 6 sub-region instances from the reference scenario."""
+    """Rules for building the Phase 6 sub-region instances from the reference scenario.
+
+    K of a type at a level = round_half_up(factor[level][type] x anchor[type]), at least 1, at most the candidates of
+    the type; anchor 'existing' = the sub-region's existing sites of the type, 'reference_share' = the reference
+    scenario's K of the type x the sub-region's share of total w (unrounded)."""
 
     reference_scenario: str = checked(NON_EMPTY)
-    resource_levels: dict[str, float] = checked(POSITIVE)
+    count_anchors: dict[str, str] = checked(Rule(f"one of {COUNT_ANCHORS}", lambda v: v in COUNT_ANCHORS))
+    resource_levels: dict[str, dict[str, float]] = checked(POSITIVE)
     adjacency_tolerance_m: float = checked(NON_NEGATIVE)
     min_candidates_per_type: int = checked(AT_LEAST_ONE)
     min_validation_events: int = checked(NON_NEGATIVE)
     validation_split: str = checked(NON_EMPTY)
+    normalisation_n_tower_anchored: int = checked(NON_NEGATIVE)
+    normalisation_tower_anchored_seed: int = checked(NON_NEGATIVE)
+    min_feasible_reference: int = checked(AT_LEAST_ONE)
 
     def __post_init__(self) -> None:
+        if set(self.count_anchors) != set(COUNT_TYPES):
+            raise _Invalid("count_anchors", f"needs exactly the types {COUNT_TYPES}")
         if not self.resource_levels:
             raise _Invalid("resource_levels", "needs at least one level")
-        factors = list(self.resource_levels.values())
-        if factors != sorted(factors) or len(set(factors)) != len(factors):
-            raise _Invalid("resource_levels", f"factors must be strictly increasing in the order given, got {factors}")
+        for lv, f in self.resource_levels.items():
+            if set(f) != set(COUNT_TYPES):
+                raise _Invalid(f"resource_levels.{lv}", f"needs exactly the types {COUNT_TYPES}")
+        rows = [tuple(f[t] for t in COUNT_TYPES) for f in self.resource_levels.values()]
+        for i, t in enumerate(COUNT_TYPES):
+            col = [r[i] for r in rows]
+            if col != sorted(col):
+                raise _Invalid("resource_levels", f"{t} factors must not decrease in the level order, got {col}")
+        if len(set(rows)) != len(rows):
+            raise _Invalid("resource_levels", "two levels have the same factors")
 
 
 @dataclass(frozen=True)
@@ -1162,6 +1183,9 @@ class OutputPathsConfig:
     phase6a_instances: str = checked(NON_EMPTY)
     phase6a_subregions: str = checked(NON_EMPTY)
     phase6a_summary: str = checked(NON_EMPTY)
+    phase6b_instances: str = checked(NON_EMPTY)
+    phase6b_summary: str = checked(NON_EMPTY)
+    phase6b_sanity: str = checked(NON_EMPTY)
     phase6a_runs: str = checked(NON_EMPTY)
     phase6_runs: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)

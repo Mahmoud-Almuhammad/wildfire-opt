@@ -11,15 +11,30 @@
 #   sub-region is an independent planning unit);
 # * travel matrices, viewsheds, slope and vegetation are sliced from the reference instance, not recomputed;
 # * tower constraint c = coverage of the existing towers inside the sub-region (as for mugla_ref);
-# * K per type = round_half_up(level factor x reference K x the sub-region's share of total w), at least 1, at most
-#   the sub-region's candidates of that type; levels that round to the same K are separated by 1.
+# * K per type and level = round_half_up(factor x anchor), at least 1, at most the sub-region's candidates of that
+#   type; anchor = the sub-region's existing sites (helibases, towers; as in mugla_ref, where K_h and K_t are the
+#   existing counts) or mugla_ref's K_a (placeholder 30) x the sub-region's share of total w, unrounded (engines).
+#   Levels: low = cut in helibases and engines, base = relocation at the existing network size, high = expansion;
+#   towers never fall below the existing count because c is defined by the existing network. Where rounding makes
+#   two levels equal although their factors differ, they are separated by 1 (decisions.md 2026-12-09, Phase 6b).
+# * normalisation reference set (preprocessing, not counted in any budget): common.normalisation_n_random uniform
+#   random keys (algorithms.yaml seed) + n_tower_anchored random keys whose tower part selects the existing towers
+#   (plus random extra towers when K_t > existing; helibase and engine parts uniform; own seed) + greedy + existing
+#   layout where defined; ideal / nadir over the feasible ones.
 construction:
   reference_scenario: mugla_ref
-  resource_levels: {low: 0.5, base: 1.0, high: 1.5}
+  count_anchors: {heli: existing, engine: reference_share, tower: existing}
+  resource_levels:
+    low: {heli: 0.5, engine: 0.5, tower: 1.0}
+    base: {heli: 1.0, engine: 1.0, tower: 1.0}
+    high: {heli: 1.5, engine: 1.5, tower: 1.5}
   adjacency_tolerance_m: 1.0     # districts count as neighbours if their polygons are this close (shared OSM borders)
   min_candidates_per_type: 2     # checks on each group (Phase 6a brief)
   min_validation_events: 10
   validation_split: val          # FIRMS events 2022-2025 (risk.yaml firms.validation_years)
+  normalisation_n_tower_anchored: 1000
+  normalisation_tower_anchored_seed: 1   # separate from common.normalisation_seed (0)
+  min_feasible_reference: 500    # gate before Phase 6 runs (Phase 6b brief)
 
 # The 12 instances = sub-region x resource level. Each is also a scenario in scenarios.yaml (K, normalisation).
 instances:
@@ -73,6 +88,6 @@ statistics:
   across_instances_test: friedman
   across_instances_statistic: median hv per algorithm and instance   # 12 blocks x 3 algorithms
   post_hoc: nemenyi
-  alpha: null    # TODO(Phase 7): significance level, not given in the brief
+  alpha: 0.05    # two-sided; Mann-Whitney U with Holm, and Nemenyi (Mahmud, 2026-12-09)
 
 timing_pilot_seed: 100
