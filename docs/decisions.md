@@ -741,3 +741,36 @@ before any Phase 6c computation.
   direction and size of the changes, not significance. The validation events are the same 56 (R1 24, R2 10, R3 12,
   R4 10) in every scenario.
 - **Status:** Active.
+
+## 2026-12-12 — Phase 7: grid 2 km left out; analysis details fixed before computing (Mahmud; details recorded by Claude Code before any Phase 7 computation)
+- **Grid 2 km is left out of Phase 6d.** Reason: code cost (a config-directory variant of the Phase 2, 3 and 6
+  builders), and at 2 km the helibase candidate cells and the mapping of validation events to cells change, so the
+  pre-registered comparisons (same candidates, same event mapping, Jaccard and regret against the main solution)
+  would not hold. Reported as a limitation (the results are for the 1 km grid only).
+- **Bootstrap seed = 0** (`phase6.yaml` phase7_post_hoc.bootstrap.seed; was a TODO). Arbitrary, as the Phase 2b
+  bootstrap seed; fixed here before any Phase 7 computation. Each (pair, instance or pool, metric) draws from its own
+  stream `SeedSequence([0, pair index, instance index])`, and the per-solution CIs of a pair use the same resampled
+  events as its difference, so results do not depend on the order of computation.
+- **Main comparison (pre-registered, phase6.yaml statistics):** scipy `mannwhitneyu` (two-sided, method "auto",
+  continuity correction) on the 20 final archive HVs per algorithm; A12(X, Y) = P(X > Y) + 0.5 P(X = Y) with X the
+  first algorithm of the pair (GA–PSO, GA–NSGA-II, PSO–NSGA-II); Holm over the 3 pairs within each instance.
+  Friedman on the 12 × 3 table of median HV (rank 1 = highest HV, ties averaged); Nemenyi critical difference
+  CD = q_α √(k(k+1)/(6N)) with q_α = studentized range quantile(1 − α; k, ∞)/√2 (Demšar 2006), k = 3, N = 12,
+  α = 0.05; a pair differs if its mean-rank difference exceeds CD.
+- **Secondary (pre-registered):** greedy-seeded vs unseeded NSGA-II, the same test on final HV per instance,
+  A12(seeded, unseeded), Holm over the 12 instances.
+- **Exploratory:** median HV and ranking at the 10k, 25k and 50k archive snapshots; no tests.
+- **Post hoc validation analyses** (decided 2026-12-10, Phase 6d item 1; the Phase 7 brief dates it 2026-12-09):
+  median-run min-f1 solutions (Phase 6c rule) and greedy / the existing layout as they are; per-event difference
+  t(a) − t(b). Per instance wherever the pair is defined (risk vs uniform: 12 instances; vs existing: the 8 base
+  and high instances): Wilcoxon signed-rank (two-sided, zero_method "wilcox"; no test when every difference is 0) and
+  the bootstrap (10,000 resamples of the sub-region's events with replacement, percentile 95 % CI of the difference
+  in mean t); Holm across the instances within each pair. Pooled only over the 4 base instances: Wilcoxon on the 56
+  pooled differences; bootstrap resampling events within each sub-region, statistic = difference in the mean over
+  all pooled events (each event once). Levels of the same sub-region share their events and are never pooled.
+  Secondary: the same bootstrap for the difference in the share of events reached within 15 and within 20 min.
+- **Pre-registered vs post hoc labels:** the Phase 6c event-level Wilcoxon of NSGA-II vs the existing layout at the
+  base level (per instance and pooled) was pre-registered (Phase 6c) and keeps that label; its Holm adjustment, the
+  high-level instances, the bootstrap and the other three pairs are post hoc. The Phase 6c seed-level Mann–Whitney
+  tests (risk-w vs uniform-w NSGA-II) stay in the tables, described as consistency across optimiser runs.
+- **Status:** Active.

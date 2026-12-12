@@ -193,7 +193,7 @@ phase7_post_hoc:
     stratify: sub_region
     interval: percentile
     level: 0.95
-    seed: null   # TODO(Phase 7): fix the bootstrap seed before running
+    seed: 0      # arbitrary, fixed before any Phase 7 computation (as risk.yaml bootstrap; decisions.md 2026-12-12)
 
 # Phase 6d sensitivity analyses (pre-registered 2026-12-10 before any Phase 6d computation; decisions.md
 # 2026-12-10, Phase 6d). Each scenario changes one parameter of the main setting and keeps everything else (K per
