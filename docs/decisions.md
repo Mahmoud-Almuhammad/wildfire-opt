@@ -748,9 +748,11 @@ before any Phase 6c computation.
   pre-registered comparisons (same candidates, same event mapping, Jaccard and regret against the main solution)
   would not hold. Reported as a limitation (the results are for the 1 km grid only).
 - **Bootstrap seed = 0** (`phase6.yaml` phase7_post_hoc.bootstrap.seed; was a TODO). Arbitrary, as the Phase 2b
-  bootstrap seed; fixed here before any Phase 7 computation. Each (pair, instance or pool, metric) draws from its own
-  stream `SeedSequence([0, pair index, instance index])`, and the per-solution CIs of a pair use the same resampled
-  events as its difference, so results do not depend on the order of computation.
+  bootstrap seed; fixed here before any Phase 7 computation. Each (pair, instance or pool) draws its own stream
+  `SeedSequence([0, pair index, instance index])` (pool index = 12), and all metrics of it (mean t, shares within 15
+  and 20 min, and both solutions' own means) use the same resampled events. The per-solution CIs shown in figure F6
+  use `SeedSequence([0, 4 + solution index, instance index])`. Results therefore do not depend on the order of
+  computation. (Wording made exact on 2026-12-12, still before any Phase 7 computation.)
 - **Main comparison (pre-registered, phase6.yaml statistics):** scipy `mannwhitneyu` (two-sided, method "auto",
   continuity correction) on the 20 final archive HVs per algorithm; A12(X, Y) = P(X > Y) + 0.5 P(X = Y) with X the
   first algorithm of the pair (GA–PSO, GA–NSGA-II, PSO–NSGA-II); Holm over the 3 pairs within each instance.
