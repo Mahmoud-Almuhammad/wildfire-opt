@@ -1,0 +1,14 @@
+instance,role,sub_region,label,districts,level,demand_cells,w_share_of_province,heli_candidates,engine_candidates,tower_candidates,existing_heli,existing_tower,K_h,K_a,K_t,c,events_train,events_val,events_val_used,n_var
+R1_low,test instance,R1,West,"Bodrum, Milas",low,1953,0.292836,39,70,25,2,3,1,4,3,0.51740865,100,29,24,134
+R1_base,test instance,R1,West,"Bodrum, Milas",base,1953,0.292836,39,70,25,2,3,2,9,3,0.51740865,100,29,24,134
+R1_high,test instance,R1,West,"Bodrum, Milas",high,1953,0.292836,39,70,25,2,3,3,13,5,0.51740865,100,29,24,134
+R2_low,test instance,R2,North,"Menteşe, Yatağan, Kavaklıdere",low,2434,0.225705,19,65,27,3,8,2,3,8,0.78547501,35,11,10,111
+R2_base,test instance,R2,North,"Menteşe, Yatağan, Kavaklıdere",base,2434,0.225705,19,65,27,3,8,3,7,8,0.78547501,35,11,10,111
+R2_high,test instance,R2,North,"Menteşe, Yatağan, Kavaklıdere",high,2434,0.225705,19,65,27,3,8,5,10,12,0.78547501,35,11,10,111
+R3_low,test instance,R3,South,"Marmaris, Datça, Ula, Köyceğiz",low,2691,0.210586,20,71,39,3,10,2,3,10,0.74792271,29,12,12,130
+R3_base,test instance,R3,South,"Marmaris, Datça, Ula, Köyceğiz",base,2691,0.210586,20,71,39,3,10,3,6,10,0.74792271,29,12,12,130
+R3_high,test instance,R3,South,"Marmaris, Datça, Ula, Köyceğiz",high,2691,0.210586,20,71,39,3,10,5,9,15,0.74792271,29,12,12,130
+R4_low,test instance,R4,East,"Fethiye, Seydikemer, Dalaman, Ortaca",low,2744,0.270873,27,90,37,4,7,2,4,7,0.51062745,55,13,10,154
+R4_base,test instance,R4,East,"Fethiye, Seydikemer, Dalaman, Ortaca",base,2744,0.270873,27,90,37,4,7,4,8,7,0.51062745,55,13,10,154
+R4_high,test instance,R4,East,"Fethiye, Seydikemer, Dalaman, Ortaca",high,2744,0.270873,27,90,37,4,7,6,12,11,0.51062745,55,13,10,154
+mugla_ref,scale case (descriptive; set B),province,Mugla province,all 13,,9822,1.0,105,296,128,12,28,12,30,28,0.66454133,220,65,56,529

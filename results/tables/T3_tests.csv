@@ -1,0 +1,49 @@
+family,label,instance,sub_region,level,a,b,n_x,n_y,median_x,median_y,A12,U,p,p_holm,significant
+main,pre-registered,R1_low,R1,low,ga,pso,20,20,1.2943102,1.2628458,0.9,360.0,1.5648641e-05,1.5648641e-05,True
+main,pre-registered,R1_low,R1,low,ga,nsga2,20,20,1.2943102,1.3004074,0.11,44.0,2.9487445e-06,5.8974891e-06,True
+main,pre-registered,R1_low,R1,low,pso,nsga2,20,20,1.2628458,1.3004074,0.02625,10.5,4.6362591e-08,1.3908777e-07,True
+main,pre-registered,R1_base,R1,base,ga,pso,20,20,1.3830686,1.331807,0.945,378.0,1.5756742e-06,1.5756742e-06,True
+main,pre-registered,R1_base,R1,base,ga,nsga2,20,20,1.3830686,1.4065227,0.04,16.0,6.8834695e-07,1.3766939e-06,True
+main,pre-registered,R1_base,R1,base,pso,nsga2,20,20,1.331807,1.4065227,0.0,0.0,6.7573794e-08,2.0272138e-07,True
+main,pre-registered,R1_high,R1,high,ga,pso,20,20,1.2469545,1.2027189,0.9975,399.0,7.8980337e-08,2.0386845e-07,True
+main,pre-registered,R1_high,R1,high,ga,nsga2,20,20,1.2469545,1.2715265,0.01,4.0,1.234635e-07,2.0386845e-07,True
+main,pre-registered,R1_high,R1,high,pso,nsga2,20,20,1.2027189,1.2715265,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R2_low,R2,low,ga,pso,20,20,1.3323952,1.3085814,0.9625,385.0,6.014797e-07,6.014797e-07,True
+main,pre-registered,R2_low,R2,low,ga,nsga2,20,20,1.3323952,1.3543547,0.0125,5.0,1.4308531e-07,2.8617063e-07,True
+main,pre-registered,R2_low,R2,low,pso,nsga2,20,20,1.3085814,1.3543547,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R2_base,R2,base,ga,pso,20,20,1.286816,1.2501748,0.9625,385.0,6.014797e-07,6.014797e-07,True
+main,pre-registered,R2_base,R2,base,ga,nsga2,20,20,1.286816,1.3077678,0.02,8.0,2.2177643e-07,4.4355287e-07,True
+main,pre-registered,R2_base,R2,base,pso,nsga2,20,20,1.2501748,1.3077678,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R2_high,R2,high,ga,pso,20,20,1.2837529,1.2273612,1.0,400.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R2_high,R2,high,ga,nsga2,20,20,1.2837529,1.2984575,0.03,12.0,3.9388055e-07,3.9388055e-07,True
+main,pre-registered,R2_high,R2,high,pso,nsga2,20,20,1.2273612,1.2984575,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R3_low,R3,low,ga,pso,20,20,1.2248544,1.212934,0.98,392.0,2.2177643e-07,3.3141586e-07,True
+main,pre-registered,R3_low,R3,low,ga,nsga2,20,20,1.2248544,1.2319552,0.015,6.0,1.6570793e-07,3.3141586e-07,True
+main,pre-registered,R3_low,R3,low,pso,nsga2,20,20,1.212934,1.2319552,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R3_base,R3,base,ga,pso,20,20,1.2064749,1.1866828,0.96,384.0,6.9165835e-07,1.3833167e-06,True
+main,pre-registered,R3_base,R3,base,ga,nsga2,20,20,1.2064749,1.215653,0.0425,17.0,7.9479479e-07,1.3833167e-06,True
+main,pre-registered,R3_base,R3,base,pso,nsga2,20,20,1.1866828,1.215653,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R3_high,R3,high,ga,pso,20,20,1.217637,1.1935876,1.0,400.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R3_high,R3,high,ga,nsga2,20,20,1.217637,1.2270228,0.0025,1.0,7.8980337e-08,2.0386845e-07,True
+main,pre-registered,R3_high,R3,high,pso,nsga2,20,20,1.1935876,1.2270228,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R4_low,R4,low,ga,pso,20,20,1.3405515,1.2938517,0.9775,391.0,2.5629459e-07,4.2217248e-07,True
+main,pre-registered,R4_low,R4,low,ga,nsga2,20,20,1.3405515,1.3572011,0.0275,11.0,2.1108624e-07,4.2217248e-07,True
+main,pre-registered,R4_low,R4,low,pso,nsga2,20,20,1.2938517,1.3572011,0.0,0.0,3.97129e-08,1.191387e-07,True
+main,pre-registered,R4_base,R4,base,ga,pso,20,20,1.2395225,1.1960302,0.97,388.0,3.9388055e-07,7.8776109e-07,True
+main,pre-registered,R4_base,R4,base,ga,nsga2,20,20,1.2395225,1.2538395,0.05,20.0,1.2008882e-06,1.2008882e-06,True
+main,pre-registered,R4_base,R4,base,pso,nsga2,20,20,1.1960302,1.2538395,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+main,pre-registered,R4_high,R4,high,ga,pso,20,20,1.243325,1.1901603,0.995,398.0,9.1727727e-08,2.0386845e-07,True
+main,pre-registered,R4_high,R4,high,ga,nsga2,20,20,1.243325,1.262831,0.0075,3.0,1.064569e-07,2.0386845e-07,True
+main,pre-registered,R4_high,R4,high,pso,nsga2,20,20,1.1901603,1.262831,0.0,0.0,6.7956151e-08,2.0386845e-07,True
+secondary (seeded vs unseeded NSGA-II),pre-registered,R1_low,R1,low,nsga2_greedy_seeded,nsga2,20,20,1.3004074,1.3004074,0.4225,169.0,0.15084406,0.71962935,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R1_base,R1,base,nsga2_greedy_seeded,nsga2,20,20,1.4055819,1.4065227,0.35375,141.5,0.11656713,0.6994028,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R1_high,R1,high,nsga2_greedy_seeded,nsga2,20,20,1.262133,1.2715265,0.2375,95.0,0.0047025328,0.037620262,True
+secondary (seeded vs unseeded NSGA-II),pre-registered,R2_low,R2,low,nsga2_greedy_seeded,nsga2,20,20,1.3578109,1.3543547,0.59,236.0,0.33686991,0.71962935,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R2_base,R2,base,nsga2_greedy_seeded,nsga2,20,20,1.3075942,1.3077678,0.5325,213.0,0.73526815,0.73526815,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R2_high,R2,high,nsga2_greedy_seeded,nsga2,20,20,1.297535,1.2984575,0.3875,155.0,0.22869435,0.71962935,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R3_low,R3,low,nsga2_greedy_seeded,nsga2,20,20,1.2303674,1.2319552,0.20875,83.5,0.0017012953,0.015311658,True
+secondary (seeded vs unseeded NSGA-II),pre-registered,R3_base,R3,base,nsga2_greedy_seeded,nsga2,20,20,1.2138379,1.215653,0.305,122.0,0.036048327,0.25233829,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R3_high,R3,high,nsga2_greedy_seeded,nsga2,20,20,1.2213758,1.2270228,0.1325,53.0,7.4064027e-05,0.00074064027,True
+secondary (seeded vs unseeded NSGA-II),pre-registered,R4_low,R4,low,nsga2_greedy_seeded,nsga2,20,20,1.354534,1.3572011,0.3725,149.0,0.14392587,0.71962935,False
+secondary (seeded vs unseeded NSGA-II),pre-registered,R4_base,R4,base,nsga2_greedy_seeded,nsga2,20,20,1.2460133,1.2538395,0.13,52.0,6.6104465e-05,0.00072714911,True
+secondary (seeded vs unseeded NSGA-II),pre-registered,R4_high,R4,high,nsga2_greedy_seeded,nsga2,20,20,1.2530321,1.262831,0.0525,21.0,1.3760616e-06,1.651274e-05,True

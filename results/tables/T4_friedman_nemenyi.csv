@@ -1,0 +1,8 @@
+test,label,n_blocks,k,chi2,p,significant,a,b,rank_difference,cd
+Friedman,pre-registered,12,3,24.0,6.1442124e-06,True,,,,
+Nemenyi,pre-registered,12,3,,,True,ga,pso,1.0,0.95681176
+Nemenyi,pre-registered,12,3,,,True,ga,nsga2,1.0,0.95681176
+Nemenyi,pre-registered,12,3,,,True,pso,nsga2,2.0,0.95681176
+mean rank ga,pre-registered,12,3,,,,ga,,2.0,
+mean rank pso,pre-registered,12,3,,,,pso,,3.0,
+mean rank nsga2,pre-registered,12,3,,,,nsga2,,1.0,

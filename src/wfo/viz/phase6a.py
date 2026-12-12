@@ -16,7 +16,10 @@ FACILITY = {"heli": ("existing helibase", "^", 60), "tower": ("existing lookout 
 
 
 def subregions_map(grid, cell_group: dict, districts, province, groups: dict, labels: dict, existing_xy: dict,
-                   info: dict, out_path: Path) -> None:
+                   info: dict, out_path, colours: list[str] | None = None, title: str | None = None,
+                   legend_loc: str = "upper right", legend_anchor: tuple | None = None) -> None:
+    """``out_path``: one path or a list (formats by suffix). ``colours``: fills per group (default: categorical
+    slots 1-4); ``title``: None = the Phase 6a title, "" = no title."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -25,7 +28,7 @@ def subregions_map(grid, cell_group: dict, districts, province, groups: dict, la
     from matplotlib.lines import Line2D
     from matplotlib.patches import Patch
 
-    colour = {g: GROUP_COLOURS[i] for i, g in enumerate(groups)}
+    colour = {g: (colours or GROUP_COLOURS)[i] for i, g in enumerate(groups)}
     demand = grid[grid["is_demand"].astype(bool)].copy()
     demand["group"] = demand["cell_id"].map(cell_group)
     fig, ax = plt.subplots(figsize=(10, 7.4), facecolor=SURFACE)
@@ -61,7 +64,7 @@ def subregions_map(grid, cell_group: dict, districts, province, groups: dict, la
     ax.legend(handles=group_handles + handles + [
         Line2D([], [], color=TEXT_SECONDARY, linewidth=0.6, label="district border (OSM)"),
         Patch(facecolor=SURFACE, edgecolor=NON_DEMAND, label="not a demand cell")],
-        loc="upper right", fontsize=7, labelspacing=0.8, frameon=True, framealpha=0.92, edgecolor=NON_DEMAND)
+        loc=legend_loc, bbox_to_anchor=legend_anchor, fontsize=7, labelspacing=0.8, frameon=True, framealpha=0.92, edgecolor=NON_DEMAND)
     xmin, ymin, xmax, ymax = demand.total_bounds
     pad = 0.02 * max(xmax - xmin, ymax - ymin)
     ax.set_xlim(xmin - pad, xmax + pad)
@@ -69,11 +72,16 @@ def subregions_map(grid, cell_group: dict, districts, province, groups: dict, la
     ax.set_aspect("equal")
     ax.set_axis_off()
     n_out = sum(info[g]["outside_cells_assigned"] for g in groups)
-    ax.set_title(f"Phase 6 sub-regions: demand cells by group ({len(demand):,} cells; {n_out} cells outside every "
-                 f"district polygon assigned to the nearest district)\n"
-                 "Each group is an independent planning unit: facilities outside it are ignored",
-                 fontsize=9, color=TEXT_PRIMARY, loc="left")
-    out_path = Path(out_path)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
+    if title is not None:
+        if title:
+            ax.set_title(title, fontsize=9, color=TEXT_PRIMARY, loc="left")
+    else:
+        ax.set_title(f"Phase 6 sub-regions: demand cells by group ({len(demand):,} cells; {n_out} cells outside every "
+                     f"district polygon assigned to the nearest district)\n"
+                     "Each group is an independent planning unit: facilities outside it are ignored",
+                     fontsize=9, color=TEXT_PRIMARY, loc="left")
+    for o in (out_path if isinstance(out_path, (list, tuple)) else [out_path]):
+        o = Path(o)
+        o.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(o, dpi=DPI, bbox_inches="tight", facecolor=SURFACE)
     plt.close(fig)

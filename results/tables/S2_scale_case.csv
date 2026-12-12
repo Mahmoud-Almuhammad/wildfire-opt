@@ -1,0 +1,7 @@
+label,instance,arm,algorithm,runs_complete,hv_median,f1_min_median,f2_min_median,archive_size_median,runs_dominating_greedy,runs_mutually_nondominated_greedy,evaluations_median,val_mean_t_min_f1_median,val_share_within_threshold_min_f1_median,n_events
+descriptive only (mugla_ref set B; no test),mugla_ref,greedy,greedy,1.0,1.21,18.2856,410.37899,1.0,,,26966.0,17.431747,0.30357143,56.0
+descriptive only (mugla_ref set B; no test),mugla_ref,scale,ga,20.0,1.1488648,18.643865,416.2099,5.5,0.0,1.0,50000.0,18.373947,0.23214286,56.0
+descriptive only (mugla_ref set B; no test),mugla_ref,scale,pso,20.0,1.0362083,19.106901,438.33333,8.0,0.0,0.0,50000.0,18.735182,0.21428571,56.0
+descriptive only (mugla_ref set B; no test),mugla_ref,scale,nsga2,20.0,1.2187341,18.355676,402.20285,22.0,3.0,19.0,50000.0,18.088001,0.23214286,56.0
+descriptive only (mugla_ref set B; no test),mugla_ref,scale,random_search,20.0,0.79373169,20.222809,490.38245,2.0,0.0,0.0,50000.0,19.922183,0.17857143,56.0
+descriptive only (mugla_ref set B; no test),mugla_ref,scale_existing,existing_anchored,1.0,0.76719859,20.401428,492.71957,1.0,,,8446.0,20.811597,0.19642857,56.0

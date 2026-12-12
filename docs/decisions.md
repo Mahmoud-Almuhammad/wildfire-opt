@@ -776,3 +776,33 @@ before any Phase 6c computation.
   high-level instances, the bootstrap and the other three pairs are post hoc. The Phase 6c seed-level Mann–Whitney
   tests (risk-w vs uniform-w NSGA-II) stay in the tables, described as consistency across optimiser runs.
 - **Status:** Active.
+
+## 2026-12-12 — Phase 7: results and implementation notes (design as recorded above)
+- **Results** (details and sources in `results/summary.md` and `results/tables/`):
+  - [pre-registered] Main comparison: all 36 per-instance pairs significant after Holm; NSGA-II > GA > PSO on every
+    instance (A12 GA–PSO 0.90–1.00, GA–NSGA-II 0.0025–0.11, PSO–NSGA-II 0–0.026); Friedman χ² = 24.0,
+    p = 6.1e-06, mean ranks 1/2/3, Nemenyi CD 0.957, every pair differs.
+  - [pre-registered] Greedy-seeded NSGA-II: lower HV than unseeded on 5 of 12 instances after Holm (A12 0.05–0.24),
+    no difference on 7.
+  - [post hoc] Event-level, pooled over the 4 base instances (n = 56): risk-w vs uniform-w NSGA-II −1.61 min
+    [−2.71, −0.53], p = 0.025; risk-w vs uniform-w greedy −1.54 [−2.75, −0.40], p = 0.042; NSGA-II vs existing
+    −2.73 [−4.05, −1.46], p = 0.00042 (pre-registered Wilcoxon); greedy vs existing −2.24 [−3.58, −0.89],
+    p = 0.0021. No per-instance test survives Holm in any pair (n = 10–24), unlike the seed-level Mann–Whitney tests
+    of Phase 6c, which are reported as consistency across optimiser runs.
+  - [exploratory] The ranking NSGA-II > GA > PSO > random search holds at 10k, 25k and 50k evaluations on all 12
+    instances.
+- **Environment file:** `environment.yml` is now the exact environment of the results (`conda env export --no-builds`,
+  Phase 7 brief item 9) with three edits so it can be created from the repo root: channel `defaults` → `nodefaults`,
+  the local package `wfo==0.1.0` → `-e .`, the machine-specific `prefix:` line removed. It pins Windows x64 packages
+  (ucrt, vc14_runtime, mkl). The previous unpinned conda-forge specification is kept as `environment-min.yml`
+  (portable fallback). Finding: scipy 1.17.1 and pyarrow 26.0.1 are installed from PyPI in the `wildfire` env (conda
+  list channel pypi), contrary to the conda-forge-only rule; the export records this faithfully. Not changed
+  (results were computed with these builds); recreating the env from environment-min.yml would restore conda-forge
+  builds.
+- **Rebuild command:** `python -m wfo.experiments.make_all --report` runs the report steps of Phase 6b, 6c, 6d and 7
+  (~2 min) and regenerates every table and figure from the run files; the Phase 6b–6d CSVs and figures regenerate
+  byte-identical. `results/summary.md` is written by hand from these outputs, not generated.
+- **Figures:** one palette and method order (GA blue, PSO orange, NSGA-II aqua, random search grey; greedy, existing
+  layout, uniform-w and seeded NSGA-II with their own markers); F1 uses neutral greys for the sub-regions so no
+  colour means both a sub-region and an algorithm. F7 reuses the Phase 6c maps (facility colours by type).
+- **Status:** Active.

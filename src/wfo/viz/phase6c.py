@@ -49,9 +49,12 @@ def _style(ax) -> None:
         ax.spines[side].set_color(GRID_COLOUR)
 
 
-def _save(fig, out: Path) -> None:
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out, dpi=DPI, facecolor=SURFACE)
+def _save(fig, out) -> None:
+    """Save to one path or a list of paths (the suffix picks the format, e.g. .png and .pdf)."""
+    for o in (out if isinstance(out, (list, tuple)) else [out]):
+        o = Path(o)
+        o.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(o, dpi=DPI, facecolor=SURFACE)
     _plt().close(fig)
 
 

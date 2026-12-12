@@ -29,14 +29,15 @@ def _label(r: dict) -> str:
     return f"{r['scenario']}  ({r['parameter']} = {'none' if v is None or v == '' else v})"
 
 
-def sensitivity_figure(cfg, rows: list[dict], out: Path) -> None:
+def sensitivity_figure(cfg, rows: list[dict], out, label_fn=None) -> None:
+    """``out``: one path or a list (formats by suffix); ``label_fn(row)``: row labels (default: scenario names)."""
     from matplotlib.colors import LinearSegmentedColormap
 
     plt = _plt()
     insts = list(cfg.phase6.phase6d.instances)
     scen = list(dict.fromkeys(r["scenario"] for r in rows))
     by = {(r["scenario"], r["instance"]): r for r in rows}
-    labels = [_label(by[(s, insts[0])]) for s in scen]
+    labels = [(label_fn or _label)(by[(s, insts[0])]) for s in scen]
     G = {k: np.array([[by[(s, i)][f"{k}_gain_mean_t_pct"] for i in insts] for s in scen], float)
          for k in ("nsga2", "greedy")}
     lim = max(np.nanmax(np.abs(g)) for g in G.values())
