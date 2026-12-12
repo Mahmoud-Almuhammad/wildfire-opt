@@ -2,6 +2,8 @@
 
     python -m wfo.experiments.make_all [--dry-run] [--jobs N] [--instances I ...] [--arms A ...] [--seeds S ...]
                                        [--overwrite-stale]
+    python -m wfo.experiments.make_all --report    rebuild every Phase 6-7 table and figure from the run files
+                                                   (no optimisation run; the run files must be complete)
 
 * Resumable: a run is skipped when its result file exists, has status 'complete' and carries the same spec_hash
   (method settings, problem definition, budget, seed, snapshots, instance file contents). Files are written to a
@@ -16,8 +18,10 @@
 * Instances without normalisation bounds (scenarios.yaml) are blocked and never run; the existing-layout arm is
   not defined where an instance has more existing sites of a type than K.
 
-Run files: results/runs/phase6/<arm>/<instance>/<method>[__seed<k>].json. Summary tables and figures from these
-files are added in Phase 6/7.
+Run files: results/runs/phase6/<arm>/<instance>/<method>[__seed<k>].json (Phase 6d sensitivity runs:
+results/runs/phase6d/). --report runs, in order, the report steps of Phase 6b (sanity table), Phase 6c
+(validation, existing layout, uniform-w control, scale case; timing is read from its saved summary), Phase 6d
+(sensitivity) and Phase 7 (tests, results/tables, results/figures/paper).
 """
 
 from __future__ import annotations
@@ -328,6 +332,21 @@ def run_all(cfg, runs_dir: Path, instances=None, arms=None, seeds=None, jobs: in
     return summaries
 
 
+def report_all(cfg) -> int:
+    """Every table and figure of Phases 6b-7 from the run files (the report steps only, in dependency order)."""
+    from wfo.experiments import phase6b, phase6c, phase6d, phase7
+
+    ns = argparse.Namespace(config_dir=cfg.config_dir)
+    for name, step in (("phase6b", phase6b.cmd_report), ("phase6c", phase6c.cmd_report),
+                       ("phase6d", phase6d.cmd_report), ("phase7", phase7.cmd_report)):
+        log.info("report step %s", name)
+        rc = step(cfg, ns)
+        if rc:
+            log.error("report step %s failed (exit %s)", name, rc)
+            return rc
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="python -m wfo.experiments.make_all", description=__doc__.splitlines()[0])
@@ -338,10 +357,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arms", nargs="+")
     parser.add_argument("--seeds", nargs="+", type=int)
     parser.add_argument("--overwrite-stale", action="store_true")
+    parser.add_argument("--report", action="store_true",
+                        help="rebuild every Phase 6-7 table and figure from the run files; run nothing")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_all(args.config_dir)
     runs_dir = cfg.path(cfg.paths.outputs.phase6_runs)
+    if args.report:
+        return report_all(cfg)
     if args.dry_run:
         p = plan(cfg, runs_dir, args.instances, args.arms, args.seeds)
         cols = ("runs", "complete", "stale", "missing", "unverified", "blocked", "not_defined")

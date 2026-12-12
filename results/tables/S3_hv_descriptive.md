@@ -1,0 +1,67 @@
+# S3_hv_descriptive: final HV per instance and method
+
+- main arm: input of the pre-registered tests; random search and the greedy-seeded arm descriptive
+- source: results/runs/phase6 (final archive HV per run)
+
+| instance | arm | algorithm | n | hv_median | hv_q25 | hv_q75 |
+|---|---|---|---|---|---|---|
+| R1_low | main | ga | 20 | 1.294 | 1.287 | 1.3 |
+| R1_low | main | pso | 20 | 1.263 | 1.249 | 1.277 |
+| R1_low | main | nsga2 | 20 | 1.3 | 1.3 | 1.3 |
+| R1_low | random | random_search | 20 | 1.147 | 1.141 | 1.172 |
+| R1_low | nsga2_greedy_seeded | nsga2 | 20 | 1.3 | 1.3 | 1.3 |
+| R1_base | main | ga | 20 | 1.383 | 1.372 | 1.388 |
+| R1_base | main | pso | 20 | 1.332 | 1.298 | 1.355 |
+| R1_base | main | nsga2 | 20 | 1.407 | 1.406 | 1.407 |
+| R1_base | random | random_search | 20 | 1.21 | 1.2 | 1.227 |
+| R1_base | nsga2_greedy_seeded | nsga2 | 20 | 1.406 | 1.402 | 1.407 |
+| R1_high | main | ga | 20 | 1.247 | 1.243 | 1.254 |
+| R1_high | main | pso | 20 | 1.203 | 1.176 | 1.215 |
+| R1_high | main | nsga2 | 20 | 1.272 | 1.269 | 1.272 |
+| R1_high | random | random_search | 20 | 1.082 | 1.069 | 1.09 |
+| R1_high | nsga2_greedy_seeded | nsga2 | 20 | 1.262 | 1.254 | 1.271 |
+| R2_low | main | ga | 20 | 1.332 | 1.324 | 1.335 |
+| R2_low | main | pso | 20 | 1.309 | 1.306 | 1.312 |
+| R2_low | main | nsga2 | 20 | 1.354 | 1.351 | 1.357 |
+| R2_low | random | random_search | 20 | 1.241 | 1.235 | 1.249 |
+| R2_low | nsga2_greedy_seeded | nsga2 | 20 | 1.358 | 1.348 | 1.359 |
+| R2_base | main | ga | 20 | 1.287 | 1.281 | 1.291 |
+| R2_base | main | pso | 20 | 1.25 | 1.239 | 1.264 |
+| R2_base | main | nsga2 | 20 | 1.308 | 1.303 | 1.31 |
+| R2_base | random | random_search | 20 | 1.174 | 1.164 | 1.189 |
+| R2_base | nsga2_greedy_seeded | nsga2 | 20 | 1.308 | 1.302 | 1.31 |
+| R2_high | main | ga | 20 | 1.284 | 1.273 | 1.29 |
+| R2_high | main | pso | 20 | 1.227 | 1.217 | 1.235 |
+| R2_high | main | nsga2 | 20 | 1.298 | 1.296 | 1.302 |
+| R2_high | random | random_search | 20 | 1.138 | 1.128 | 1.148 |
+| R2_high | nsga2_greedy_seeded | nsga2 | 20 | 1.298 | 1.296 | 1.299 |
+| R3_low | main | ga | 20 | 1.225 | 1.222 | 1.226 |
+| R3_low | main | pso | 20 | 1.213 | 1.209 | 1.216 |
+| R3_low | main | nsga2 | 20 | 1.232 | 1.232 | 1.232 |
+| R3_low | random | random_search | 20 | 1.167 | 1.163 | 1.171 |
+| R3_low | nsga2_greedy_seeded | nsga2 | 20 | 1.23 | 1.227 | 1.232 |
+| R3_base | main | ga | 20 | 1.206 | 1.203 | 1.211 |
+| R3_base | main | pso | 20 | 1.187 | 1.184 | 1.191 |
+| R3_base | main | nsga2 | 20 | 1.216 | 1.215 | 1.217 |
+| R3_base | random | random_search | 20 | 1.144 | 1.142 | 1.147 |
+| R3_base | nsga2_greedy_seeded | nsga2 | 20 | 1.214 | 1.213 | 1.216 |
+| R3_high | main | ga | 20 | 1.218 | 1.216 | 1.219 |
+| R3_high | main | pso | 20 | 1.194 | 1.187 | 1.201 |
+| R3_high | main | nsga2 | 20 | 1.227 | 1.226 | 1.228 |
+| R3_high | random | random_search | 20 | 1.141 | 1.136 | 1.149 |
+| R3_high | nsga2_greedy_seeded | nsga2 | 20 | 1.221 | 1.218 | 1.225 |
+| R4_low | main | ga | 20 | 1.341 | 1.327 | 1.347 |
+| R4_low | main | pso | 20 | 1.294 | 1.284 | 1.305 |
+| R4_low | main | nsga2 | 20 | 1.357 | 1.353 | 1.357 |
+| R4_low | random | random_search | 20 | 1.185 | 1.178 | 1.207 |
+| R4_low | nsga2_greedy_seeded | nsga2 | 20 | 1.355 | 1.353 | 1.357 |
+| R4_base | main | ga | 20 | 1.24 | 1.234 | 1.243 |
+| R4_base | main | pso | 20 | 1.196 | 1.184 | 1.209 |
+| R4_base | main | nsga2 | 20 | 1.254 | 1.251 | 1.255 |
+| R4_base | random | random_search | 20 | 1.092 | 1.083 | 1.103 |
+| R4_base | nsga2_greedy_seeded | nsga2 | 20 | 1.246 | 1.239 | 1.249 |
+| R4_high | main | ga | 20 | 1.243 | 1.237 | 1.249 |
+| R4_high | main | pso | 20 | 1.19 | 1.167 | 1.206 |
+| R4_high | main | nsga2 | 20 | 1.263 | 1.261 | 1.264 |
+| R4_high | random | random_search | 20 | 1.067 | 1.059 | 1.086 |
+| R4_high | nsga2_greedy_seeded | nsga2 | 20 | 1.253 | 1.246 | 1.256 |

@@ -73,6 +73,10 @@ outputs:
   phase6d_regret: results/summary/phase6d_regret.csv
   phase6d_summary: results/summary/phase6d_summary.json
   phase6d_figure: results/figures/phase6d_sensitivity.png
+  phase7_summary: results/summary/phase7_summary.json
+  tables_dir: results/tables                                    # paper tables T*/S* (CSV + Markdown)
+  paper_figures_dir: results/figures/paper                      # paper figures F1-F8 (PDF + PNG)
+  results_synthesis: results/summary.md                         # written synthesis for the paper (not generated)
   candidates_log: data/interim/candidates_build.log
 
 # HTTP downloads (FIRMS, DEM): retries with exponential backoff.

@@ -1,12 +1,34 @@
 # Progress
 
 ## Current state
-**Phase 6d is done** as of 2026-12-10: one-at-a-time sensitivity analyses on the 4 base instances (11 scenarios run,
-1,848 runs; threshold_20 re-evaluated from the main runs; grid 2 km estimated only, waiting for Mahmud's decision).
-The Phase 7 post hoc analyses are pre-registered (decisions.md 2026-12-10, Phase 6d). Next: Phase 7 statistical
-tests. 426 tests pass.
+**Phase 7 is done** as of 2026-12-12: pre-registered tests, post hoc event-level validation analyses, paper tables
+(`results/tables/`) and figures (`results/figures/paper/`), and the written synthesis `results/summary.md`. No new
+optimisation runs. Every table and figure is rebuilt by `python -m wfo.experiments.make_all --report`. Next: writing
+(course report, paper). 436 tests pass.
 
 ## Done
+### Phase 7 — statistical tests, paper tables and figures, synthesis — 2026-12-12
+- **Recorded first** (commits 82051cd, ce3619e, before any Phase 7 computation): grid 2 km left out of Phase 6d
+  (limitation); bootstrap seed 0; test details (decisions.md 2026-12-12). Results: decisions.md 2026-12-12 (Phase 7
+  results).
+- **Commands**: `python -m wfo.experiments.phase7 report` (tables, figures, `results/summary/phase7_summary.json`);
+  `python -m wfo.experiments.make_all --report` (Phase 6b, 6c, 6d and 7 report steps, ~2 min).
+- **Tables** (`results/tables/`, CSV + Markdown): T1 instances, T2 settings and budget, T3 per-instance tests (main +
+  seeded), T4 Friedman/Nemenyi, T5 validation tests and CIs, T6 sensitivity, T7 timing; S1 anytime HV
+  (exploratory), S2 scale case (descriptive), S3 HV per method.
+- **Figures** (`results/figures/paper/`, PDF + PNG 300 dpi): F1 study area, F2 HV box plots, F3 CD diagram, F4
+  anytime HV, F5 fronts on R4_base (with zoom), F6 validation means with bootstrap CIs, F7 maps (4 base instances),
+  F8 sensitivity heatmap.
+- **Results**: main comparison 36/36 pairs significant after Holm, NSGA-II > GA > PSO on all 12 instances; Friedman
+  χ² 24.0, p 6.1e-06, CD 0.957, all pairs differ. Seeded NSGA-II worse on 5/12 instances, equal on 7. Post hoc,
+  pooled base (n = 56): risk-w beats uniform-w by 1.6 min (NSGA-II) and 1.5 min (greedy), NSGA-II and greedy beat the
+  existing layout by 2.7 and 2.2 min (all CIs exclude 0); no per-instance test survives Holm. Details:
+  `results/summary.md`.
+- **Environment**: `environment.yml` = exact export (Windows x64; three edits documented in its header);
+  `environment-min.yml` = previous unpinned spec. scipy and pyarrow come from PyPI in the current env (finding,
+  decisions.md 2026-12-12).
+- **README**: rebuild command and full run order.
+
 ### Phase 6d — sensitivity analyses — 2026-12-10
 - **Pre-registration first** (commit 16b5651, before any Phase 6d computation): `configs/phase6.yaml` sections
   `phase7_post_hoc` and `phase6d`, decisions.md 2026-12-10 (Phase 6d). Results: decisions.md 2026-12-10 (Phase 6d
@@ -544,13 +566,15 @@ python -m wfo.experiments.phase6c report
 python -m wfo.experiments.phase6d prepare            # reproduction check, changed instances, bounds, gates
 python -m wfo.experiments.phase6d run --jobs 10
 python -m wfo.experiments.phase6d report
+# Phase 7 (no runs; ~2 min): every table and figure from the run files
+python -m wfo.experiments.make_all --report
 ```
 
 ## Left to do
 - Push the repo to GitHub (Mahmud).
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
-- Decide on the grid 2 km sensitivity scenario (cost estimate in Phase 6d).
-- Phase 7: statistical tests (α = 0.05), the pre-registered post hoc event-level analyses (bootstrap seed still a TODO in phase6.yaml), tables and figures; make_all should regenerate them from the run files.
+- Write the course report and the paper from `results/summary.md` (methods must state the ★ deviations).
+- Optional: recreate the env from environment-min.yml so scipy/pyarrow come from conda-forge, and check that `make_all --report` reproduces the tables.
 - Check the exact Van Wagner (1969) citation before the paper.
 - K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30.
 - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country files with the FIRMS archive; add the Kaggle files for the cross-check.
@@ -559,7 +583,7 @@ python -m wfo.experiments.phase6d report
 - **Uniform-w test reading**: decided (decisions.md 2026-12-10, Phase 6d): Phase 7 adds event-level Wilcoxon tests
   and a bootstrap over events as post hoc analyses; the seed-level Mann–Whitney results are described as
   consistency across optimiser runs.
-- **Grid 2 km**: not run; waiting for Mahmud's decision (cost estimate in Phase 6d).
+- **Grid 2 km**: left out (decisions.md 2026-12-12); a limitation.
 - **Reference sets at low/base levels**: the tower-anchored reference solutions use exactly the existing towers
   (K_t = existing), so the nadir there reflects helibase/engine variation only; HV is still comparable within an
   instance.

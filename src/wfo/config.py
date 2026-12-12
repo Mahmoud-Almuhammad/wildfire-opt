@@ -1400,6 +1400,10 @@ class OutputPathsConfig:
     phase6d_regret: str = checked(NON_EMPTY)
     phase6d_summary: str = checked(NON_EMPTY)
     phase6d_figure: str = checked(NON_EMPTY)
+    phase7_summary: str = checked(NON_EMPTY)
+    tables_dir: str = checked(NON_EMPTY)
+    paper_figures_dir: str = checked(NON_EMPTY)
+    results_synthesis: str = checked(NON_EMPTY)
     candidates_log: str = checked(NON_EMPTY)
 
 

@@ -15,6 +15,9 @@ conda env create -f environment.yml
 conda activate wildfire
 ```
 
+- `environment.yml` is the exact environment of the results (`conda env export --no-builds`, Windows x64 pins;
+  see its header). On another platform, or if that solve fails, use the unpinned specification:
+  `conda env create -f environment-min.yml`.
 - The environment uses conda-forge only (`nodefaults` in `environment.yml`).
   To also force strict channel priority for this one command without touching
   your global `.condarc`:
@@ -32,6 +35,54 @@ conda activate wildfire
 python -m wfo.check_env    # versions, GDAL/PROJ, test reprojection; exit code 1 on failure
 pytest -q                  # unit tests
 ```
+
+## Rebuild every table and figure (no optimisation)
+
+With the run files in `results/runs/` (git-ignored; produced by the run order below):
+
+```powershell
+python -m wfo.experiments.make_all --report   # ~2 min
+```
+
+This runs the report steps of Phase 6b, 6c, 6d and 7 in order and writes `results/summary/phase6*_*.csv|json`,
+`results/tables/` (T1-T7, S1-S3; CSV and Markdown) and `results/figures/paper/` (F1-F8; PDF and PNG at 300 dpi).
+`results/summary.md` is the written synthesis of these results (not generated).
+
+## Run order (full reproduction)
+
+Approximate times on a 10-core laptop; `--jobs` only changes wall time, never results. Inputs that are downloaded
+once are listed in `docs/data_log.md`.
+
+```powershell
+# Phase 1-2: data and risk grid (needs `earthengine authenticate` once for CORINE)
+python -m wfo.data.corine_gee --config-dir configs
+python -m wfo.grid.build --config-dir configs
+# Phase 3: candidates and travel-time matrices (OSM / OurAirports downloaded once; --no-download afterwards)
+python -m wfo.candidates.build --config-dir configs
+# Phase 4: synthetic instances, conflict test, baselines (~2 min)
+python -m wfo.data.synthetic --config configs/synthetic.yaml --instance all
+python -m wfo.experiments.phase4 --config-dir configs
+# Phase 5 / 5b: tuning on synthetic_medium and the budget check (each stage ~1-2 min)
+python -m wfo.experiments.phase5 tune --jobs 12
+python -m wfo.experiments.phase5 budget --jobs 12
+python -m wfo.experiments.phase5b edges --jobs 12
+python -m wfo.experiments.phase5b budget --jobs 15
+# Phase 6a-6b: sub-region instances, gates, main runs (~30 min with --jobs 10)
+python -m wfo.experiments.phase6a subregions
+python -m wfo.experiments.phase6b instances
+python -m wfo.experiments.phase6b gates
+python -m wfo.experiments.phase6c uniform-instances --write-config   # Phase 6c control instances and bounds
+python -m wfo.experiments.make_all --jobs 10        # every Phase 6 arm (resumable); --dry-run counts the runs
+# Phase 6c: sequential timing (run with nothing else running)
+python -m wfo.experiments.phase6c timing
+# Phase 6d: sensitivity scenarios (~20 min with --jobs 10)
+python -m wfo.experiments.phase6d prepare
+python -m wfo.experiments.phase6d run --jobs 10
+# Phase 7: every table and figure
+python -m wfo.experiments.make_all --report
+```
+
+`docs/progress.md` lists every command per phase, including the diagnostic ones.
 
 ## Synthetic instances
 
@@ -66,7 +117,8 @@ src/wfo/      library code (config, check_env, data, grid, candidates, travel,
               model, algorithms, experiments, viz)
 tests/        pytest suite
 notebooks/    exploration only
-results/      runs/ (raw logs, git-ignored) summary/ (tables)
+results/      runs/ (raw logs, git-ignored) summary/ (per-phase tables, summary.md)
+              tables/ (paper tables) figures/ (figures; paper/ = F1-F8)
 paper/        figures/ tables/ draft/
 ```
 
