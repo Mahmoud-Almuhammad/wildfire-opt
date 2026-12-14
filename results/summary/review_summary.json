@@ -202,5 +202,53 @@
    "rows": 7
   },
   "wall_time_s": 439.2850178330001
+ },
+ "f1_optimality_gap": {
+  "label": "post hoc (review 2026-12-14)",
+  "instances": [
+   "R1_low",
+   "R1_base",
+   "R1_high",
+   "R2_low",
+   "R2_base",
+   "R2_high",
+   "R3_low",
+   "R3_base",
+   "R3_high",
+   "R4_low",
+   "R4_base",
+   "R4_high"
+  ],
+  "time_limit_s": 1200.0,
+  "seeds": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "budget": 50000,
+  "table": {
+   "csv": "results/tables/X2_f1_optimality_gap.csv",
+   "md": "results/tables/X2_f1_optimality_gap.md",
+   "rows": 12
+  },
+  "details": "results/summary/review_baselines.json",
+  "wall_time_s": 1697.770911164
  }
 }

@@ -188,9 +188,17 @@ Decided after every result above was known; none of this replaces a pre-register
   greedy + swap reaches the optimum with 7,092 evaluations; the equal-budget multi-start swap search reaches it in
   20 of 20 runs. GA and PSO spend about one fifth of B on the f1-heavy weight vector, so their f1 gap partly
   reflects the weighted-sum design. Source: `results/tables/X3_synthetic_medium_f1_gap.csv`.
-- **Gap to the exact f1 optimum on the 12 test instances** [post hoc (review)]: not computed yet; it needs the
-  instance files (data/processed, git-ignored): `python -m wfo.experiments.review baselines` →
-  `results/tables/X2_f1_optimality_gap`.
+- **Gap to the exact f1 optimum on the 12 test instances** [post hoc (review)]: the f1 MILP solved all 12 instances
+  to proven optimality in 65–167 s each (HiGHS, one core). Median over 20 seeds of each run's best f1, gap to the
+  optimum across the 12 instances (min / median / max): NSGA-II 0.00 / 0.06 / 0.28 %, GA 0.24 / 0.53 / 0.77 %,
+  PSO 0.85 / 1.44 / 2.39 %; greedy 0.23 / 1.11 / 4.51 %. Runs whose best f1 is the optimum: NSGA-II 60 of 240,
+  GA 4, PSO 1. Greedy + swap (one deterministic run, 2,000–8,000 evaluations) 0.00 / 0.03 / 3.05 % (R1_base 3.05 %,
+  R2_low 0.51 %, R2_high 0.32 %, the other 9 within 0.08 %). The equal-budget multi-start swap search
+  (B = 50,000): 0.00 / 0.00 / 0.08 %, at the optimum in 154 of 240 runs, and no worse than NSGA-II's median on 11
+  of 12 instances (R2_high 0.08 % vs 0.03 %). Reading: among the three metaheuristics NSGA-II is also the best on f1
+  alone, but at sub-region size f1 can be solved exactly in minutes, so a metaheuristic is not needed for f1; the
+  case for metaheuristics rests on the bi-objective front (f1, f2) and the province scale. Source:
+  `results/tables/X2_f1_optimality_gap.csv`, `results/summary/review_baselines.json`.
 - **Additional limitations raised in the review**: (1) the existing layout uses 28 towers and K_a = 30 for the
   province, while the Governor of Muğla reported 36 towers (17 with cameras), 5 more camera points and 93 fire
   engines on 2026-07-20, so the gain over the existing layout is likely an upper bound; (2) VIIRS S-NPP detected
