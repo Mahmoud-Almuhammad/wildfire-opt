@@ -1,0 +1,206 @@
+{
+ "friedman_subregion_blocks": {
+  "label": "post hoc (review 2026-12-14)",
+  "source": "results/tables/S3_hv_descriptive.csv",
+  "alpha": 0.05,
+  "analyses": {
+   "level_low": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.657246577699061,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_low",
+     "R2_low",
+     "R3_low",
+     "R4_low"
+    ]
+   },
+   "level_base": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.657246577699061,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_base",
+     "R2_base",
+     "R3_base",
+     "R4_base"
+    ]
+   },
+   "level_high": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.657246577699061,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_high",
+     "R2_high",
+     "R3_high",
+     "R4_high"
+    ]
+   },
+   "subregion_mean_rank": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.657246577699061,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1",
+     "R2",
+     "R3",
+     "R4"
+    ]
+   }
+  },
+  "reference_12_blocks": {
+   "n_blocks": 12,
+   "chi2": 24.0,
+   "p": 6.144212353328207e-06,
+   "cd": 0.9568117577481389
+  },
+  "notes": {
+   "cd_n4": 1.657246577699061,
+   "min_two_sided_p_wilcoxon_or_sign_n4": 0.125,
+   "chi2_max_n4": 8,
+   "p_asymptotic_at_max_n4": 0.018315638888734182
+  },
+  "table": {
+   "csv": "results/tables/X1_friedman_subregion_blocks.csv",
+   "md": "results/tables/X1_friedman_subregion_blocks.md",
+   "rows": 16
+  }
+ },
+ "synthetic_medium_f1_gap": {
+  "label": "post hoc (review 2026-12-14)",
+  "milp": {
+   "optimal": true,
+   "f1": 20.455428147322877,
+   "f1_lower_bound": 20.455428147322884,
+   "mip_gap": 0.0,
+   "time_solve_s": 161.552366421,
+   "n_variables": 277650,
+   "n_constraints": 280004
+  },
+  "rows": [
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "nsga2",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.493276167463062,
+    "f1_best_min": 20.455428147322852,
+    "f1_best_max": 20.655335719232905,
+    "gap_pct_median": 0.18502678050828886,
+    "runs_at_optimum": 4
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "ga",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.650175080583267,
+    "f1_best_min": 20.5630754659995,
+    "f1_best_max": 20.87073799341747,
+    "gap_pct_median": 0.9520550333035717,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "pso",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 21.2500546083467,
+    "f1_best_min": 20.872681076380655,
+    "f1_best_max": 21.59418859824661,
+    "gap_pct_median": 3.8846728374532438,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "multistart_swap",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.455428147322888,
+    "f1_best_min": 20.455428147322888,
+    "f1_best_max": 20.455428147322888,
+    "gap_pct_median": 1.7368072930145265e-14,
+    "runs_at_optimum": 20
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "greedy",
+    "runs": 1,
+    "budget": 2411,
+    "f1_best_median": 20.509077952536153,
+    "f1_best_min": 20.509077952536153,
+    "f1_best_max": 20.509077952536153,
+    "gap_pct_median": 0.2622766183473408,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "greedy_swap",
+    "runs": 1,
+    "budget": 7092,
+    "f1_best_median": 20.455428147322888,
+    "f1_best_min": 20.455428147322888,
+    "f1_best_max": 20.455428147322888,
+    "gap_pct_median": 1.7368072930145265e-14,
+    "runs_at_optimum": 1
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "milp_f1",
+    "runs": 1,
+    "budget": null,
+    "f1_best_median": 20.455428147322877,
+    "f1_best_min": 20.455428147322877,
+    "f1_best_max": 20.455428147322877,
+    "gap_pct_median": 0.0,
+    "runs_at_optimum": 1
+   }
+  ],
+  "table": {
+   "csv": "results/tables/X3_synthetic_medium_f1_gap.csv",
+   "md": "results/tables/X3_synthetic_medium_f1_gap.md",
+   "rows": 7
+  },
+  "wall_time_s": 439.2850178330001
+ }
+}

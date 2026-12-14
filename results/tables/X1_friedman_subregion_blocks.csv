@@ -1,0 +1,17 @@
+label,analysis,test,n_blocks,k,chi2,p_asymptotic,p_exact,a,b,rank_difference,cd,significant
+post hoc (review 2026-12-14),level_low,Friedman,4,3,8.0,0.018315639,0.0046296296,,,,,True
+post hoc (review 2026-12-14),level_low,Nemenyi,4,3,,,,nsga2,ga,1.0,1.6572466,False
+post hoc (review 2026-12-14),level_low,Nemenyi,4,3,,,,nsga2,pso,2.0,1.6572466,True
+post hoc (review 2026-12-14),level_low,Nemenyi,4,3,,,,ga,pso,1.0,1.6572466,False
+post hoc (review 2026-12-14),level_base,Friedman,4,3,8.0,0.018315639,0.0046296296,,,,,True
+post hoc (review 2026-12-14),level_base,Nemenyi,4,3,,,,nsga2,ga,1.0,1.6572466,False
+post hoc (review 2026-12-14),level_base,Nemenyi,4,3,,,,nsga2,pso,2.0,1.6572466,True
+post hoc (review 2026-12-14),level_base,Nemenyi,4,3,,,,ga,pso,1.0,1.6572466,False
+post hoc (review 2026-12-14),level_high,Friedman,4,3,8.0,0.018315639,0.0046296296,,,,,True
+post hoc (review 2026-12-14),level_high,Nemenyi,4,3,,,,nsga2,ga,1.0,1.6572466,False
+post hoc (review 2026-12-14),level_high,Nemenyi,4,3,,,,nsga2,pso,2.0,1.6572466,True
+post hoc (review 2026-12-14),level_high,Nemenyi,4,3,,,,ga,pso,1.0,1.6572466,False
+post hoc (review 2026-12-14),subregion_mean_rank,Friedman,4,3,8.0,0.018315639,0.0046296296,,,,,True
+post hoc (review 2026-12-14),subregion_mean_rank,Nemenyi,4,3,,,,nsga2,ga,1.0,1.6572466,False
+post hoc (review 2026-12-14),subregion_mean_rank,Nemenyi,4,3,,,,nsga2,pso,2.0,1.6572466,True
+post hoc (review 2026-12-14),subregion_mean_rank,Nemenyi,4,3,,,,ga,pso,1.0,1.6572466,False

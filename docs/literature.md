@@ -176,6 +176,45 @@ Bilgiler 11 Kasım 2026'da derginin kendi sayfasından kontrol edildi. Değerlen
 
 ---
 
+## 9. İnceleme eklemeleri (14 Aralık 2026)
+
+Bu bölüm dış incelemede (Nurseli, Claude ile; `docs/review.md`) eklendi. Yukarıdaki tablolara dokunulmadı. "DOI doğrulanmadı" yazan kayıtlar Zotero'ya aktarılırken doi.org üzerinden kontrol edilmeli.
+
+### 9.1 Katkı iddialarını doğrudan etkileyen kayıtlar
+
+- **Huang ve Zhao (2025), U13.** Tablodaki "uzaktan algılama tabanlı yangın olasılık modeli" MODIS aktif yangın noktalarına dayanıyor; havacılık istasyonu yeri ve helikopter tipi NSGA-II + SAA ile seçiliyor (Hainan). Bu yüzden 2. katkı "uydu yangın verisiyle talep ağırlığı" üzerine kurulamaz. Yeni olan, VIIRS tabanlı talep ile sonraki yılların (2022–2025) olaylarında mevcut yerleşime karşı yapılan zamansal sınama. Metinde Huang ve Zhao ile açıkça karşılaştırılmalı. [10.1016/j.susoc.2025.04.001](https://doi.org/10.1016/j.susoc.2025.04.001)
+- **Maraş, Dönmez, Emecen (2023), Milas.** Çözümleri 2021 yangınlarıyla sınayan, aynı ildeki en yakın emsal. 2. katkı bu çalışmaya göre konumlandırılmalı. [10.3390/aerospace10030305](https://doi.org/10.3390/aerospace10030305)
+- **Avcı vd. (2024), EJOR, Yatağan.** Sezon öncesi yerleşim değil, operasyonel söndürme modeli (çok türlü kaynak, IP ve Benders). "Yerleşim" başlığı altında değil, bu farkla anılmalı. [10.1016/j.ejor.2024.03.005](https://doi.org/10.1016/j.ejor.2024.03.005)
+- **De la Fuente vd. (2024).** Kule, balon ve drone ile bütünleşik tespit ağı; söndürme kaynakları karar değişkeni değil. 1. katkının ("kuleler söndürme üsleriyle tek amaçta") sınırını çizmek için gerekli. Tarihsel emsal olarak Harnden vd. (1972/73) bu makale üzerinden ikincil atıfla anılabilir. [10.1016/j.ejor.2023.08.008](https://doi.org/10.1016/j.ejor.2023.08.008)
+
+### 9.2 Eklenmesi önerilen kayıtlar
+
+| Ne için | Kayıt | Künye / bağlantı |
+|---|---|---|
+| Muğla'da kule ağı (Köyceğiz) | Akay vd. (2020), "Evaluation of fire lookout towers using GIS-based spatial visibility and suitability analyzes", *Šumarski list* 144(5–6) (yazar listesi DOI kaydından alınmalı) | [10.31298/sl.144.5-6.5](https://doi.org/10.31298/sl.144.5-6.5) |
+| Muğla'da ekipman planlaması (13 ilçe) | Tezcan ve Eren (2025c), *Environment Systems and Decisions* (T6 zaten tabloda; Giriş'te Muğla emsali olarak anılmalı) | [10.1007/s10669-025-10029-y](https://doi.org/10.1007/s10669-025-10029-y) |
+| Türkiye'de tespit ve müdahaleyi birlikte ele alan betimsel çalışma | Alkiş ve Eker (2025), İzmir OBM, kule görüş alanları ve araç hizmet alanları | [10.17475/kastorman.1845376](https://doi.org/10.17475/kastorman.1845376) |
+| Yerleşimi sonraki/gerçek konumlarla kıyaslama | Sköld Gustafsson vd. (2024), ISCRAM, FWI ağırlıklı p-medyan, İsveç | [ISCRAM bildirisi](https://ojs.iscram.org/index.php/Proceedings/article/download/81/65/567) |
+| VIIRS'in Türkiye'de kaçırdığı yangınlar | Coşkuner (2022), *iForest* 15:85–94: VIIRS S-NPP, OGM kayıtlarındaki 1 ha altı yangınların %1,3'ünü, 10 ha üstünün %25,6'sını tespit ediyor | [10.3832/ifor3754-015](https://doi.org/10.3832/ifor3754-015) |
+| KDE bant genişliği, Muğla emsali | Kuter, Usul, Kuter (2011), *Ecological Modelling* 222(17):3033–3040 (Mumcular) | DOI doğrulanmadı; [EconPapers](https://econpapers.repec.org/RePEc:eee:ecomod:v:222:y:2011:i:17:p:3033-3040) |
+| p-medyan için takas yerel araması | Teitz ve Bart (1968), *Operations Research* 16(5):955–961 | 10.1287/opre.16.5.955 (DOI doğrulanmadı) |
+| Hızlı takas uygulaması | Resende ve Werneck (2007), *Annals of OR* 150(1) | [10.1007/s10479-006-0154-0](https://doi.org/10.1007/s10479-006-0154-0) |
+| VNS, p-medyan | Hansen ve Mladenović (1997), *Location Science* 5(4):207–226 | [10.1016/S0966-8349(98)00030-8](https://doi.org/10.1016/S0966-8349(98)00030-8) |
+| Büyük p-medyan örneklerinin kesin çözümü | Avella, Sassano, Vasil'ev (2007), *Mathematical Programming* 109(1) | [10.1007/s10107-005-0700-6](https://doi.org/10.1007/s10107-005-0700-6) |
+| p-medyan + kapsama, ε-kısıt ile tam cephe | Sáez-Aguado ve Trandafir (2018), *Math. Methods Oper. Res.* 87(2) | [10.1007/s00186-017-0618-9](https://doi.org/10.1007/s00186-017-0618-9) |
+| Kıyaslama ilkeleri, ayar adaleti | Bartz-Beielstein vd. (2020), "Benchmarking in Optimization: Best Practice and Open Issues" | [arXiv:2007.03488](https://arxiv.org/abs/2007.03488) |
+| Ortalama sıra tabanlı post hoc testlerin sınırı | Benavoli, Corani, Mangili (2016), *JMLR* 17 | [JMLR](https://www.jmlr.org/papers/v17/benavoli16a.html) |
+| Amaç fazlalığı korelasyonla değil çatışmayla tanımlanır | Brockhoff ve Zitzler (2009), *Evolutionary Computation* 17(2):135–166 | 10.1162/evco.2009.17.2.135 (DOI doğrulanmadı) |
+
+### 9.3 Düzeltmeler
+
+- **"OGM yangın envanteri" (Zenodo 10.5281/zenodo.21887740), decisions.md 2026-12-04.** Bu kayıt OGM'nin değil, OGM idari kayıtlarından Bikem Ekberzade'nin (İTÜ) derlediği bir envanter. Sürüm 1 kullanımdan kaldırılmış; güncel sürüm [10.5281/zenodo.24392216](https://doi.org/10.5281/zenodo.24392216). Dosyalar 31 Mayıs 2027'ye kadar ambargolu. Eşlik eden ön baskı: ESSD, essd-2026-701. Koordinatların bir kısmı VIIRS ile düzeltildiği için FIRMS tabanlı modeli bu envanterle doğrulamak kısmen döngüsel olur.
+- **İlk müdahale hedefi.** Belgelenmiş OGM hedefi 10 dakika (OGM Genel Müdürü, [TÜBA Bilim ve Düşün, bölüm 17](https://www.tuba.gov.tr/files/yayinlar/bilim-ve-dusun/TUBA-978-605-2249-79-6_ch17.pdf)). "15. dakikada müdahale" ifadesi için bulunan kaynak eski bir basın haberi ve bir başarı rakamı olarak geçiyor, hedef olarak değil. `configs/scenarios.yaml` içindeki T = 15 dk modelin planlama eşiği olarak yazılmalı.
+- **"Kuleden 2 dk tespit".** Bulunan açıklamalar İHA, kamera ve kulelerden oluşan sistemin bütünü için. Modelde varsayım olarak yazılmalı.
+- **"OGM Yangın Eylem Planı 2008".** Çevrimiçi bir kopyası bulunamadı. Yeni dayanak: Orman Yangınlarıyla Mücadele Çalışmaları Hakkında Yönetmelik, Resmî Gazete 5 Eylül 2026, sayı 33361 (yönetmelik sayısal bir müdahale süresi koymuyor). 285 sayılı Tebliğ: "Orman Yangınlarının Önlenmesi ve Söndürülmesinde Uygulama Esasları", 07.08.2001, Resmî Gazete'de yayımlanmamış.
+
+---
+
 ## Kaynaklar (DOI'siz kayıtlar ve dergi sayfaları)
 
 - [Karakoç vd. (2026), Erciyes Üniversitesi AVESİS kaydı](https://avesis.erciyes.edu.tr/yayin/4a593aa7-3806-4018-84d1-10ebaf605d3f/yangin-yayilim-simulasyonu-ve-nsga-ii-tabanli-sondurme-kaynak-optimizasyonu-manavgat-vaka-calismasi)

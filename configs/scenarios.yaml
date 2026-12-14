@@ -6,6 +6,8 @@ model:
   # Values stored in Phase 3 (decisions.md 2026-12-05); used from Phase 4 on.
   detection_delay_min:
     with_tower: 2.0       # delta when cell i is seen by a selected tower (OGM statement)
+                          # review 2026-12-14: the statements found describe the whole system (UAVs, cameras,
+                          # towers), not towers alone; write it as an assumption in the paper (docs/review.md)
     without_tower: 10.0   # delta otherwise (assumption)
     without_tower_sensitivity: [5.0, 15.0]   # Phase 6 sensitivity
   # Burned-area indicator for f2 = sum_i w_i A_i(t_i)   (decisions.md 2026-12-05, Phase 4)
@@ -21,7 +23,12 @@ model:
     slope_cap_deg: 20.0              # assumption; McArthur's rule is fitted for moderate slopes
     slope_cap_sensitivity: [null]    # Phase 6: null = no cap
   coverage_threshold_min: 15.0   # T for "covered within T minutes" (OGM strategy: intervene by the 15th minute)
+  # review 2026-12-14: OGM's documented initial-attack target is 10 min (TÜBA, Bilim ve Düşün ch. 17); the
+  # "15th minute" source found is an older press report of an achieved value. Keep 15 as the model's planning
+  # threshold, cite it as such, and also report 10 min (docs/review.md, docs/literature.md §9.3).
   coverage_threshold_sensitivity_min: [20.0]   # OGM Fire Action Plan 2008, degree I
+  # review 2026-12-14: no online copy of the 2008 plan was found; current basis: Orman Yangınlarıyla Mücadele
+  # Çalışmaları Hakkında Yönetmelik (Resmî Gazete 33361, 2026-09-05), which sets no response time.
   # Tower constraint g = c - coverage(selected towers) <= 0, coverage = sum of w over cells seen by >= 1
   # selected tower. reference "existing": c = coverage of the instance's existing tower network (a new plan
   # must not see less risk than today; the proposal gives no value). Per-scenario override below.
