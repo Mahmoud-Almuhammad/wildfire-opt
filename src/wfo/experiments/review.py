@@ -164,6 +164,21 @@ def _sanity(cfg) -> dict:
     return out
 
 
+def _run_f1(cfg, name: str) -> dict:
+    """Best f1 of each Phase 6 main-arm run (metrics.final.f1_min), if the run files are present
+    (results/runs is git-ignored); {} otherwise."""
+    out = {}
+    d = cfg.path(cfg.paths.outputs.phase6_runs) / "main" / name
+    for a in MAIN_ALGS:
+        vals = {}
+        for f in sorted(d.glob(f"{a}__seed*.json")) if d.exists() else []:
+            rec = json.loads(f.read_text(encoding="utf-8"))
+            vals[int(rec["seed"])] = float(rec["metrics"]["final"]["f1_min"])
+        if vals:
+            out[a] = vals
+    return out
+
+
 def run_baselines(cfg, instances, time_limit_s, seeds, budget) -> list[dict]:
     from wfo.algorithms import local_search, milp
     from wfo.model.problem import load_problem
@@ -187,6 +202,7 @@ def run_baselines(cfg, instances, time_limit_s, seeds, budget) -> list[dict]:
                        "time_s": r["time_s"]})
         rec["multistart_swap"] = ms
         rec["phase6_f1_min_median"] = {a: sanity.get((name, a)) for a in MAIN_ALGS + ("greedy", "random_search")}
+        rec["phase6_f1_min_per_seed"] = _run_f1(cfg, name)
         results.append(rec)
     return results
 
@@ -208,6 +224,12 @@ def gap_rows(results: list[dict]) -> list[dict]:
         for k, v in vals.items():
             row[f"f1_{k}"] = v
             row[f"gap_pct_{k}"] = None if v is None else (100 * g if (g := gap_to_optimum(v, m)) is not None else None)
+        opt = m.get("f1") if m.get("optimal") else None
+        per_seed = rec.get("phase6_f1_min_per_seed") or {}
+        for a in MAIN_ALGS:
+            v = list(per_seed.get(a, {}).values())
+            row[f"runs_at_optimum_{a}"] = None if (opt is None or not v) else int(sum(x <= opt * (1 + 1e-9) for x in v))
+        row["runs_at_optimum_multistart_swap"] = None if opt is None else int(sum(x <= opt * (1 + 1e-9) for x in ms))
         rows.append(row)
     return rows
 
@@ -232,7 +254,9 @@ def cmd_baselines(cfg, args) -> int:
              "results/summary/phase6b_sanity.csv (main arm, B = 50,000)",
              "greedy_swap: greedy + best-improvement same-type swaps to a local optimum (Teitz and Bart 1968)",
              f"multistart_swap_median: greedy + swaps, then random starts + swaps until B = {budget} evaluations; "
-             f"median over seeds {list(args.seeds)}"]
+             f"median over seeds {list(args.seeds)}",
+             "runs_at_optimum_*: runs whose best f1 equals the proven optimum (relative tolerance 1e-9); GA/PSO/NSGA-II "
+             "from the run files results/runs/phase6/main (empty if the run files are absent)"]
     info = write_table(cfg, "X2_f1_optimality_gap", rows, "Gap to the exact f1 optimum (review)", notes)
     _update(cfg, "f1_optimality_gap", {"label": LABEL, "instances": instances, "time_limit_s": args.time_limit,
                                        "seeds": list(args.seeds), "budget": budget, "table": info,

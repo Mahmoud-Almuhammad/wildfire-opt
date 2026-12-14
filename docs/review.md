@@ -13,7 +13,9 @@ Hazırlayan: Nurseli. Dal: `inceleme-duzeltmeleri`. Bu notun tamamı **post hoc 
 | `src/wfo/experiments/review.py` | `friedman`, `baselines`, `synthetic` komutları | yeni |
 | `tests/test_review.py` | 14 test: MILP = kaba kuvvet (`synthetic_tiny`), takas sonucu yerel optimum, bütçeler tam | yeni |
 | `results/tables/X1_friedman_subregion_blocks.*` | Friedman–Nemenyi, 4 alt bölge blok olarak | yeni çıktı |
+| `results/tables/X2_f1_optimality_gap.*` | f1'in optimuma uzaklığı, 12 gerçek örnek | yeni çıktı |
 | `results/tables/X3_synthetic_medium_f1_gap.*` | f1'in optimuma uzaklığı, sentetik örnek | yeni çıktı |
+| `results/summary/review_baselines.json` | X2'nin ayrıntıları (seçimler, süreler, tohumlar) | yeni çıktı |
 | `results/summary/review_summary.json` | Yukarıdaki komutların kaydı | yeni çıktı |
 | `results/summary.md` | §5'te etiket açıklaması; §7 inceleme eklemeleri | düzeltme / ek |
 | `configs/scenarios.yaml` | Yalnızca yorum satırları: 10 dk OGM hedefi, 2 dk açıklaması, 2008 planı | yorum |
@@ -38,16 +40,26 @@ Paketi okurken eleştirdiğim bazı noktalar depoda zaten çözülmüş:
 
 Aynı alt bölgenin üç düzeyi talep hücrelerini, adayları, süre matrislerini ve doğrulama olaylarını paylaşıyor, yani 12 bağımsız blok değil. Alt bölgeler blok alınınca (N = 4) sıralama yine tam: χ² = 8,0, asimptotik p = 0,018, kesin p = 6/1296 = 0,0046. Nemenyi CD = 1,657; yalnız NSGA-II – PSO farkı (2,0) anlamlı, komşu çiftler (1,0) değil. Bu yüzden T4'teki "her çift farklı" sonucu 12 bloğun bağımsızlığına dayanıyor. Öneri: T4'ü ön kayıtlı haliyle bırakıp X1'i yanında duyarlılık olarak vermek ya da "NSGA-II ranked first on all 12 instances (4 independent sub-regions)" demek.
 
-### 3.2 f1'in optimuma uzaklığı
+### 3.2 f1'in optimuma uzaklığı (X2 gerçek örnekler, X3 sentetik)
 
-Sentetik örnekte (X3, `synthetic_medium`, gerçek alt bölgelerle aynı boyut: 2.500 hücre, 150 aday) sonuçlar §7'de ve X3 tablosunda. Özetle: MILP bu boyutta 162 saniyede kanıtlanmış optimumu buluyor (f1 = 20,455). 20 tohumun medyanında NSGA-II optimumun %0,19, GA %0,95, PSO %3,9 üstünde kalıyor; yalın greedy %0,26 üstünde. Greedy + takas optimuma 7.092 değerlendirmede, saniyenin altında ulaşıyor. GA ve PSO'nun f1 ağırlıklı vektörü bütçenin yaklaşık beşte birini aldığı için onların açığı kısmen ağırlıklı toplam tasarımından geliyor. Bu sentetik bir gösterim; Muğla örnekleri için X2 koşulmalı:
+Örnek dosyaları (Mahmud'un 14 Aralık paylaşımı) önce doğrulandı: greedy 12 örneğin hepsinde Faz 6 greedy f1 değerini birebir verdi.
 
-```
-python -m wfo.experiments.review baselines            # 12 örnek, MILP süre sınırı 1800 sn
-python -m wfo.experiments.review baselines --instances R1_base --seeds 100 101   # hızlı deneme
-```
+**Gerçek örnekler (X2).** MILP 12 örneğin hepsini 65–167 saniyede kanıtlanmış optimuma çözdü. 20 tohumun medyanında optimumdan uzaklık (12 örnekte en düşük / medyan / en yüksek):
 
-X2 makaleyi doğrudan etkiler. Greedy + takas gerçek örneklerde de optimuma yakın çıkarsa, metasezgisellerin f1 için gerekli olmadığı yazılmalı ve çalışmanın gerekçesi çok amaçlı arama, il ölçeği ya da doğrusal olmayan uzantılar üzerine kurulmalı.
+| Yöntem | Uzaklık (%) | Optimumu bulan koşu |
+|---|---|---|
+| NSGA-II | 0,00 / 0,06 / 0,28 | 60 / 240 |
+| GA | 0,24 / 0,53 / 0,77 | 4 / 240 |
+| PSO | 0,85 / 1,44 / 2,39 | 1 / 240 |
+| Greedy | 0,23 / 1,11 / 4,51 | – |
+| Greedy + takas (tek koşu) | 0,00 / 0,03 / 3,05 | – |
+| Çok başlangıçlı takas (B = 50.000) | 0,00 / 0,00 / 0,08 | 154 / 240 |
+
+Okuma:
+- Paketteki sıralama f1'de de geçerli: NSGA-II üç metasezgiselin en iyisi ve optimuma çok yakın. İnceleme raporunda "basit yerel arama metasezgiselleri geçebilir" beklentisi tek koşuluk greedy + takas için tutmadı (R1_base'de %3,05 geride). Eşit bütçeli çok başlangıçlı takas ise 12 örneğin 11'inde NSGA-II medyanına eşit ya da daha iyi.
+- Asıl önemli sonuç: alt bölge boyutunda f1 birkaç dakikada kesin çözülebiliyor. Makalede f1 için metasezgisel gerekçesi kurulamaz; gerekçe iki amaçlı cephe (f1, f2) ve il ölçeği üzerine kurulmalı. Bir hakem bu çözüm sürelerini kolayca yeniden üretebilir.
+
+**Sentetik örnek (X3).** `synthetic_medium` üzerinde MILP 162 saniyede optimumu buldu; NSGA-II %0,19, GA %0,95, PSO %3,9 geride; greedy + takas bu örnekte optimumu buluyor. Gerçek örneklerdeki tablo daha karışık, bu yüzden makalede X2 kullanılmalı.
 
 ## 4. Açık kalan bulgular (bu dalda çözülmedi)
 
