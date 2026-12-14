@@ -36,9 +36,35 @@ python -m wfo.check_env    # versions, GDAL/PROJ, test reprojection; exit code 1
 pytest -q                  # unit tests
 ```
 
+## Data
+
+`data/` and `results/runs/` are not in git. They are attached to the release
+[data-v1](https://github.com/Mahmoud-Almuhammad/wildfire-opt/releases/tag/data-v1) (the repo is private, so sign in
+to a GitHub account with access). After the setup above:
+
+1. Download the five zips from the release:
+   - `wildfire-opt_instances.zip`: problem instances
+   - `wildfire-opt_data_processed.zip`: grid, districts, candidates, FIRMS layers
+   - `wildfire-opt_data_interim.zip`: road network
+   - `wildfire-opt_data_raw.zip`: raw downloads
+   - `wildfire-opt_results_runs.zip`: optimisation run files; step 3 fails without them
+2. Unzip them in the repo root, so that the files land in `data/` and `results/runs/`. "Extract All" in Windows would
+   put each zip in its own folder; use this from the repo root instead (change the path if the zips are elsewhere):
+
+   ```powershell
+   Get-ChildItem "$HOME\Downloads\wildfire-opt_*.zip" | ForEach-Object { Expand-Archive $_.FullName -DestinationPath . -Force }
+   ```
+3. Rebuild every table and figure:
+
+   ```powershell
+   python -m wfo.experiments.make_all --report
+   ```
+
+Sources, download dates and licenses are in `DATA_SOURCES.md` in the same release; `docs/data_log.md` has the details.
+
 ## Rebuild every table and figure (no optimisation)
 
-With the run files in `results/runs/` (git-ignored; produced by the run order below):
+With the run files in `results/runs/` (git-ignored; from the release above, or produced by the run order below):
 
 ```powershell
 python -m wfo.experiments.make_all --report   # ~2 min
