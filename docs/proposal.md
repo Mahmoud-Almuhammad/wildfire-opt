@@ -3,7 +3,7 @@
 *Risk ağırlıklı müdahale süresi ve yanan alan hedefleriyle GA, PSO ve NSGA-II karşılaştırması*
 
 # 1 \| Özet, amaç ve araştırma sorusu
-
+dfffffrfff
 Çalışma, orman yangınlarına ilk müdahalede kullanılan kaynakların (helikopter üssü, arazöz bekleme noktası ve gözetleme kulesi) Türkiye'de bir pilot bölgede **nereye konumlandırılacağını** ve riskli bölgelerin hangi kaynağa **atanacağını** metasezgisel yöntemlerle bulmayı amaçlar. Yangın riski, NASA FIRMS uydu yangın noktalarının geçmiş yoğunluğu ile eğim ve bitki örtüsü katmanlarından üretilen bir grid üzerinde tanımlanır. Hedefler, risk ağırlıklı ortalama müdahale süresini ve yanan alanı temsil eden bir göstergeyi birlikte azaltmaktır.
 
 **Araştırma sorusu:** Aynı fonksiyon değerlendirme bütçesinde Genetik Algoritma (GA), Parçacık Sürü Optimizasyonu (PSO) ve NSGA-II, risk ağırlıklı müdahale süresi ve yanan alan hedeflerinde hangi kalitede ve ne kadar kararlı çözümler üretmektedir?
