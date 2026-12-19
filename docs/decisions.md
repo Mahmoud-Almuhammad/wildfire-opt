@@ -814,12 +814,12 @@ changes the model, a config value, a pre-registered analysis or an existing run 
   multi-start variant), `wfo.algorithms.milp` (exact f1 optimum with HiGHS via `scipy.optimize.milp`, no new
   dependency), `wfo.experiments.review` (commands `friedman`, `baselines`, `synthetic`), `tests/test_review.py`
   (MILP = brute force on `synthetic_tiny`, swap result is a local optimum, budgets exact).
-- **Added (outputs):** `results/tables/X1_friedman_subregion_blocks` (Friedman–Nemenyi with the 4 sub-regions as
-  blocks), `results/tables/X3_synthetic_medium_f1_gap` (synthetic illustration), `results/summary/review_summary.json`.
-  `results/tables/X2_f1_optimality_gap` (computed 2026-12-14 from the released instance files, after checking that
+- **Added (outputs):** `results/review/X1_friedman_subregion_blocks` (Friedman–Nemenyi with the 4 sub-regions as
+  blocks), `results/review/X3_synthetic_medium_f1_gap` (synthetic illustration), `results/review/review_summary.json`.
+  `results/review/X2_f1_optimality_gap` (computed 2026-12-14 from the released instance files, after checking that
   greedy reproduces the Phase 6 greedy f1 exactly on all 12 instances): exact f1 optimum on every instance in
-  65–167 s; NSGA-II median gap 0.00–0.28 %, GA 0.24–0.77 %, PSO 0.85–2.39 %; equal-budget multi-start swap
-  0.00–0.08 % (results/summary.md §7).
+  79–182 s (solver restricted to one core, Intel i7-13620H); NSGA-II median gap 0.00–0.13 %, GA 0.24–0.77 %, PSO
+  0.85–2.39 %; equal-budget multi-start swap 0.00–0.08 % (results/summary.md §7).
 - **Clarified:** `results/summary.md` §5 (the pooled NSGA-II vs existing Wilcoxon is pre-registered, its CI post hoc);
   source notes in `configs/scenarios.yaml` comments (10 min OGM target, 2 min statement, 2008 plan not found; values
   unchanged); `docs/literature.md` §9 (missing references, Zenodo inventory is not an OGM product).
@@ -830,6 +830,10 @@ changes the model, a config value, a pre-registered analysis or an existing run 
   of the ★ deviations before the course report is submitted (2026-12-09 entry chose not to).
 - **Environment note:** with numpy 2.5.3 (review machine) `tests/test_baselines.py::test_greedy_matches_step_by_step_brute_force`
   fails on a near-tie between helibases 0 and 2 on `synthetic_tiny`; with the pinned numpy 2.4.6 it is expected to pass.
+- **Corrected 2026-12-19** (entry below; `results/review/review_check.md`): output paths moved from `results/tables/`
+  and `results/summary/` to `results/review/`; the NSGA-II gap was computed on the greedy-seeded arm (0.00–0.28 %)
+  and is 0.00–0.13 % on the main arm; the MILP times (65–167 s on the review machine) are 79–182 s on one core of
+  an Intel i7-13620H. With numpy 2.4.6 the full test suite passes.
 - **Status:** Proposed; Mahmud to accept, change or reject.
 
 ## 2026-12-19 — Greedy tie-breaking made deterministic; R2_high_uw recomputed (Mahmud's decision)
@@ -870,3 +874,81 @@ changes the model, a config value, a pre-registered analysis or an existing run 
   19.05 min), the pooled post hoc results, T3, T4, S2, the greedy-seeded NSGA-II arm, the scale case and every
   figure (PNG byte-identical; PDFs differ only in their creation date and were not committed).
 - **Status:** Active.
+
+## 2026-12-19 — Review merged and checked; repository clean-up (Mahmud)
+- **Review code merged** into main (branch verify/review-93): `wfo.algorithms.local_search`, `wfo.algorithms.milp`,
+  `wfo.experiments.review` (Nurseli, 2026-12-14) and `wfo.experiments.review_check` (the check of the review against
+  the paper draft and the 93-engine analysis; settings `configs/review.yaml`). The review's docs (`docs/review.md`,
+  the 2026-12-14 entry above, `docs/literature.md` §9, `results/summary.md` §7) were taken from
+  inceleme-duzeltmeleri unchanged (commit authored by Nurseli) and then corrected; that branch's result files were
+  not taken, all review outputs were regenerated under `results/review/`.
+- **Fix:** `review._sanity` keyed `results/summary/phase6b_sanity.csv` by (instance, algorithm), so the NSGA-II
+  greedy-seeded arm overwrote the main arm. Rows are now keyed by (instance, algorithm, arm) and GA, PSO and NSGA-II
+  are read from the main arm. Rerun of `review friedman`, `review baselines` and `review synthetic` on one core of an
+  Intel i7-13620H: NSGA-II f1 gap to the MILP optimum 0.00 / 0.07 / 0.13 % (min / median / max, max on R3_high);
+  every other X2 number as in the review; MILP 80–179 s per instance in this run (79–182 s in the check run,
+  `results/review/X_exact_gaps.csv`). X1 is identical to the review's; X3's GA, PSO and NSGA-II values differ from
+  the review machine's (numpy 2.5.3 there, 2.4.6 here).
+- **Check of the paper draft** (`results/review/review_check.md`): 32 of 38 numbers match. Corrected: NSGA-II gap
+  (above); MILP time 79–182 s, solver restricted to one core; 93-engine bootstrap CIs (−4.02; −1.50) with 30 and
+  (−3.38; −0.77) with 93 engines (T5 procedure); a(30) − a(93) = 0.92 min.
+- **Not merged:** nurselibagcik-patch-1 (d8d47bd, "Revise proposal.md with research question details") only replaces
+  a blank line in `docs/proposal.md` §1 with the text "dfffffrfff"; kept as the tag archive/nurselibagcik-patch-1.
+- **Clean-up:** `docs/progress.md` removed (lasting content in the next entry); local tool-configuration
+  files removed from the repository and its history; tool references removed from `docs/roadmap.md` and this log; empty placeholder folders (`notebooks/`, `paper/`) and the unused empty package
+  `wfo.travel` removed; `wfo.experiments.verify_review` renamed `wfo.experiments.review_check`; README rewritten.
+- **Status:** Active.
+
+## 2026-12-19 — Project notes (moved from docs/progress.md)
+`docs/progress.md` was the running state file of Phases 1–7. It was removed in the repository clean-up of
+2026-12-19 and its lasting content moved here; the per-phase command list is in `README.md` (Reproduce). Its
+per-phase "done" log repeated the dated entries above and was not kept (it stays in the git history).
+- **State:** Phases 0–7 are done (Phase 7 on 2026-12-12). Review additions of 2026-12-14 (entry above) and their
+  check of 2026-12-19 (`results/review/review_check.md`: 32 of 38 numbers of the paper draft match; the NSGA-II
+  f1 gap, the MILP times, the two 93-engine bootstrap CIs and a(30) − a(93) are corrected) are post hoc. Next:
+  the course report and the paper from `results/summary.md` (methods must state the ★ deviations).
+- **Phase index** (date — main module — entries above):
+
+  | Phase | Date | Module | |
+  |---|---|---|---|
+  | 1 environment, repo, synthetic instances | 2026-12-04 | `wfo.data.synthetic`, `wfo.check_env` | 2026-12-04 |
+  | 2 data and risk grid (2b weight calibration) | 2026-12-04/05 | `wfo.data.*`, `wfo.grid.build` | 2026-12-04, 2026-12-05 |
+  | 3 candidates and travel times | 2026-12-05 | `wfo.candidates.build` | 2026-12-05 |
+  | 4 problem model, conflict test, baselines | 2026-12-05 | `wfo.experiments.phase4` | 2026-12-05 |
+  | 5 algorithms, tuning, budget | 2026-12-07 | `wfo.experiments.phase5` | 2026-12-07 |
+  | 5b checks before fixing B | 2026-12-09 | `wfo.experiments.phase5b` | 2026-12-09 |
+  | 6a–6d design, main runs, validation, sensitivity | 2026-12-09/10 | `wfo.experiments.phase6a` … `phase6d`, `make_all` | 2026-12-09, 2026-12-10 |
+  | 7 tests, paper tables and figures | 2026-12-12 | `wfo.experiments.phase7`, `make_all --report` | 2026-12-12 |
+  | review and its check (post hoc) | 2026-12-14/19 | `wfo.experiments.review`, `wfo.experiments.review_check` | 2026-12-14, 2026-12-19 |
+
+- **Left to do:**
+  - Replace or extend the existing facilities with the official OGM locations when they arrive, and rebuild
+    Phase 3.
+  - K_a: every Phase 6 K_a derives from the mugla_ref placeholder 30 (stated assumption; the 93-engine analysis in
+    `results/review/` is post hoc).
+  - Optional: recreate the env from `environment-min.yml` so scipy and pyarrow come from conda-forge, and check
+    that `make_all --report` reproduces the tables.
+  - Check the exact Van Wagner (1969) citation before the paper.
+  - When available: compare CORINE V20 (Earth Engine) with the official 20u1 GeoTIFF; compare the FIRMS country
+    files with the FIRMS archive; add the Kaggle files for the cross-check.
+- **Open questions:**
+  - Reference sets at the low and base levels: the tower-anchored reference solutions use exactly the existing
+    towers (K_t = existing), so the nadir there reflects helibase and engine variation only; HV is still comparable
+    within an instance.
+  - Engine reach: long off-road legs where OSM maps no road (111 demand cells > 4 km from a road vertex, 65 in
+    Köyceğiz) make the nearest-engine time up to 174 min; check OSM track coverage against official forest-road
+    data if it can be obtained.
+  - Real-instance fronts are narrow: on mugla_ref the NSGA-II fronts span about 1 % of the normalised range, GA and
+    PSO never reach greedy within 100,000 evaluations, and NSGA-II beats greedy only after about 25–50k (Phase 5b).
+    Phase 6c scale case (20 seeds, B = 50,000): NSGA-II dominates greedy in 3 of 20 runs; greedy (26,966
+    evaluations) still has the lowest validation mean t. Reported as a descriptive scale finding.
+  - Grid edges: after the Phase 5b check, NSGA-II pop (400) and PSO clamp (0.3) are again at the edge of the values
+    tried; swarm 200 with clamp 0.3 was not tried (tuning closed, entry 2026-12-09).
+  - Feasibility: only 9.9 % of random solutions meet the tower constraint on mugla_ref (c = existing coverage with
+    K_t = existing count).
+  - Helibase block 10 km (105 candidates incl. 12 existing) and engine spacing 7 km (296) were chosen to hit the
+    target ranges; confirm.
+  - ★ deviations (baseline w; statistical tests): not reported to the instructor; treated as accepted and stated
+    with reasons in the methods sections (entry 2026-12-09). The review (entry 2026-12-14) suggests informing the
+    instructor before the course report is submitted.
+- **Status:** Notes.

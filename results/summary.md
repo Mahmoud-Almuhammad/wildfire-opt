@@ -175,30 +175,44 @@ the 4 base instances (n = 56, unadjusted). Source for every number: `results/tab
 ## 7. Review additions (post hoc, 2026-12-14; docs/review.md)
 
 Decided after every result above was known; none of this replaces a pre-registered result. Source for every number:
-`results/summary/review_summary.json` and the X tables named below.
+`results/review/` (`review_summary.json` and the tables named below). Corrected on 2026-12-19
+(`results/review/review_check.md`): the NSGA-II f1 gap now uses the main arm, the MILP times name the machine and
+the thread setting, X3 was rerun in the `wildfire` environment, and the 93-engine analysis was added.
 
 - **Friedman with sub-region blocks** [post hoc (review)]: the 3 levels of a sub-region share demand cells,
   candidates, travel times and validation events, so the 12 instances are not 12 independent blocks. With the 4
   sub-regions as blocks (per level, or on ranks averaged over the levels) the ranking is still complete: χ² = 8.0,
   asymptotic p = 0.018, exact p = 6/1296 = 0.0046; Nemenyi CD = 1.657 at N = 4, so only NSGA-II vs PSO (rank
-  difference 2) exceeds it, not the adjacent pairs (1). Source: `results/tables/X1_friedman_subregion_blocks.csv`.
+  difference 2) exceeds it, not the adjacent pairs (1). Source: `results/review/X1_friedman_subregion_blocks.csv`.
 - **Gap to the exact f1 optimum, synthetic illustration** [post hoc (review); synthetic_medium, not Muğla]: MILP
-  optimum f1 = 20.455 (HiGHS, proven, 162 s). Median over 20 seeds of each run's best f1 at B = 50,000: NSGA-II
-  +0.19 % above the optimum (4 of 20 runs at it), GA +0.95 % (0 of 20), PSO +3.9 % (0 of 20); greedy +0.26 %;
+  optimum f1 = 20.455 (HiGHS, proven; 148 s on one core of an Intel i7-13620H). Median over 20 seeds of each run's
+  best f1 at B = 50,000 (`wildfire` environment, numpy 2.4.6): NSGA-II +0.26 % above the optimum (2 of 20 runs at
+  it), GA +1.13 % (0 of 20), PSO +3.6 % (0 of 20); the review machine (numpy 2.5.3) gave +0.19 % (4 of 20), +0.95 %
+  and +3.9 %; greedy +0.26 %;
   greedy + swap reaches the optimum with 7,092 evaluations; the equal-budget multi-start swap search reaches it in
   20 of 20 runs. GA and PSO spend about one fifth of B on the f1-heavy weight vector, so their f1 gap partly
-  reflects the weighted-sum design. Source: `results/tables/X3_synthetic_medium_f1_gap.csv`.
+  reflects the weighted-sum design. Source: `results/review/X3_synthetic_medium_f1_gap.csv`.
 - **Gap to the exact f1 optimum on the 12 test instances** [post hoc (review)]: the f1 MILP solved all 12 instances
-  to proven optimality in 65–167 s each (HiGHS, one core). Median over 20 seeds of each run's best f1, gap to the
-  optimum across the 12 instances (min / median / max): NSGA-II 0.00 / 0.06 / 0.28 %, GA 0.24 / 0.53 / 0.77 %,
+  to proven optimality in 79–182 s each (HiGHS restricted to one core, Intel i7-13620H; `results/review/
+  X_exact_gaps.csv`; 80–179 s in the X2 run). Median over 20 seeds of each run's best f1 (main arm), gap to the
+  optimum across the 12 instances (min / median / max): NSGA-II 0.00 / 0.07 / 0.13 %, GA 0.24 / 0.53 / 0.77 %,
   PSO 0.85 / 1.44 / 2.39 %; greedy 0.23 / 1.11 / 4.51 %. Runs whose best f1 is the optimum: NSGA-II 60 of 240,
   GA 4, PSO 1. Greedy + swap (one deterministic run, 2,000–8,000 evaluations) 0.00 / 0.03 / 3.05 % (R1_base 3.05 %,
   R2_low 0.51 %, R2_high 0.32 %, the other 9 within 0.08 %). The equal-budget multi-start swap search
   (B = 50,000): 0.00 / 0.00 / 0.08 %, at the optimum in 154 of 240 runs, and no worse than NSGA-II's median on 11
-  of 12 instances (R2_high 0.08 % vs 0.03 %). Reading: among the three metaheuristics NSGA-II is also the best on f1
+  of 12 instances (R2_high 0.08 % vs 0.07 %). Reading: among the three metaheuristics NSGA-II is also the best on f1
   alone, but at sub-region size f1 can be solved exactly in minutes, so a metaheuristic is not needed for f1; the
   case for metaheuristics rests on the bi-objective front (f1, f2) and the province scale. Source:
-  `results/tables/X2_f1_optimality_gap.csv`, `results/summary/review_baselines.json`.
+  `results/review/X2_f1_optimality_gap.csv`, `results/review/review_baselines.json`.
+- **93 fire engines** [post hoc (check of the review, 2026-12-19)]: the Governor's 93 engines distributed with the
+  K_a rule give 27, 21, 20 and 25 engines on R1–R4 base. On the 56 pooled validation events of the base instances
+  the existing layout (real helibases and towers, engines by greedy) has mean t 21.30 min with 30 engines and 20.37
+  min with 93 (0.92 min less); keeping the real helibases and towers and optimising only the engines exactly gives
+  the same means (the greedy engine sites in 6 of 8 cases); the exact f1 optimum with all three types free gives
+  18.55 and 18.33 min. Difference to the existing layout: −2.75 min (95 % CI −4.02 to −1.50; Wilcoxon p = 0.0003)
+  with 30 engines and −2.05 min (−3.38 to −0.77; p = 0.008) with 93; share within 20 min 46 → 71 % and 50 → 71 %.
+  Bootstrap as in T5 (resampled within sub-regions, seed 0). Source: `results/review/X_engines93.csv`,
+  `results/review/review_check.md`.
 - **Additional limitations raised in the review**: (1) the existing layout uses 28 towers and K_a = 30 for the
   province, while the Governor of Muğla reported 36 towers (17 with cameras), 5 more camera points and 93 fire
   engines on 2026-07-20, so the gain over the existing layout is likely an upper bound; (2) VIIRS S-NPP detected

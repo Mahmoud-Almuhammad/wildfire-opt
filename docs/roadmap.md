@@ -2,23 +2,21 @@
 
 Proje tanımı ve uygulama yol haritası
 
-*Teknik geliştirme ve makale yazımı (ekip) için aşamalı plan*
+*Teknik geliştirme ve makale yazımı için aşamalı plan*
 
 Dayanak: “Orman Yangınlarında Müdahale Kaynaklarının Çok Amaçlı Yerleşimi ve Atanması” konu onay önerisi · Hazırlanma: 11 Kasım 2026
 
 # 0 \| Bu belge nasıl kullanılır
 
-Bu belge iki iş görür: projeyi tek bakışta tarif eder ve her aşama için ne yapılacağını, hangi aracın kullanılacağını ve aşamanın ne zaman “bitti” sayılacağını tanımlar. Yeni bir ekip oturumuna geçerken bağlam taşıyıcı olarak tasarlanmıştır.
+Bu belge iki iş görür: projeyi tek bakışta tarif eder ve her aşama için ne yapılacağını, hangi aracın kullanılacağını ve aşamanın ne zaman “bitti” sayılacağını tanımlar.
 
-1.  **Yeni sohbet (ekip):** Bu belgeyi ve konu önerisini ekleyin, hangi aşamada olduğunuzu ve o aşamadaki hedefi yazın.
+1.  **Dayanak:** Bu belge (docs/roadmap.md) ve konu önerisi (docs/proposal.md) her aşamanın başlangıç noktasıdır.
 
-2.  **Python:** Repo kökünde project conventions bulunsun (iskelet Bölüm 4’te). Bu belgenin Markdown hâlini docs/roadmap.md, konu önerisini docs/proposal.md olarak koyun; Python her oturumda bunları okuyabilir.
+2.  **Bir çalışma dönemi = bir aşama (veya alt aşama).** Aşama bitince sonuçlar kaydedilir, sonra yenisine geçilir.
 
-3.  **Bir oturum = bir aşama (veya alt aşama).** Uzun oturumlarda bağlam dağılır; aşama bitince yeni oturum açın.
+3.  **Her aşamanın sonunda** docs/decisions.md (tarih, karar, gerekçe) güncellenir.
 
-4.  **Her oturumun sonunda** docs/progress.md (ne yapıldı, ne kaldı, açık sorular) ve gerekiyorsa docs/decisions.md (tarih, karar, gerekçe) güncellenir. Sonraki oturum bu iki dosyayı okuyarak başlar.
-
-5.  **Python’da önce plan:** Her aşamaya plan modunda başlayıp planı onayladıktan sonra kod yazdırın; “Bitti ölçütü” kutusundaki maddeleri kabul kriteri olarak verin.
+4.  **Önce plan:** Her aşamaya bir planla başlanır; “Bitti ölçütü” kutusundaki maddeler kabul kriteridir.
 
 # 1 \| Proje özeti
 
@@ -99,20 +97,20 @@ Türkiye’de seçilecek bir pilot bölgede, orman yangınlarına ilk müdahale 
 | 7      | FIRMS filtreleri        | Termal anomaliler sanayi, gaz yakma ve tarım yakmalarını da içerir.                                                                                                                                                                               | Arşiv verisindeki type alanında yalnızca bitki örtüsü yangını (0) tutulur; VIIRS düşük güvenli noktalar çıkarılır; CORINE orman/çalı/maki sınıfları (311, 312, 313, 321–324) maskesi uygulanır. Filtre sonrası nokta sayıları raporlanır.                                                                                        |
 | 8      | Literatür boşluğu       | Öneride “Türkiye verisiyle bu karşılaştırmaya rastlamadık” bir ön gözlem olarak geçiyor.                                                                                                                                                          | Aşama 0’da sistematik tarama ile doğrulanır; benzer çalışma çıkarsa katkı cümlesi (ör. örneklem dışı doğrulama, çok tipli kaynak) buna göre yeniden kurulur.                                                                                                                                                                     |
 
-# 3 \| Araçların iş bölümü
+# 3 \| İş bölümü
 
-Genel kural: **araştırma, düşünme ve yazı ekip sohbette; dosya üreten, çalıştırılan ve tekrarlanması gereken her şey Python’da.** Sohbette üretilen kararlar Python’a docs/decisions.md üzerinden, Python’da üretilen sonuçlar sohbete results/summary.md ve şekiller üzerinden taşınır.
+Genel kural: **araştırma, model kararları ve yazı ekipte; dosya üreten, çalıştırılan ve tekrarlanması gereken her şey kodda (src/wfo, configs).** Kararlar koda docs/decisions.md üzerinden, sonuçlar yazıya results/summary.md ve şekiller üzerinden taşınır.
 
 | **İş**                                                     | **Araç**                       | **Not**                                                       |
 |------------------------------------------------------------|--------------------------------|---------------------------------------------------------------|
-| Literatür tarama, yenilik kontrolü, hedef dergi seçimi     | ekip (web arama / araştırma) | Bulunan her kaynak DOI üzerinden elle doğrulanır              |
-| Model formülasyonu, parametre varsayımlarının gerekçesi    | ekip                         | Sonuç docs/decisions.md dosyasına yazılır                     |
-| Repo, ortam, veri hattı, grid, süre matrisleri             | Python                    | Aşama 1–3                                                     |
-| Problem sınıfı, algoritmalar, referans yöntemler, testler  | Python                    | Aşama 4–5                                                     |
-| Deney koşuları, metrikler, istatistik, şekil ve tablolar   | Python                    | Tek komutla yeniden üretilebilir olmalı                       |
-| Sonuçları yorumlama, bölüm taslakları, hakem gözüyle okuma | ekip                         | Girdi: results/summary.md, şekiller, docs/literature.md       |
-| Kaynakça                                                   | Zotero + ekip                | ekip kaynak uydurabilir; listedeki her kayıt kontrol edilir |
-| Sunum                                                      | ekip                         | Makale bittikten sonra                                        |
+| Literatür tarama, yenilik kontrolü, hedef dergi seçimi     | Veritabanları, web arama       | Bulunan her kaynak DOI üzerinden elle doğrulanır              |
+| Model formülasyonu, parametre varsayımlarının gerekçesi    | Ekip                           | Sonuç docs/decisions.md dosyasına yazılır                     |
+| Repo, ortam, veri hattı, grid, süre matrisleri             | Python (src/wfo)               | Aşama 1–3                                                     |
+| Problem sınıfı, algoritmalar, referans yöntemler, testler  | Python (src/wfo)               | Aşama 4–5                                                     |
+| Deney koşuları, metrikler, istatistik, şekil ve tablolar   | Python (src/wfo)               | Tek komutla yeniden üretilebilir olmalı                       |
+| Sonuçları yorumlama, bölüm taslakları, hakem gözüyle okuma | Ekip                           | Girdi: results/summary.md, şekiller, docs/literature.md       |
+| Kaynakça                                                   | Zotero                         | Listedeki her kayıt kontrol edilir                            |
+| Sunum                                                      | Ekip                           | Makale bittikten sonra                                        |
 
 ## Teknik ortam notları
 
@@ -120,17 +118,15 @@ Genel kural: **araştırma, düşünme ve yazı ekip sohbette; dosya üreten, ç
 
 - **Hesaplama CPU ağırlıklıdır**, GPU gerekmez. Süre matrisleri önceden hesaplandığında bir değerlendirme milisaniyeler sürer; 20 koşu × algoritma × örnek, joblib ile çekirdeklere dağıtılır. Uzun koşular gerekirse Colab’a taşınabilir.
 
-- **Notebook yalnızca keşif ve görselleştirme için.** Deneyler src/ altındaki modüllerden, YAML konfigürasyonla ve komut satırından çalışır; bu, hem tekrarlanabilirlik hem de Python’un kodu güvenle değiştirebilmesi için gereklidir.
+- **Notebook yalnızca keşif ve görselleştirme için.** Deneyler src/ altındaki modüllerden, YAML konfigürasyonla ve komut satırından çalışır; bu, hem tekrarlanabilirlik hem de kodun güvenle değiştirilebilmesi için gereklidir.
 
 - **Git + GitHub** (3 kişilik ekip). Ham veri git dışında (data/ .gitignore), indirme ve işleme adımları repoda script olarak veya docs/data_log.md içinde yazılı.
 
-# 4 \| Repo yapısı ve project conventions iskeleti
+# 4 \| Repo yapısı
 
 ## Önerilen klasör yapısı
 
 > wildfire-opt/
->
-> ├── project conventions
 >
 > ├── README.md
 >
@@ -140,7 +136,7 @@ Genel kural: **araştırma, düşünme ve yazı ekip sohbette; dosya üreten, ç
 >
 > ├── data/ raw/ interim/ processed/ (gitignored)
 >
-> ├── docs/ proposal.md roadmap.md progress.md decisions.md
+> ├── docs/ proposal.md roadmap.md decisions.md
 >
 > │ data_log.md literature.md
 >
@@ -170,66 +166,6 @@ Genel kural: **araştırma, düşünme ve yazı ekip sohbette; dosya üreten, ç
 >
 > └── tests/
 
-## project conventions iskeleti
-
-Python her oturumda bu dosyayı okur. Kısa ve kurallara odaklı tutun; aşama ilerledikçe güncelleyin.
-
-> \# Wildfire resource location optimization (course project + paper)
->
-> \## Goal
->
-> Multi-objective siting of helibases, fire-engine standby points and lookout
->
-> towers over a FIRMS-based risk grid in a Turkish pilot region. Compare GA, PSO
->
-> and NSGA-II under equal objective-evaluation budgets, with statistical tests.
->
-> \## Read first
->
-> \- docs/proposal.md approved topic proposal (scope changes go to decisions.md)
->
-> \- docs/roadmap.md phases and acceptance criteria
->
-> \- docs/progress.md current state; update it at the end of every session
->
-> \- docs/decisions.md modelling decisions with date and reason
->
-> \## Environment
->
-> Windows 11, conda env "wildfire" (environment.yml). Tests: pytest -q
->
-> \## Conventions
->
-> \- Library code in src/wfo/; notebooks are for exploration only.
->
-> \- All parameters live in configs/\*.yaml. No magic numbers in code.
->
-> \- Projected CRS for the pilot region (EPSG:32635 for Mugla).
->
-> Distances in metres, times in minutes.
->
-> \- Every objective evaluation goes through Problem.evaluate, which counts calls.
->
-> Budgets are in evaluations, never in generations.
->
-> \- Every run is seeded and logged to results/runs/ (one file per
->
-> algorithm x instance x seed). Figures and tables are regenerated by
->
-> python -m wfo.experiments.make_all
->
-> \- Raw data in data/raw is never edited. Manual download steps are recorded
->
-> in docs/data_log.md (source, date, version, filters).
->
-> \## Do not
->
-> \- Invent data or parameter values. If a value is missing, add a TODO in the
->
-> config and ask.
->
-> \- Change the problem definition without updating docs/decisions.md.
-
 # 5 \| Aşamalar
 
 Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanmalıdır. Aşama 2–3 (veri) ile Aşama 4–5 (model, algoritma) sentetik küçük bir grid sayesinde paralel yürütülebilir: Kişi 2, gerçek veri hazır olmadan sentetik matrislerle algoritmaları geliştirir.
@@ -238,7 +174,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre** | **Ana araç**                   | **Sorumlu**               |
 |----------|--------------------------------|---------------------------|
-| Hafta 1  | ekip (web arama / araştırma) | Kişi 3 öncülüğünde herkes |
+| Hafta 1  | Veritabanları, web arama       | Kişi 3 öncülüğünde herkes |
 
 **Amaç:** Önerideki “Türkiye verisiyle bu karşılaştırma yapılmamış” gözlemini doğrulamak, katkı cümlesini netleştirmek ve hedef yayın yerini seçmek.
 
@@ -274,7 +210,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre** | **Ana araç** | **Sorumlu** |
 |----------|--------------|-------------|
-| Hafta 1  | Python  | Kişi 2      |
+| Hafta 1  | Python       | Kişi 2      |
 
 **Amaç:** Tüm ekibin aynı ortamda çalışabileceği, test edilebilir bir proje iskeleti kurmak.
 
@@ -282,7 +218,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 - environment.yml: Python 3.11; numpy, pandas, scipy, geopandas, rasterio, gdal, shapely, osmnx, networkx, pymoo, mealpy, scikit-posthocs, matplotlib, pyyaml, joblib, pyarrow, pytest.
 
-- Bölüm 4’teki klasör yapısı, project conventions, .gitignore, boş docs/ dosyaları.
+- Bölüm 4’teki klasör yapısı, .gitignore, boş docs/ dosyaları.
 
 - Konfigürasyon yükleyici (YAML → dataclass) ve wfo.check_env modülü (tüm importları ve GDAL sürümünü raporlar).
 
@@ -302,7 +238,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre**  | **Ana araç** | **Sorumlu** |
 |-----------|--------------|-------------|
-| Hafta 2–3 | Python  | Kişi 1      |
+| Hafta 2–3 | Python       | Kişi 1      |
 
 **Amaç:** Pilot bölge için hücre bazında orman oranı, eğim, yangın yoğunluğu ve risk ağırlığı wᵢ içeren gridi üretmek.
 
@@ -340,7 +276,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre** | **Ana araç** | **Sorumlu** |
 |----------|--------------|-------------|
-| Hafta 3  | Python  | Kişi 1      |
+| Hafta 3  | Python       | Kişi 1      |
 
 **Amaç:** Her kaynak türü için aday konumları ve hücre–aday müdahale süresi matrislerini önceden hesaplamak (optimizasyonun hızlı çalışmasının anahtarı).
 
@@ -374,7 +310,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre** | **Ana araç**                      | **Sorumlu** |
 |----------|-----------------------------------|-------------|
-| Hafta 4  | Python (+ karar için ekip) | Kişi 2      |
+| Hafta 4  | Python (+ ekip kararı)            | Kişi 2      |
 
 **Amaç:** Tüm algoritmaların ortak kullanacağı, hızlı, test edilmiş ve değerlendirme sayacı olan problem sınıfını yazmak.
 
@@ -386,7 +322,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 - **Kule kısıtı:** asgari kapsama oranı sağlanmazsa kısıt ihlali değeri döndürülür (pymoo’nun kısıt mekanizması; tek amaçlılarda ceza).
 
-- **f₁–f₂ çatışma testi:** 1.000 rastgele çözümde Spearman ρ ve saçılım grafiği. Sonuç ekip ile tartışılır; ikinci amaç değişecekse hocaya bildirilir ve docs/decisions.md güncellenir.
+- **f₁–f₂ çatışma testi:** 1.000 rastgele çözümde Spearman ρ ve saçılım grafiği. Sonuç ekipçe tartışılır; ikinci amaç değişecekse hocaya bildirilir ve docs/decisions.md güncellenir.
 
 - **Referans yöntemler:** rastgele arama (aynı bütçe), açgözlü seçim (her adımda risk ağırlıklı süreyi en çok azaltan aday), mevcut yerleşim (varsa).
 
@@ -408,7 +344,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre**  | **Ana araç** | **Sorumlu**                        |
 |-----------|--------------|------------------------------------|
-| Hafta 4–5 | Python  | Kişi 2 (GA, PSO), Kişi 3 (NSGA-II) |
+| Hafta 4–5 | Python       | Kişi 2 (GA, PSO), Kişi 3 (NSGA-II) |
 
 **Amaç:** Üç algoritmayı aynı problem sınıfı, aynı kodlama ve aynı bütçe tanımıyla çalışır hâle getirmek.
 
@@ -438,7 +374,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre** | **Ana araç** | **Sorumlu** |
 |----------|--------------|-------------|
-| Hafta 6  | Python  | Kişi 3      |
+| Hafta 6  | Python       | Kişi 3      |
 
 **Amaç:** Tüm algoritmaları tüm problem örneklerinde 20 bağımsız koşuyla çalıştırmak ve ölçütleri hesaplamak.
 
@@ -468,7 +404,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre**  | **Ana araç** | **Sorumlu** |
 |-----------|--------------|-------------|
-| Hafta 6–7 | Python  | Kişi 3      |
+| Hafta 6–7 | Python       | Kişi 3      |
 
 **Amaç:** Sonuçları istatistiksel olarak desteklemek ve makaleye girecek şekil ve tabloları üretmek.
 
@@ -482,7 +418,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 - **Tablolar:** ortalama ± standart sapma, en iyi değer kalın; test sonuçları (+ / = / −).
 
-- results/summary.md: ekip sohbete verilecek, yorumsuz ve sayı odaklı bulgu özeti (her bulgu için kaynak tablo/şekil adı).
+- results/summary.md: yazım için yorumsuz ve sayı odaklı bulgu özeti (her bulgu için kaynak tablo/şekil adı).
 
 ### Çıktılar
 
@@ -500,7 +436,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre**  | **Ana araç** | **Sorumlu**                                 |
 |-----------|--------------|---------------------------------------------|
-| Hafta 7–8 | ekip       | Bölüm sorumluları aşağıda; son okuma herkes |
+| Hafta 7–8 | Ekip         | Bölüm sorumluları aşağıda; son okuma herkes |
 
 **Amaç:** Ders raporu olarak teslim edilebilecek ve küçük uyarlamalarla hedef dergiye gönderilebilecek bir makale taslağı üretmek.
 
@@ -531,19 +467,19 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 5.  Sonuç, özet ve başlık en son.
 
-### ekip ile çalışma akışı
+### Yazım akışı
 
-- Her bölüm için ayrı oturum: ilgili girdi dosyalarını (summary.md, şekiller, literature.md, decisions.md) ekleyin ve hedef uzunluğu, dili (Türkçe/İngilizce) ve hedef dergi biçimini belirtin.
+- Her bölüm ilgili girdi dosyalarıyla (summary.md, şekiller, literature.md, decisions.md) yazılır; hedef uzunluk, dil (Türkçe/İngilizce) ve hedef dergi biçimi baştan belirlenir.
 
-- Taslaktan sonra ekip’dan aynı bölümü **hakem gözüyle** okumasını isteyin: desteklenmeyen iddialar, eksik kontrol deneyleri, belirsiz notasyon.
+- Taslaktan sonra bölüm **hakem gözüyle** okunur: desteklenmeyen iddialar, eksik kontrol deneyleri, belirsiz notasyon.
 
-- Notasyon tutarlılığı için tüm bölümler bittikten sonra tam metni tek oturumda kontrol ettirin.
+- Notasyon tutarlılığı için tüm bölümler bittikten sonra tam metin bir kez baştan sona kontrol edilir.
 
 - İngilizce sürüm gerekiyorsa Türkçe metin kesinleştikten sonra çeviri + akademik dil düzeltmesi yapılır.
 
 > **Yazım kuralları**
 >
-> Makaledeki her sayı results/ dosyalarından gelir; ekip’un ürettiği metindeki sayılar tablolarla karşılaştırılır. ekip’un önerdiği her kaynak DOI veya yayıncı sayfasıyla doğrulanır; doğrulanamayan kaynak kullanılmaz. Dersin ve hedef derginin yapay zekâ kullanım politikası kontrol edilir; gerekiyorsa yöntem veya teşekkür bölümünde beyan edilir.
+> Makaledeki her sayı results/ dosyalarından gelir ve tablolarla karşılaştırılır. Her kaynak DOI veya yayıncı sayfasıyla doğrulanır; doğrulanamayan kaynak kullanılmaz.
 >
 > **Bitti ölçütü**
 >
@@ -553,7 +489,7 @@ Süreler 8 haftalık örnek bir plana göredir ve ders takvimine göre uyarlanma
 
 | **Süre**           | **Ana araç**         | **Sorumlu** |
 |--------------------|----------------------|-------------|
-| Hafta 8 ve sonrası | ekip + Python | Herkes      |
+| Hafta 8 ve sonrası | Ekip                 | Herkes      |
 
 ### Ders teslimleri (önerideki liste)
 
@@ -604,21 +540,3 @@ Kritik yol: **FIRMS arşiv talebi** (yanıt gecikebilir; ilk gün yapılmalı; b
 | Algoritmalar arasında fark çıkmaz              | Bulgular zayıf görünür                | Bu da geçerli bir bulgu; daha zor örnekler (az kaynak, büyük bölge) ve kalite/süre ödünleşimini raporla   |
 | Benzer bir Türkiye çalışması bulunur           | Yenilik iddiası zayıflar              | Katkıyı çok tipli kaynak, örneklem dışı doğrulama ve istatistiksel karşılaştırma üzerine kur              |
 | Takvim sıkışır                                 | Ders teslimi riske girer              | Öncelik sırası: tek bölge + 3 algoritma + istatistik → duyarlılık → örneklem dışı doğrulama → ek bölgeler |
-
-# 8 \| Yeni oturum başlatma kontrol listesi
-
-### ekip (sohbet) oturumu
-
-- Bu belge + konu önerisi + ilgili çıktı dosyaları (ör. summary.md, literature.md) eklendi mi?
-
-- Aşama numarası, o oturumun tek hedefi ve beklenen çıktı biçimi yazıldı mı?
-
-- Oturum sonunda alınan kararlar docs/decisions.md dosyasına aktarıldı mı?
-
-### Python oturumu
-
-- project conventions, docs/roadmap.md, docs/progress.md güncel mi?
-
-- Görev, ilgili aşamanın “Yapılacaklar” ve “Bitti ölçütü” maddeleriyle tanımlandı mı? Önce plan istendi mi?
-
-- Oturum sonunda testler geçti, değişiklikler commit edildi ve docs/progress.md güncellendi mi?
