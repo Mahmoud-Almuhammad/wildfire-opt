@@ -8,6 +8,16 @@ deterministic and the results that depend on greedy on R2_high_uw recomputed (be
 paper). 439 tests pass.
 
 ## Done
+### Verification of the review (branch verify/review-93, not merged) — 2026-12-19
+- Review code of origin/inceleme-duzeltmeleri (bc1ad7a, 06b5c34) run with main d60fddc through
+  `python -m wfo.experiments.verify_review {exact,multistart,engines,report}` (settings `configs/review.yaml`);
+  outputs `results/review/` (X_exact_gaps.csv, X_engines93.csv, review_check.md/.json); raw records in
+  `results/runs/review/` (git-ignored).
+- 34 of 38 draft numbers match. Wrong: the NSGA-II f1 gap (review._sanity takes the greedy-seeded arm; main arm
+  min / median / max 0.00 / 0.07 / 0.13 %, not 0.06 / 0.28 %), a(30) − a(93) = 0.92 min (not 0.93), the MILP times
+  (machine: 79–182 s on one core here), and the two bootstrap CIs (seed stream; T5 procedure gives (−4.02; −1.50)
+  and (−3.38; −0.77)). Details and the paper sentences affected: `results/review/review_check.md`.
+
 ### Greedy tie-breaking — 2026-12-19
 - Greedy ties: f1 values within `np.isclose(rtol = atol = 1e-12)` of the step minimum go to the lowest index
   (helibase, engine, tower order). Checked on 73 instances (`results/summary/greedy_tie_check.md`): only greedy on
