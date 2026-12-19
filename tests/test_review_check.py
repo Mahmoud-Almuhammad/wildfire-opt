@@ -7,7 +7,7 @@ import pytest
 
 from wfo.config import load_all, load_synthetic
 from wfo.data.synthetic import generate_instance
-from wfo.experiments import verify_review as V
+from wfo.experiments import review_check as V
 from wfo.model.problem import ENGINE, HELI, TOWER, Problem, ProblemParams
 
 

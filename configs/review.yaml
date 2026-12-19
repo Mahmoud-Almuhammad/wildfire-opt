@@ -1,5 +1,5 @@
 # Verification of the review's exact-model results and the 93-engine case (post hoc, 2026-12-19).
-# Read by wfo.experiments.verify_review. Nothing here changes the pre-registered Phase 6-7 design.
+# Read by wfo.experiments.review_check. Nothing here changes the pre-registered Phase 6-7 design.
 
 exact:
   # The review's settings (review.py baselines defaults, origin/inceleme-duzeltmeleri 06b5c34)

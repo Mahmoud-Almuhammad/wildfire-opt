@@ -1,14 +1,15 @@
-"""Verification of the review's exact-model results and the 93-engine analysis (post hoc, 2026-12-19).
+"""Check of the review's exact-model results against the paper draft, and the 93-engine analysis (post hoc,
+2026-12-19).
 
-Uses the review code of origin/inceleme-duzeltmeleri as it is (``wfo.algorithms.milp``, ``wfo.algorithms.local_search``,
-``wfo.experiments.review.gap_rows``) with the current main code (greedy tie rule of 2026-12-19). Settings in
-configs/review.yaml. Raw records go to results/runs/review/ (git-ignored, resumable); tables to results/review/.
+Uses the review code (``wfo.algorithms.milp``, ``wfo.algorithms.local_search``, ``wfo.experiments.review.gap_rows``)
+with the greedy tie rule of 2026-12-19. Settings in configs/review.yaml. Raw records go to results/runs/review/
+(git-ignored, resumable); tables to results/review/.
 
-    python -m wfo.experiments.verify_review exact             MILP f1 optimum, greedy, greedy + swap (sequential,
-                                                              alone: the MILP times are reported)
-    python -m wfo.experiments.verify_review multistart --jobs N   equal-budget multi-start swap, 12 x 20 runs
-    python -m wfo.experiments.verify_review engines --jobs N      93-engine analysis on the base instances
-    python -m wfo.experiments.verify_review report            X_exact_gaps.csv, X_engines93.csv, review_check.md
+    python -m wfo.experiments.review_check exact             MILP f1 optimum, greedy, greedy + swap (sequential,
+                                                             alone: the MILP times are reported)
+    python -m wfo.experiments.review_check multistart --jobs N   equal-budget multi-start swap, 12 x 20 runs
+    python -m wfo.experiments.review_check engines --jobs N      93-engine analysis on the base instances
+    python -m wfo.experiments.review_check report            X_exact_gaps.csv, X_engines93.csv, review_check.md
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ from wfo.model.problem import ENGINE, HELI, TOWER, TYPES
 
 log = logging.getLogger(__name__)
 
-LABEL = "post hoc (verification of the review, 2026-12-19)"
+LABEL = "post hoc (check of the review, 2026-12-19)"
 RUNS = "results/runs/review"
 OUT = "results/review"
 REVIEW_CONFIG = "review.yaml"
@@ -289,7 +290,7 @@ def exact_records(cfg, rc: ReviewConfig) -> list[dict]:
             "multistart_swap": [{"seed": m["seed"], "best_f1": m["best_f1"], "feasible": m["best_feasible"],
                                  "evaluations": m["evaluations"], "budget": m["budget"],
                                  "n_starts": m["n_starts"], "time_s": m["time_s"]} for m in ms],
-            "phase6_f1_min_median": {a: sanity.get((ic.name, a)) for a in MAIN_ALGS + ("greedy", "random_search")},
+            "phase6_f1_min_median": review._phase6_medians(sanity, ic.name),
             "phase6_f1_min_per_seed": review._run_f1(cfg, ic.name),
             "greedy_now": e["greedy"],
         })
@@ -312,9 +313,9 @@ def exact_table(cfg, rc: ReviewConfig) -> tuple[list[dict], dict]:
     rows = review.gap_rows(recs)
     for row, rec in zip(rows, recs):
         m = rec["milp"]
-        # review.gap_rows takes GA/PSO/NSGA-II/greedy from phase6b_sanity.csv (6 decimals) via review._sanity, which
-        # keys rows by (instance, algorithm) only: for NSGA-II the greedy-seeded arm's row overwrites the main arm's.
-        # Main arm at full precision from the run files (review._run_f1 reads results/runs/phase6/main):
+        # review.gap_rows takes GA/PSO/NSGA-II/greedy from phase6b_sanity.csv (6 decimals, main arm); the main arm
+        # at full precision comes from the run files (review._run_f1 reads results/runs/phase6/main), and the
+        # greedy-seeded arm is read only to check that the review does not use it:
         nsga2_full = float(np.median(list(rec["phase6_f1_min_per_seed"]["nsga2"].values())))
         seeded = _sanity_arm(cfg, rec["instance"], "nsga2_greedy_seeded", "nsga2")
         g6 = _read_json(cfg.path(cfg.paths.outputs.phase6_runs) / "greedy" / rec["instance"] / "greedy.json")
@@ -327,6 +328,7 @@ def exact_table(cfg, rc: ReviewConfig) -> tuple[list[dict], dict]:
                 "multistart_all_feasible": all(x["feasible"] for x in rec["multistart_swap"]),
                 "f1_nsga2_main_median": nsga2_full,
                 "gap_pct_nsga2_main_median": 100 * gap_to_optimum(nsga2_full, m),
+                "f1_nsga2_seeded_median": seeded,
                 "review_nsga2_input_is_seeded_arm": rec["phase6_f1_min_median"]["nsga2"] == seeded,
                 "greedy_input_rounding_abs": abs(rec["phase6_f1_min_median"]["greedy"] - g6_f1),
                 "multistart_le_nsga2_median": (row["f1_multistart_swap_median"]
@@ -348,6 +350,9 @@ def exact_table(cfg, rc: ReviewConfig) -> tuple[list[dict], dict]:
                                                    for x in rec["multistart_swap"])
     s["multistart_budget"] = sorted({x["budget"] for rec in recs for x in rec["multistart_swap"]})
     s["review_nsga2_input_is_seeded_arm"] = int(sum(r["review_nsga2_input_is_seeded_arm"] for r in rows))
+    seeded = np.array([100 * gap_to_optimum(r["f1_nsga2_seeded_median"], rec["milp"]) for r, rec in zip(rows, recs)])
+    s["nsga2_seeded_median"] = {"min": float(seeded.min()), "median": float(np.median(seeded)),
+                                "max": float(seeded.max()), "argmax": rows[int(np.argmax(seeded))]["instance"]}
     s["greedy_input_rounding_max_abs"] = max(r["greedy_input_rounding_abs"] for r in rows)
     s["milp_wall_s"] = [min(r["milp_wall_s"] for r in rows), max(r["milp_wall_s"] for r in rows)]
     s["milp_solve_s"] = [min(r["milp_time_s"] for r in rows), max(r["milp_time_s"] for r in rows)]
@@ -455,9 +460,9 @@ def check_rows(ex: dict, en_rows: list[dict], en: dict) -> list[dict]:
     add("MILP single core", "single core", f"CPU/wall {cw[0]:.2f}–{cw[1]:.2f}", cw[1] < 1.3)
     add("MILP all proven optimal (gap 1e-6)", "12/12", f"{'12/12' if ex['milp_all_optimal'] else 'not all'}; "
         f"max MIP gap {ex['milp_max_mip_gap']:.1e}", ex["milp_all_optimal"] and ex["milp_max_mip_gap"] <= 1e-6)
-    g, gs = ex["nsga2_main_median"], ex["nsga2_median"]
-    note = (f"draft = review's X2, computed on the greedy-seeded NSGA-II arm ({gs['median']:.2f} % / {gs['max']:.2f} %;"
-            f" review._sanity bug, {ex['review_nsga2_input_is_seeded_arm']}/12 instances); actual = main arm")
+    g = ex["nsga2_main_median"]
+    note = (f"the draft took the greedy-seeded NSGA-II arm ({ex['nsga2_seeded_median']['median']:.2f} % / "
+            f"{ex['nsga2_seeded_median']['max']:.2f} %; review._sanity, fixed 2026-12-19); actual = main arm")
     add("NSGA-II (main arm): median gap", "0.06 %", f"{g['median']:.2f} %", r2(g["median"]) == 0.06, note)
     add("NSGA-II (main arm): max gap", "0.28 %", f"{g['max']:.2f} % ({g['argmax']})", r2(g["max"]) == 0.28, note)
     add("NSGA-II (main arm): runs at the optimum", "60/240",
@@ -504,18 +509,19 @@ def check_rows(ex: dict, en_rows: list[dict], en: dict) -> list[dict]:
 
 
 def problems_md(ex: dict) -> list[str]:
-    g, gs = ex["nsga2_main_median"], ex["nsga2_median"]
+    g = ex["nsga2_main_median"]
     r2h_n, r2h_m = ex["nsga2_main_gap_by_instance"]["R2_high"], ex["multistart_gap_by_instance"]["R2_high"]
     return [
-        f"1. **NSGA-II gaps use the wrong arm** (`review._sanity`): rows of `results/summary/phase6b_sanity.csv` are "
-        f"keyed by (instance, algorithm) without the arm, so for NSGA-II the greedy-seeded arm's row overwrites the "
-        f"main arm's ({ex['review_nsga2_input_is_seeded_arm']}/12 instances). X2's NSGA-II gap column, and from it "
-        f"`results/summary.md` §7 and the X2 table of `docs/review.md`, report the seeded arm (min / median / max "
-        f"{gs['min']:.2f} / {gs['median']:.2f} / {gs['max']:.2f} %); the main "
-        f"arm is {g['min']:.2f} / {g['median']:.2f} / {g['max']:.2f} % (max on {g['argmax']}). The 'runs at the "
-        f"optimum' column reads the main-arm run files (`review._run_f1`), so 60/240 is the main arm. GA, PSO, greedy "
-        f"and random search have one row each and are not affected. R2_high, the one instance where multi-start swap "
-        f"is worse than NSGA-II: {r2h_m:.2f} % vs {r2h_n:.2f} % (main arm), not 0.03 %.",
+        f"1. **NSGA-II gaps used the wrong arm (fixed)**: `review._sanity` keyed the rows of "
+        f"`results/summary/phase6b_sanity.csv` by (instance, algorithm) without the arm, so for NSGA-II the "
+        f"greedy-seeded arm's row overwrote the main arm's on all 12 instances, and the draft reported the seeded arm "
+        f"(min / median / max {ex['nsga2_seeded_median']['min']:.2f} / {ex['nsga2_seeded_median']['median']:.2f} / "
+        f"{ex['nsga2_seeded_median']['max']:.2f} %). Rows are now keyed by (instance, algorithm, arm) and the review "
+        f"reads the main arm ({ex['review_nsga2_input_is_seeded_arm']}/12 instances still on the seeded arm): "
+        f"{g['min']:.2f} / {g['median']:.2f} / {g['max']:.2f} % (max on {g['argmax']}). The 'runs at the optimum' "
+        f"column always read the main-arm run files (`review._run_f1`), so 60/240 is the main arm. GA, PSO, greedy "
+        f"and random search have one row each and were not affected. R2_high, the one instance where multi-start "
+        f"swap is worse than NSGA-II: {r2h_m:.2f} % vs {r2h_n:.2f} % (main arm).",
         f"2. **Inputs rounded to 6 decimals**: GA/PSO/NSGA-II/greedy f1 come from the CSV, not the run files "
         f"(greedy: at most {ex['greedy_input_rounding_max_abs']:.1e} min off), which produces gaps of about −1e-6 % "
         "where a method is at the optimum. No reported number changes.",
@@ -556,18 +562,18 @@ def cmd_report(cfg, rc: ReviewConfig, args) -> int:
     _write_csv(out / "X_engines93.csv", en_rows, cols)
     checks = check_rows(ex, en_rows, en)
     _write_json(out / "review_check.json", {"label": LABEL, "exact": ex, "engines93": en, "checks": checks})
-    import wfo.experiments.verify_review as me  # noqa: F401  (module path for the md)
-    md = [f"# Verification of the review's exact-model results and the 93-engine analysis", "",
-          f"{LABEL}. Generated by `python -m wfo.experiments.verify_review report` from the raw records in "
-          f"`{RUNS}/` (settings: `configs/review.yaml`). Review code: origin/inceleme-duzeltmeleri 06b5c34, run with "
-          f"main d60fddc (greedy tie rule of 2026-12-19).", "",
+    md = [f"# Check of the review's exact-model results and the 93-engine analysis", "",
+          f"{LABEL}. Generated by `python -m wfo.experiments.review_check report` from the raw records in "
+          f"`{RUNS}/` (settings: `configs/review.yaml`). Review code of 2026-12-14 (`wfo.algorithms.milp`, "
+          f"`wfo.algorithms.local_search`, `wfo.experiments.review`), greedy tie rule of 2026-12-19. The 'draft' "
+          f"column holds the numbers of the paper draft of 2026-12-19.", "",
           f"**{sum(c['result'] == 'match' for c in checks)} of {len(checks)} numbers match**; mismatches are marked "
           "MISMATCH. Numbers are compared at the precision the draft gives them.", "",
           *_md_table(checks, ["item", "draft", "actual", "result", "note"]), "",
           "## Problems found in the review code", "", *problems_md(ex), "",
           "## Exact f1 gaps per instance (%, relative to the MILP lower bound)", "",
-          "`gap_pct_nsga2_median` is the review's column (greedy-seeded arm, see above); `gap_pct_nsga2_main_median` "
-          "is the main arm.", "",
+          "`gap_pct_nsga2_median` is the review's column (main arm, 6-decimal input); `gap_pct_nsga2_main_median` "
+          "is the main arm at full precision from the run files.", "",
           *_md_table([{**r, **{k: r[k] for k in r if k.startswith("gap_pct")}} for r in ex_rows],
                      ["instance", "milp_time_s", "gap_pct_nsga2_main_median", "gap_pct_nsga2_median", "gap_pct_ga_median", "gap_pct_pso_median",
                       "gap_pct_greedy_median", "gap_pct_greedy_swap", "gap_pct_multistart_swap_median",
@@ -603,7 +609,7 @@ def cmd_report(cfg, rc: ReviewConfig, args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     sys.stdout.reconfigure(errors="backslashreplace")
-    p = argparse.ArgumentParser(prog="python -m wfo.experiments.verify_review", description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(prog="python -m wfo.experiments.review_check", description=__doc__.splitlines()[0])
     p.add_argument("--config-dir", type=Path, default=default_config_dir())
     sub = p.add_subparsers(dest="cmd", required=True)
     e = sub.add_parser("exact")
