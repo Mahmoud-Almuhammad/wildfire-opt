@@ -441,8 +441,11 @@ def settings_table(cfg) -> list[dict]:
          "budget": B, "seeds": f"{seeds[0]}-{seeds[-1]}", "role": "main comparison"},
         {"method": "Random search", "settings": "uniform random keys", "budget": B,
          "seeds": f"{seeds[0]}-{seeds[-1]}", "role": "baseline (descriptive)"},
-        {"method": "Greedy", "settings": "add the site with the largest f1 reduction, type by type; tower "
-                                         "constraint respected", "budget": "own count (not limited)", "seeds": "-",
+        {"method": "Greedy", "settings": "all three types considered together at each step: add the candidate with "
+                                         "the largest f1 reduction among the types with remaining quota (ties within "
+                                         "1e-12: lowest index, helibase-engine-tower order); the tower constraint is "
+                                         "checked only at the end, with no repair: if coverage < c the solution is "
+                                         "reported as infeasible", "budget": "own count (not limited)", "seeds": "-",
          "role": "baseline (descriptive)"},
         {"method": "Existing layout", "settings": "existing helibases and towers fixed, the rest greedy; only where K "
                                                   "is at least the existing count", "budget": "own count",

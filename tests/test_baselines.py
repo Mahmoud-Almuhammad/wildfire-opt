@@ -61,9 +61,10 @@ def test_greedy_matches_step_by_step_brute_force(tiny):
     prob = Problem(tiny, params(K_h=1, K_a=2, K_t=1))
     r = baselines.greedy(prob)
     # replay: at each step the chosen addition has the lowest f1 among all feasible additions
+    # (ties as in baselines.greedy: f1 within the np.isclose tolerance of the lowest -> lowest global index)
     sel = {"heli": [], "engine": [], "tower": []}
     for step in r["steps"]:
-        best = None
+        trials = []
         for t in ("heli", "engine", "tower"):
             if len(sel[t]) == prob.K[t]:
                 continue
@@ -74,9 +75,10 @@ def test_greedy_matches_step_by_step_brute_force(tiny):
                 trial[t].append(c)
                 f1 = Problem(tiny, params(K_h=1, K_a=2, K_t=1)).evaluate_selection(
                     trial["heli"], trial["engine"], trial["tower"]).f1[0]
-                gidx = prob.offset[t] + c
-                if best is None or (f1, gidx) < (best[0], best[1]):
-                    best = (f1, gidx, t, c)
+                trials.append((f1, prob.offset[t] + c, t, c))
+        low = min(f for f, *_ in trials)
+        best = min((x for x in trials if np.isclose(x[0], low, rtol=baselines.GREEDY_TIE_RTOL,
+                                                     atol=baselines.GREEDY_TIE_ATOL)), key=lambda x: x[1])
         assert (step["type"], step["index"]) == (best[2], best[3])
         sel[best[2]].append(best[3])
     assert r["complete"] and r["selection"] == {k: sorted(v) for k, v in sel.items()}
@@ -84,6 +86,29 @@ def test_greedy_matches_step_by_step_brute_force(tiny):
     assert r["steps"][0]["type"] in ("heli", "engine")  # a vehicle first (f1 = inf without one)
     # deterministic
     assert baselines.greedy(Problem(tiny, params(K_h=1, K_a=2, K_t=1)))["selection"] == r["selection"]
+
+
+def test_greedy_near_ties_go_to_the_lowest_index(tiny):
+    # f1 values within the tie tolerance count as equal (lowest global index wins); a real difference still wins
+    def run(eps_rel):
+        prob = Problem(tiny, params(K_h=1, K_a=1, K_t=1))
+        orig = prob.addition_f1
+
+        def scores(*args):
+            out = orig(*args)
+            low = min(float(f.min()) for _, _, f in out)
+            flat = [(t, c, np.full(c.size, low)) for t, c, _ in out]
+            t, c, f = flat[-1]
+            f[-1] = low * (1 - eps_rel)  # the highest global index is "better" by eps_rel
+            return flat
+
+        prob.addition_f1 = scores
+        step = baselines.greedy(prob)["steps"][0]
+        return step["type"], step["index"]
+
+    last = ("tower", tiny.n_tower - 1)
+    assert run(1e-15) == ("heli", 0)  # float noise: a tie
+    assert run(1e-9) == last          # a real (if small) difference
 
 
 def test_greedy_is_optimal_or_close_on_tiny(tiny):

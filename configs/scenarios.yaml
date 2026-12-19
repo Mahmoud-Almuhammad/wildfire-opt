@@ -208,7 +208,7 @@ scenarios:
     K_t: 12
     tower_coverage_min: null
     # 1954 feasible reference solutions (952/1000 uniform + 1000/1000 tower-anchored + greedy + existing layout)
-    normalisation: {ideal: [16.99628440589025, 394.67845853824576], nadir: [24.416576128005623, 854.3049935219301]}
+    normalisation: {ideal: [16.937122532430926, 388.42482541126014], nadir: [24.416576128005623, 854.3049935219301]}
   R3_low_uw:
     instance: data/processed/phase6/R3_uw.npz
     K_h: 2
