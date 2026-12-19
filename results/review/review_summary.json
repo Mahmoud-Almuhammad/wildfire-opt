@@ -1,0 +1,319 @@
+{
+ "friedman_subregion_blocks": {
+  "label": "post hoc (review 2026-12-14)",
+  "source": "results/tables/S3_hv_descriptive.csv",
+  "alpha": 0.05,
+  "analyses": {
+   "level_low": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.65724657769906,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_low",
+     "R2_low",
+     "R3_low",
+     "R4_low"
+    ]
+   },
+   "level_base": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.65724657769906,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_base",
+     "R2_base",
+     "R3_base",
+     "R4_base"
+    ]
+   },
+   "level_high": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.65724657769906,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1_high",
+     "R2_high",
+     "R3_high",
+     "R4_high"
+    ]
+   },
+   "subregion_mean_rank": {
+    "n_blocks": 4,
+    "k": 3,
+    "chi2": 8.0,
+    "p": 0.018315638888734182,
+    "cd": 1.65724657769906,
+    "mean_rank": {
+     "nsga2": 1.0,
+     "ga": 2.0,
+     "pso": 3.0
+    },
+    "exact_p": 0.004629629629629629,
+    "blocks": [
+     "R1",
+     "R2",
+     "R3",
+     "R4"
+    ]
+   }
+  },
+  "reference_12_blocks": {
+   "n_blocks": 12,
+   "chi2": 24.0,
+   "p": 6.144212353328207e-06,
+   "cd": 0.9568117577481383
+  },
+  "notes": {
+   "cd_n4": 1.65724657769906,
+   "min_two_sided_p_wilcoxon_or_sign_n4": 0.125,
+   "chi2_max_n4": 8,
+   "p_asymptotic_at_max_n4": 0.018315638888734182
+  },
+  "table": {
+   "csv": "results/review/X1_friedman_subregion_blocks.csv",
+   "md": "results/review/X1_friedman_subregion_blocks.md",
+   "rows": 16
+  }
+ },
+ "f1_optimality_gap": {
+  "label": "post hoc (review 2026-12-14)",
+  "instances": [
+   "R1_low",
+   "R1_base",
+   "R1_high",
+   "R2_low",
+   "R2_base",
+   "R2_high",
+   "R3_low",
+   "R3_base",
+   "R3_high",
+   "R4_low",
+   "R4_base",
+   "R4_high"
+  ],
+  "time_limit_s": 1800.0,
+  "seeds": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119
+  ],
+  "budget": 50000,
+  "table": {
+   "csv": "results/review/X2_f1_optimality_gap.csv",
+   "md": "results/review/X2_f1_optimality_gap.md",
+   "rows": 12
+  },
+  "details": "results/review/review_baselines.json",
+  "wall_time_s": 1776.6085727000027,
+  "machine": {
+   "os": "Windows-10-10.0.26300-SP0",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "scipy": "1.17.1",
+   "pymoo": "0.6.2",
+   "logical_cpus": 16,
+   "physical_cores": 10,
+   "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+   "ram_gb": 31.8,
+   "thread_pools": [
+    {
+     "user_api": "blas",
+     "internal_api": "mkl",
+     "num_threads": 1
+    },
+    {
+     "user_api": "openmp",
+     "internal_api": "openmp",
+     "num_threads": 1
+    },
+    {
+     "user_api": "openmp",
+     "internal_api": "openmp",
+     "num_threads": 1
+    }
+   ],
+   "process_cpus": null
+  }
+ },
+ "synthetic_medium_f1_gap": {
+  "label": "post hoc (review 2026-12-14)",
+  "milp": {
+   "optimal": true,
+   "f1": 20.45542814732288,
+   "f1_lower_bound": 20.455428147322884,
+   "mip_gap": 0.0,
+   "time_solve_s": 147.60012879996793,
+   "n_variables": 277650,
+   "n_constraints": 280004
+  },
+  "rows": [
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "nsga2",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.509204027095507,
+    "f1_best_min": 20.455428147322888,
+    "f1_best_max": 20.573025178417254,
+    "gap_pct_median": 0.26289295626237286,
+    "runs_at_optimum": 2
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "ga",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.686018423782073,
+    "f1_best_min": 20.567153077937125,
+    "f1_best_max": 20.863922963268386,
+    "gap_pct_median": 1.1272815939047836,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "pso",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 21.197048437044284,
+    "f1_best_min": 20.718380397796757,
+    "f1_best_max": 21.512119143208064,
+    "gap_pct_median": 3.6255427379967107,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "multistart_swap",
+    "runs": 20,
+    "budget": 50000,
+    "f1_best_median": 20.455428147322888,
+    "f1_best_min": 20.455428147322888,
+    "f1_best_max": 20.455428147322888,
+    "gap_pct_median": 1.7368072930145265e-14,
+    "runs_at_optimum": 20
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "greedy",
+    "runs": 1,
+    "budget": 2411,
+    "f1_best_median": 20.509077952536153,
+    "f1_best_min": 20.509077952536153,
+    "f1_best_max": 20.509077952536153,
+    "gap_pct_median": 0.2622766183473408,
+    "runs_at_optimum": 0
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "greedy_swap",
+    "runs": 1,
+    "budget": 7092,
+    "f1_best_median": 20.455428147322888,
+    "f1_best_min": 20.455428147322888,
+    "f1_best_max": 20.455428147322888,
+    "gap_pct_median": 1.7368072930145265e-14,
+    "runs_at_optimum": 1
+   },
+   {
+    "label": "post hoc (review 2026-12-14)",
+    "instance": "synthetic_medium",
+    "method": "milp_f1",
+    "runs": 1,
+    "budget": null,
+    "f1_best_median": 20.45542814732288,
+    "f1_best_min": 20.45542814732288,
+    "f1_best_max": 20.45542814732288,
+    "gap_pct_median": 0.0,
+    "runs_at_optimum": 1
+   }
+  ],
+  "notes": [
+   "post hoc (review 2026-12-14); synthetic instance only (illustration of the method, not a result about Muğla)",
+   "synthetic_medium: 2500 cells, 30 + 80 + 40 candidates, K = (4, 8, 8); the tuning instance of Phase 5 (decisions.md 2026-12-07)",
+   "GA/PSO/NSGA-II: tuned settings (algorithms.yaml), B = 50000, seeds [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119]; value = the lowest f1 in each run's final archive",
+   "multistart_swap: greedy + swaps, then random starts + swaps until B evaluations; greedy and greedy_swap are deterministic (budget column = their evaluation count)",
+   "milp_f1: HiGHS via scipy.optimize.milp, status 'Optimization terminated successfully. (HiGHS Status 7: Optim', solve time 148 s; gap_pct = 100 (f1 - optimum) / optimum"
+  ],
+  "table": {
+   "csv": "results/review/X3_synthetic_medium_f1_gap.csv",
+   "md": "results/review/X3_synthetic_medium_f1_gap.md",
+   "rows": 7
+  },
+  "wall_time_s": 406.26946829998633,
+  "machine": {
+   "os": "Windows-10-10.0.26300-SP0",
+   "python": "3.11.18",
+   "numpy": "2.4.6",
+   "scipy": "1.17.1",
+   "pymoo": "0.6.2",
+   "logical_cpus": 16,
+   "physical_cores": 10,
+   "cpu": "13th Gen Intel(R) Core(TM) i7-13620H",
+   "ram_gb": 31.8,
+   "thread_pools": [
+    {
+     "user_api": "blas",
+     "internal_api": "mkl",
+     "num_threads": 1
+    },
+    {
+     "user_api": "openmp",
+     "internal_api": "openmp",
+     "num_threads": 1
+    },
+    {
+     "user_api": "openmp",
+     "internal_api": "openmp",
+     "num_threads": 1
+    }
+   ],
+   "process_cpus": null
+  }
+ }
+}

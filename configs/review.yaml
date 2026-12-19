@@ -1,0 +1,22 @@
+# Verification of the review's exact-model results and the 93-engine case (post hoc, 2026-12-19).
+# Read by wfo.experiments.review_check. Nothing here changes the pre-registered Phase 6-7 design.
+
+exact:
+  # The review's settings (review.py baselines defaults, origin/inceleme-duzeltmeleri 06b5c34)
+  milp_time_limit_s: 1800.0
+  milp_rel_gap: 1.0e-6
+  multistart_seeds: [100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
+                     110, 111, 112, 113, 114, 115, 116, 117, 118, 119]
+  optimum_rtol: 1.0e-9        # a run "finds the optimum" if its best f1 <= optimum x (1 + rtol) (review.py)
+
+engines93:
+  # Engine total of Muğla province: 93 (Governor's statement, 2026-07-20, as cited in docs/review.md on
+  # origin/inceleme-duzeltmeleri). The main total is mugla_ref's K_a (placeholder 30, scenarios.yaml); both are
+  # distributed over the base instances by the Phase 6b rule K_a = round_half_up(total x share of w).
+  engine_total: 93
+  instances: [R1_base, R2_base, R3_base, R4_base]
+  share_thresholds_min: [15.0, 20.0]
+  # Monte Carlo check of the bootstrap CIs: the same bootstrap with this many other seed streams
+  # (SeedSequence([stream_seed_base + k])), and an unstratified bootstrap with default_rng(0)
+  bootstrap_check_streams: 200
+  bootstrap_check_stream_seed_base: 1000

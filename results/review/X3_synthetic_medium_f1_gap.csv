@@ -1,0 +1,8 @@
+label,instance,method,runs,budget,f1_best_median,f1_best_min,f1_best_max,gap_pct_median,runs_at_optimum
+post hoc (review 2026-12-14),synthetic_medium,nsga2,20,50000,20.509204,20.455428,20.573025,0.26289296,2
+post hoc (review 2026-12-14),synthetic_medium,ga,20,50000,20.686018,20.567153,20.863923,1.1272816,0
+post hoc (review 2026-12-14),synthetic_medium,pso,20,50000,21.197048,20.71838,21.512119,3.6255427,0
+post hoc (review 2026-12-14),synthetic_medium,multistart_swap,20,50000,20.455428,20.455428,20.455428,1.7368073e-14,20
+post hoc (review 2026-12-14),synthetic_medium,greedy,1,2411,20.509078,20.509078,20.509078,0.26227662,0
+post hoc (review 2026-12-14),synthetic_medium,greedy_swap,1,7092,20.455428,20.455428,20.455428,1.7368073e-14,1
+post hoc (review 2026-12-14),synthetic_medium,milp_f1,1,,20.455428,20.455428,20.455428,0.0,1

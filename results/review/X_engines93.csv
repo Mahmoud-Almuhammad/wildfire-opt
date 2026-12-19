@@ -1,0 +1,43 @@
+label,row_type,engine_total,instance,K_h,K_a,K_t,variant,f1,feasible,optimal,milp_wall_s,n_events,mean_t,share_within_15,share_within_20,n_nonzero,n_a_faster,n_b_faster,median_diff,W,p,diff_mean_t,diff_mean_t_ci_low,diff_mean_t_ci_high,a_mean_t,a_mean_t_ci_low,a_mean_t_ci_high,b_mean_t,b_mean_t_ci_low,b_mean_t_ci_high,diff_share_within_15,diff_share_within_15_ci_low,diff_share_within_15_ci_high,a_share_within_15,b_share_within_15,diff_share_within_20,diff_share_within_20_ci_low,diff_share_within_20_ci_high,a_share_within_20,b_share_within_20,ci_low_range_over_streams,ci_high_range_over_streams,ci_unstratified,same_engine_sites,n_engine_sites_differing
+"post hoc (check of the review, 2026-12-19)",solution,30,R1_base,2,9,3,a_existing,21.74453,True,,,24,22.795648,0.125,0.33333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R1_base,2,9,3,b_engines_exact,21.74453,True,True,7.9956053,24,22.795648,0.125,0.33333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R1_base,2,9,3,c_all_exact,20.205972,True,True,1073.6853,24,19.831987,0.16666667,0.66666667,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R1_base,2,27,3,a_existing,21.166069,True,,,24,22.005718,0.125,0.33333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R1_base,2,27,3,b_engines_exact,21.166069,True,True,8.032178,24,22.005718,0.125,0.33333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R1_base,2,27,3,c_all_exact,19.740664,True,True,1180.5612,24,19.47241,0.16666667,0.66666667,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R2_base,3,7,8,a_existing,19.471297,True,,,10,21.060244,0.2,0.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R2_base,3,7,8,b_engines_exact,19.471297,True,True,7.8014458,10,21.060244,0.2,0.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R2_base,3,7,8,c_all_exact,18.22656,True,True,1238.178,10,17.958988,0.2,0.7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R2_base,3,21,8,a_existing,19.069951,True,,,10,20.421079,0.2,0.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R2_base,3,21,8,b_engines_exact,19.069951,True,True,7.7368586,10,20.421079,0.2,0.4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R2_base,3,21,8,c_all_exact,17.882835,True,True,1194.4394,10,17.867222,0.2,0.7,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R3_base,3,6,10,a_existing,20.113334,True,,,12,18.023653,0.33333333,0.75,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R3_base,3,6,10,b_engines_exact,20.112787,True,True,9.0951872,12,18.023653,0.33333333,0.75,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R3_base,3,6,10,c_all_exact,19.147716,True,True,1278.2009,12,16.860673,0.41666667,0.75,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R3_base,3,20,10,a_existing,19.610703,True,,,12,17.140054,0.41666667,0.83333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R3_base,3,20,10,b_engines_exact,19.608997,True,True,9.3320813,12,17.140054,0.41666667,0.83333333,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R3_base,3,20,10,c_all_exact,18.708757,True,True,1353.9002,12,16.860673,0.41666667,0.75,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R4_base,4,8,7,a_existing,21.880073,True,,,10,21.859673,0.1,0.5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R4_base,4,8,7,b_engines_exact,21.880073,True,True,17.557686,10,21.859673,0.1,0.5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,R4_base,4,8,7,c_all_exact,18.617437,True,True,1469.3409,10,18.073023,0.3,0.8,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R4_base,4,25,7,a_existing,21.299813,True,,,10,20.284796,0.1,0.6,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R4_base,4,25,7,b_engines_exact,21.299813,True,True,25.759718,10,20.284796,0.1,0.6,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,R4_base,4,25,7,c_all_exact,18.201691,True,True,1168.0802,10,17.790646,0.2,0.8,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,pooled_base,,30,,a_existing,,,,,56,21.296046,0.17857143,0.46428571,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,pooled_base,,30,,b_engines_exact,,,,,56,21.296046,0.17857143,0.46428571,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,30,pooled_base,,30,,c_all_exact,,,,,56,18.546712,0.25,0.71428571,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,pooled_base,,93,,a_existing,,,,,56,20.372797,0.19642857,0.5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,pooled_base,,93,,b_engines_exact,,,,,56,20.372797,0.19642857,0.5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",solution,93,pooled_base,,93,,c_all_exact,,,,,56,18.325796,0.23214286,0.71428571,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+"post hoc (check of the review, 2026-12-19)",difference,30,pooled_base,,,,c_all_exact - a_existing,,,,,56,,,,44,32,12,-0.80627413,186.0,0.00030956163,-2.7493337,-4.024007,-1.4963881,18.546712,17.418853,19.718392,21.296046,20.002946,22.604316,0.071428571,-0.035714286,0.17857143,0.25,0.17857143,0.25,0.125,0.375,0.71428571,0.46428571,"[-4.079477910202397, -3.990054551273673]","[-1.5452976093998818, -1.4701447190798709]","(-4.045521922414272, -1.4901733859925321)",,
+"post hoc (check of the review, 2026-12-19)",difference,30,pooled_base,,,,b_engines_exact - a_existing,,,,,56,,,,0,0,0,0.0,,,0.0,0.0,0.0,21.296046,19.979307,22.61729,21.296046,19.979307,22.61729,0.0,0.0,0.0,0.17857143,0.17857143,0.0,0.0,0.0,0.46428571,0.46428571,,,,,
+"post hoc (check of the review, 2026-12-19)",difference,93,pooled_base,,,,c_all_exact - a_existing,,,,,56,,,,40,25,15,0.0,212.0,0.0077578865,-2.0470002,-3.3837927,-0.76523489,18.325796,17.229488,19.440261,20.372797,19.158489,21.588512,0.035714286,-0.071428571,0.14285714,0.23214286,0.19642857,0.21428571,0.089285714,0.33928571,0.71428571,0.5,"[-3.4231522335400806, -3.323951627480781]","[-0.8037420878911253, -0.6996030121095381]","(-3.399278741597131, -0.7214493055244637)",,
+"post hoc (check of the review, 2026-12-19)",difference,93,pooled_base,,,,b_engines_exact - a_existing,,,,,56,,,,0,0,0,0.0,,,0.0,0.0,0.0,20.372797,19.166217,21.59205,20.372797,19.166217,21.59205,0.0,0.0,0.0,0.19642857,0.19642857,0.0,0.0,0.0,0.5,0.5,,,,,
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,30,R1_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,30,R2_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,30,R3_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,False,1
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,30,R4_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,93,R1_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,93,R2_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,93,R3_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,False,1
+"post hoc (check of the review, 2026-12-19)",same_engine_sites,93,R4_base,,,,b_engines_exact vs a_existing (greedy engines),,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,True,0
