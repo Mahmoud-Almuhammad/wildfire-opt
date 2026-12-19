@@ -897,6 +897,9 @@ changes the model, a config value, a pre-registered analysis or an existing run 
 - **Clean-up:** `docs/progress.md` removed (lasting content in the next entry); local tool-configuration
   files removed from the repository and its history; tool references removed from `docs/roadmap.md` and this log; empty placeholder folders (`notebooks/`, `paper/`) and the unused empty package
   `wfo.travel` removed; `wfo.experiments.verify_review` renamed `wfo.experiments.review_check`; README rewritten.
+- **History rewritten** (2026-12-19): every commit hash changed; commit hashes cited in this log and in `results/`
+  refer to the old history; old → new: `docs/commit_map_2026-12-19.csv` (an empty new hash = commit dropped because
+  it only touched removed files).
 - **Status:** Active.
 
 ## 2026-12-19 — Project notes (moved from docs/progress.md)
