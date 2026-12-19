@@ -389,10 +389,14 @@ def _machine() -> dict:
     info["process_cpus"] = None
     if sys.platform == "win32":
         import ctypes
+        from ctypes import wintypes
 
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.GetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_size_t),
+                                               ctypes.POINTER(ctypes.c_size_t)]
         proc, sysm = ctypes.c_size_t(), ctypes.c_size_t()
-        if ctypes.windll.kernel32.GetProcessAffinityMask(ctypes.windll.kernel32.GetCurrentProcess(),
-                                                         ctypes.byref(proc), ctypes.byref(sysm)):
+        if k32.GetProcessAffinityMask(k32.GetCurrentProcess(), ctypes.byref(proc), ctypes.byref(sysm)):
             info["process_cpus"] = bin(proc.value).count("1")
     elif hasattr(os, "sched_getaffinity"):
         info["process_cpus"] = len(os.sched_getaffinity(0))

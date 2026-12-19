@@ -329,7 +329,8 @@ def exact_table(cfg, rc: ReviewConfig) -> tuple[list[dict], dict]:
                 "f1_nsga2_main_median": nsga2_full,
                 "gap_pct_nsga2_main_median": 100 * gap_to_optimum(nsga2_full, m),
                 "f1_nsga2_seeded_median": seeded,
-                "review_nsga2_input_is_seeded_arm": rec["phase6_f1_min_median"]["nsga2"] == seeded,
+                "review_nsga2_input_is_main_arm": (rec["phase6_f1_min_median"]["nsga2"]
+                                                   == _sanity_arm(cfg, rec["instance"], "main", "nsga2")),
                 "greedy_input_rounding_abs": abs(rec["phase6_f1_min_median"]["greedy"] - g6_f1),
                 "multistart_le_nsga2_median": (row["f1_multistart_swap_median"]
                                                <= nsga2_full * (1 + rc.exact.optimum_rtol)),
@@ -349,7 +350,7 @@ def exact_table(cfg, rc: ReviewConfig) -> tuple[list[dict], dict]:
     s["multistart_evaluations_equal_budget"] = all(x["evaluations"] == x["budget"] for rec in recs
                                                    for x in rec["multistart_swap"])
     s["multistart_budget"] = sorted({x["budget"] for rec in recs for x in rec["multistart_swap"]})
-    s["review_nsga2_input_is_seeded_arm"] = int(sum(r["review_nsga2_input_is_seeded_arm"] for r in rows))
+    s["review_nsga2_input_is_main_arm"] = int(sum(r["review_nsga2_input_is_main_arm"] for r in rows))
     seeded = np.array([100 * gap_to_optimum(r["f1_nsga2_seeded_median"], rec["milp"]) for r, rec in zip(rows, recs)])
     s["nsga2_seeded_median"] = {"min": float(seeded.min()), "median": float(np.median(seeded)),
                                 "max": float(seeded.max()), "argmax": rows[int(np.argmax(seeded))]["instance"]}
@@ -517,7 +518,7 @@ def problems_md(ex: dict) -> list[str]:
         f"greedy-seeded arm's row overwrote the main arm's on all 12 instances, and the draft reported the seeded arm "
         f"(min / median / max {ex['nsga2_seeded_median']['min']:.2f} / {ex['nsga2_seeded_median']['median']:.2f} / "
         f"{ex['nsga2_seeded_median']['max']:.2f} %). Rows are now keyed by (instance, algorithm, arm) and the review "
-        f"reads the main arm ({ex['review_nsga2_input_is_seeded_arm']}/12 instances still on the seeded arm): "
+        f"reads the main arm (checked on {ex['review_nsga2_input_is_main_arm']}/12 instances): "
         f"{g['min']:.2f} / {g['median']:.2f} / {g['max']:.2f} % (max on {g['argmax']}). The 'runs at the optimum' "
         f"column always read the main-arm run files (`review._run_f1`), so 60/240 is the main arm. GA, PSO, greedy "
         f"and random search have one row each and were not affected. R2_high, the one instance where multi-start "
