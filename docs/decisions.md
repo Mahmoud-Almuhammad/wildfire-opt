@@ -806,3 +806,42 @@ before any Phase 6c computation.
   layout, uniform-w and seeded NSGA-II with their own markers); F1 uses neutral greys for the sub-regions so no
   colour means both a sub-region and an algorithm. F7 reuses the Phase 6c maps (facility colours by type).
 - **Status:** Active.
+
+## 2026-12-19 — Greedy tie-breaking made deterministic; R2_high_uw recomputed (Mahmud's decision)
+- **Change:** greedy (`wfo.algorithms.baselines.greedy`, also used for the engines of the existing layout) now treats
+  candidates whose f1 after addition lies within `np.isclose(rtol = 1e-12, atol = 1e-12)` of the step's minimum as
+  tied and adds the one with the lowest index (helibase, engine, tower order). Before, the exact minimum won and only
+  bit-identical values went to the lowest index, so float noise (~2e-16 relative) could decide a step.
+- **Check** (`results/summary/greedy_tie_check.md`, before/after CSVs): 73 instances (12 sub-region instances,
+  12 uniform-w twins, mugla_ref, 48 Phase 6d scenario instances), 138 greedy and existing-layout constructions. The old
+  code met 9 near-ties (relative gap ≤ 1e-9), all on uniform-w instances: 3 exact, 6 at ~2e-16. Selections are
+  unchanged everywhere except greedy on R2_high_uw: one tower (12 → 5) and the later steps, f1 16.996284 → 16.937123,
+  f2 394.6785 → 388.4248, coverage 0.9297 → 0.9371 (c = 0.7658). Greedy is feasible (coverage ≥ c) on all 73
+  instances, before and after.
+- **Recomputed** (only what depends on greedy on R2_high_uw):
+  - `configs/scenarios.yaml`, R2_high_uw normalisation: same reference-set procedure and seed; the ideal was the old
+    greedy point and is now the new one, ideal [16.99628440589025, 394.67845853824576] → [16.937122532430926,
+    388.42482541126014]; nadir unchanged [24.416576128005623, 854.3049935219301]; 1,954 feasible references; all
+    gates pass. The other 11 uniform-w bounds were rebuilt and are unchanged.
+  - `results/summary/phase6c_summary.json`, uniform_instances row R2_high_uw: greedy_f1, greedy_f2, greedy_coverage,
+    ideal_f1, ideal_f2.
+  - Run files (git-ignored): `results/runs/phase6/greedy/R2_high_uw/greedy.json` rerun; the 20 uniform-w NSGA-II runs
+    `results/runs/phase6/nsga2_uniform_w/R2_high_uw/nsga2__seed400..419.json` not rerun: hv, spread,
+    best_per_weight and metrics (final and the 10k/25k/50k snapshots) recomputed from the stored archives with the new
+    bounds and greedy point, new spec_hash, old values kept under `recomputed_2026_12_19`. NSGA-II's search does not
+    depend on the bounds (non-dominated sorting and crowding are invariant to the per-objective affine
+    normalisation), so the archives stand. Their convergence logs keep the old bounds (not used by any Phase 6/7
+    report). Median HV over the 20 seeds 1.2425 → 1.2185 (range 1.2101–1.2205); the HV of this arm is not in any
+    table.
+  - `results/summary/phase6c_validation_runs.csv`, the two uniform-w greedy rows of R2_high: in-sample f1/f2 only.
+    The validation metrics are unchanged (mean t 16.933947 min, share ≤ 15 min 0.3, mean A(t) 372.857), because the
+    changed tower does not change t at the 10 validation event cells. So `phase6c_uniform_w.csv`, the R2_high row of
+    the post hoc pair "risk-w greedy vs uniform-w greedy" in T5 and its Holm adjustment over the 8 instances are
+    unchanged; no Holm decision changed.
+  - `results/tables/T2_settings.csv/.md`: greedy text (all three types together at each step, largest f1 reduction
+    among types with remaining quota, ties within 1e-12 to the lowest index, tower constraint checked only at the end,
+    no repair: coverage < c is reported as infeasible).
+- **Unchanged:** headline and base-instance results, the existing-layout and greedy validation means (21.30 and
+  19.05 min), the pooled post hoc results, T3, T4, S2, the greedy-seeded NSGA-II arm, the scale case and every
+  figure (PNG byte-identical; PDFs differ only in their creation date and were not committed).
+- **Status:** Active.

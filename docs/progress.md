@@ -2,11 +2,24 @@
 
 ## Current state
 **Phase 7 is done** as of 2026-12-12: pre-registered tests, post hoc event-level validation analyses, paper tables
-(`results/tables/`) and figures (`results/figures/paper/`), and the written synthesis `results/summary.md`. No new
-optimisation runs. Every table and figure is rebuilt by `python -m wfo.experiments.make_all --report`. Next: writing
-(course report, paper). 436 tests pass.
+(`results/tables/`) and figures (`results/figures/paper/`), and the written synthesis `results/summary.md`. Every
+table and figure is rebuilt by `python -m wfo.experiments.make_all --report`. 2026-12-19: greedy tie-breaking made
+deterministic and the results that depend on greedy on R2_high_uw recomputed (below). Next: writing (course report,
+paper). 439 tests pass.
 
 ## Done
+### Greedy tie-breaking — 2026-12-19
+- Greedy ties: f1 values within `np.isclose(rtol = atol = 1e-12)` of the step minimum go to the lowest index
+  (helibase, engine, tower order). Checked on 73 instances (`results/summary/greedy_tie_check.md`): only greedy on
+  R2_high_uw changed (one tower; f1 16.996284 → 16.937123), feasible on all 73.
+- Recomputed: R2_high_uw bounds (`configs/scenarios.yaml`; ideal = new greedy point), its row in
+  `phase6c_summary.json`, the HV and metrics of the 20 uniform-w NSGA-II runs from their stored archives (median HV
+  1.2425 → 1.2185; no rerun), the uniform-w greedy rows of R2_high in `phase6c_validation_runs.csv` (in-sample
+  f1/f2 only; validation metrics unchanged) and the T2 greedy text. T3–T7, S1–S3 and every figure are unchanged.
+  Details: decisions.md 2026-12-19.
+- The data-v1 release's `wildfire-opt_results_runs.zip` still holds the 21 R2_high_uw run files from before this
+  change; with it, `make_all --dry-run` reports them as stale.
+
 ### Phase 7 — statistical tests, paper tables and figures, synthesis — 2026-12-12
 - **Recorded first** (commits 82051cd, ce3619e, before any Phase 7 computation): grid 2 km left out of Phase 6d
   (limitation); bootstrap seed 0; test details (decisions.md 2026-12-12). Results: decisions.md 2026-12-12 (Phase 7
@@ -571,7 +584,7 @@ python -m wfo.experiments.make_all --report
 ```
 
 ## Left to do
-- Push the repo to GitHub (Mahmud).
+- Refresh `wildfire-opt_results_runs.zip` in the data-v1 release with the 21 recomputed R2_high_uw run files.
 - Replace/extend the existing facilities with the official OGM locations when they arrive, and rebuild Phase 3.
 - Write the course report and the paper from `results/summary.md` (methods must state the ★ deviations).
 - Optional: recreate the env from environment-min.yml so scipy/pyarrow come from conda-forge, and check that `make_all --report` reproduces the tables.

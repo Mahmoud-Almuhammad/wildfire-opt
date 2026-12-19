@@ -1953,8 +1953,8 @@ R2_low,R2_low_uw,uniform,R2,low,greedy,greedy,,min_f1,19.909694,528.93975,10,21.
 R2_low,R2_low_uw,uniform,R2,low,greedy,greedy,,min_f2,19.909694,528.93975,10,21.636233,18.713997,0.1,642.92057
 R2_base,R2_base_uw,uniform,R2,base,greedy,greedy,,min_f1,18.580591,473.00953,10,20.59564,17.898918,0.1,586.83693
 R2_base,R2_base_uw,uniform,R2,base,greedy,greedy,,min_f2,18.580591,473.00953,10,20.59564,17.898918,0.1,586.83693
-R2_high,R2_high_uw,uniform,R2,high,greedy,greedy,,min_f1,16.996284,394.67846,10,16.933947,16.759304,0.3,372.8566
-R2_high,R2_high_uw,uniform,R2,high,greedy,greedy,,min_f2,16.996284,394.67846,10,16.933947,16.759304,0.3,372.8566
+R2_high,R2_high_uw,uniform,R2,high,greedy,greedy,,min_f1,16.937123,388.42483,10,16.933947,16.759304,0.3,372.8566
+R2_high,R2_high_uw,uniform,R2,high,greedy,greedy,,min_f2,16.937123,388.42483,10,16.933947,16.759304,0.3,372.8566
 R3_low,R3_low_uw,uniform,R3,low,greedy,greedy,,min_f1,21.857615,596.55302,12,19.003307,19.974995,0.25,386.44108
 R3_low,R3_low_uw,uniform,R3,low,greedy,greedy,,min_f2,21.857615,596.55302,12,19.003307,19.974995,0.25,386.44108
 R3_base,R3_base_uw,uniform,R3,base,greedy,greedy,,min_f1,20.011361,491.53185,12,18.587985,18.188231,0.25,371.31826
