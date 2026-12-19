@@ -13,6 +13,10 @@ import numpy as np
 from wfo.model.problem import ENGINE, HELI, TOWER, TYPES, Evaluation, EvaluationCounter, Problem
 
 RANDOM_BATCH = 500  # random-search batch size (memory/speed only; results do not depend on it)
+# Greedy tie tolerance (np.isclose semantics): f1 values within GREEDY_TIE_ATOL + GREEDY_TIE_RTOL x |best| of the best
+# are ties, so float noise (the same sum in another order differs by ~1e-16) cannot decide a step (2026-12-18).
+GREEDY_TIE_RTOL = 1e-12
+GREEDY_TIE_ATOL = 1e-12
 
 
 def nondominated_2d(F: np.ndarray) -> np.ndarray:
@@ -84,8 +88,9 @@ def random_search(problem: Problem, budget: int, seed: int) -> dict:
 
 def greedy(problem: Problem, start: dict | None = None, method: str = "greedy") -> dict:
     """Start from ``start`` (index lists per type; default empty) and repeatedly add the candidate, of any
-    type with remaining capacity, that gives the lowest f1. Ties -> lowest global index (heli, engine,
-    tower order). The tower constraint is only checked at the end (no repair)."""
+    type with remaining capacity, that gives the lowest f1. Ties (f1 within GREEDY_TIE_ATOL + GREEDY_TIE_RTOL x
+    |lowest f1|, np.isclose) -> lowest global index (heli, engine, tower order). The tower constraint is only
+    checked at the end (no repair)."""
     t0 = time.perf_counter()
     n0 = problem.counter.n_evaluations
     sel = {t: list(start.get(t, [])) if start else [] for t in TYPES}
@@ -98,7 +103,8 @@ def greedy(problem: Problem, start: dict | None = None, method: str = "greedy") 
         cand = np.concatenate([c for _, c, _ in scores])
         f1 = np.concatenate([f for _, _, f in scores])
         gidx = np.array([problem.offset[t] for t in types]) + cand
-        k = np.lexsort((gidx, f1))[0]
+        tied = np.flatnonzero(np.isclose(f1, f1.min(), rtol=GREEDY_TIE_RTOL, atol=GREEDY_TIE_ATOL))
+        k = tied[np.argmin(gidx[tied])]
         sel[str(types[k])].append(int(cand[k]))
         steps.append({"type": str(types[k]), "index": int(cand[k]), "f1": float(f1[k])})
     ev = problem.evaluate_selection(sel[HELI], sel[ENGINE], sel[TOWER])

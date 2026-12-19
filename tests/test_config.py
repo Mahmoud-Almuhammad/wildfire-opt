@@ -253,7 +253,7 @@ def test_scenario_needs_a_vehicle(config_dir):
     path = config_dir / "scenarios.yaml"
     _mutate(path, "scenarios.mugla_ref.K_h", 0)
     _mutate(path, "scenarios.mugla_ref.K_a", 0)
-    with pytest.raises(ConfigError, match="K_h \+ K_a must be at least 1") as exc:
+    with pytest.raises(ConfigError, match=r"K_h \+ K_a must be at least 1") as exc:
         C.load_scenarios(path)
     assert exc.value.key == "scenarios.mugla_ref.K_h"
 
