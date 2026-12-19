@@ -149,13 +149,20 @@ def cmd_compare() -> int:
         raise SystemExit("before and after cover different instances")
     same = lambda a, b: all(a[t] == b[t] for t in TYPES)  # noqa: E731
     keys = list(dict.fromkeys(k[:3] for k in before))
-    lines, n_diff, n_infeas, n_near, n_rows = [], 0, [], 0, 0
+    lines, n_diff, n_infeas, n_near, n_rows, diffs = [], 0, [], 0, 0, []
     for k in keys:
         g0, g1 = before[k + ("greedy",)], after[k + ("greedy",)]
         e0, e1 = before.get(k + ("existing_anchored",)), after.get(k + ("existing_anchored",))
         gs = same(g0, g1)
         es = None if e0 is None else same(e0, e1)
         n_diff += (not gs) + (es is False)
+        for m, x0, x1, ok in (("greedy", g0, g1, gs), ("existing layout", e0, e1, es)):
+            if ok is False:
+                moved = "; ".join(f"{t} {sorted(set(map(int, x0[t].split())) - set(map(int, x1[t].split())))} -> "
+                                  f"{sorted(set(map(int, x1[t].split())) - set(map(int, x0[t].split())))}"
+                                  for t in TYPES if x0[t] != x1[t])
+                diffs.append(f"{m} on {k[2]} ({k[0]}, {k[1]}): {moved}; f1 {float(x0['f1']):.6f} -> "
+                             f"{float(x1['f1']):.6f}, f2 {float(x0['f2']):.4f} -> {float(x1['f2']):.4f}")
         near = int(g0["near_ties"]) + (int(e0["near_ties"]) if e0 else 0)
         n_near += near
         n_rows += 1
@@ -173,7 +180,11 @@ def cmd_compare() -> int:
              f"{'every selection is identical before and after the patch' if n_diff == 0 else f'{n_diff} selection(s) differ'}"
              f" (greedy and existing layout). The old code met {n_near} near-tie(s) (best and second-best f1 within "
              f"{NEAR_TIE_RTOL:g} relative)."
-             f" Greedy is {'feasible on every instance' if not n_infeas else 'INFEASIBLE on: ' + ', '.join(n_infeas)}.")
+             f" Greedy is {'feasible on every instance' if not n_infeas else 'INFEASIBLE on: ' + ', '.join(n_infeas)}."
+             + ("" if not diffs else " Changed: " + " | ".join(diffs) + ". The old code met a near-tie there and "
+                "took the candidate whose f1 was lower by float noise only; the patched code takes the lowest index, "
+                "and the later steps then differ. Results that use this solution are not recomputed (see the task "
+                "report)."))
     text = "\n".join([
         "# Greedy tie check", "",
         f"Before: code at {gb['code_commit']} (origin/main); after: code at {ga['code_commit']} (fix/greedy-ties); "
