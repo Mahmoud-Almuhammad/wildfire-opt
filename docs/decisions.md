@@ -807,6 +807,31 @@ before any Phase 6c computation.
   colour means both a sub-region and an algorithm. F7 reuses the Phase 6c maps (facility colours by type).
 - **Status:** Active.
 
+## 2026-12-14 — External review: additions and open questions (Nurseli; branch inceleme-duzeltmeleri)
+Everything in this entry was decided after every Phase 6–7 result was known: **post hoc (review)**. Nothing here
+changes the model, a config value, a pre-registered analysis or an existing run file. Full review: `docs/review.md`.
+- **Added (code):** `wfo.algorithms.local_search` (greedy + same-type swap local search, Teitz & Bart 1968; equal-budget
+  multi-start variant), `wfo.algorithms.milp` (exact f1 optimum with HiGHS via `scipy.optimize.milp`, no new
+  dependency), `wfo.experiments.review` (commands `friedman`, `baselines`, `synthetic`), `tests/test_review.py`
+  (MILP = brute force on `synthetic_tiny`, swap result is a local optimum, budgets exact).
+- **Added (outputs):** `results/tables/X1_friedman_subregion_blocks` (Friedman–Nemenyi with the 4 sub-regions as
+  blocks), `results/tables/X3_synthetic_medium_f1_gap` (synthetic illustration), `results/summary/review_summary.json`.
+  `results/tables/X2_f1_optimality_gap` (computed 2026-12-14 from the released instance files, after checking that
+  greedy reproduces the Phase 6 greedy f1 exactly on all 12 instances): exact f1 optimum on every instance in
+  65–167 s; NSGA-II median gap 0.00–0.28 %, GA 0.24–0.77 %, PSO 0.85–2.39 %; equal-budget multi-start swap
+  0.00–0.08 % (results/summary.md §7).
+- **Clarified:** `results/summary.md` §5 (the pooled NSGA-II vs existing Wilcoxon is pre-registered, its CI post hoc);
+  source notes in `configs/scenarios.yaml` comments (10 min OGM target, 2 min statement, 2008 plan not found; values
+  unchanged); `docs/literature.md` §9 (missing references, Zenodo inventory is not an OGM product).
+- **Open for Mahmud (not decided here):** (1) how to report X2 in the paper (f1 is solvable exactly at sub-region size); (2) whether the comparison section adds
+  single-objective f1 runs or multi-objective competitors (MOEA/D, SMS-EMOA) at equal settings; (3) whether to use
+  the real Muğla asset counts (Governor, 2026-07-20: 36 towers, 93 engines) for K_a and the existing layout;
+  (4) whether to report T4 with 4 blocks (X1) next to the pre-registered 12-block version; (5) inform the instructor
+  of the ★ deviations before the course report is submitted (2026-12-09 entry chose not to).
+- **Environment note:** with numpy 2.5.3 (review machine) `tests/test_baselines.py::test_greedy_matches_step_by_step_brute_force`
+  fails on a near-tie between helibases 0 and 2 on `synthetic_tiny`; with the pinned numpy 2.4.6 it is expected to pass.
+- **Status:** Proposed; Mahmud to accept, change or reject.
+
 ## 2026-12-19 — Greedy tie-breaking made deterministic; R2_high_uw recomputed (Mahmud's decision)
 - **Change:** greedy (`wfo.algorithms.baselines.greedy`, also used for the engines of the existing layout) now treats
   candidates whose f1 after addition lies within `np.isclose(rtol = 1e-12, atol = 1e-12)` of the step's minimum as

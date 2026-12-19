@@ -142,7 +142,10 @@ the 4 base instances (n = 56, unadjusted). Source for every number: `results/tab
 - **Post hoc event-level analyses** (decisions.md 2026-12-10, Phase 6d item 1): the 20 seeds reach few distinct
   outcomes (NSGA-II's min-f1 solutions give 2–8 distinct validation mean t values per instance, the uniform-w control
   1–10), so seed-level tests treat optimiser repetitions as independent samples; the event-level Wilcoxon tests and
-  bootstrap CIs of §3 were added and are labelled post hoc.
+  bootstrap CIs of §3 were added and are labelled post hoc. Exception: the pooled event-level Wilcoxon of NSGA-II vs
+  the existing layout at the base level (p = 0.00042) was pre-registered in Phase 6c (§2.3); its bootstrap CI and
+  every other pair in §3 are post hoc. (Clarified in the review of 2026-12-14; in the paper, label the test and its
+  CI separately.)
 - **Grid 2 km sensitivity left out** (decisions.md 2026-12-12): code cost, and at 2 km the helibase candidate cells
   and the event-to-cell mapping change, so the pre-registered comparisons would not hold.
 - **Metrics not reported**: the roadmap's worst-case response time is not among the Phase 6–7 outputs; coverage
@@ -168,3 +171,38 @@ the 4 base instances (n = 56, unadjusted). Source for every number: `results/tab
   sub-region scale does not carry over to the province at B = 50,000.
 - **In-sample gains** over the existing layout are conditional on the model; HV of single solutions (greedy, the
   existing layout) is never compared with archive HV.
+
+## 7. Review additions (post hoc, 2026-12-14; docs/review.md)
+
+Decided after every result above was known; none of this replaces a pre-registered result. Source for every number:
+`results/summary/review_summary.json` and the X tables named below.
+
+- **Friedman with sub-region blocks** [post hoc (review)]: the 3 levels of a sub-region share demand cells,
+  candidates, travel times and validation events, so the 12 instances are not 12 independent blocks. With the 4
+  sub-regions as blocks (per level, or on ranks averaged over the levels) the ranking is still complete: χ² = 8.0,
+  asymptotic p = 0.018, exact p = 6/1296 = 0.0046; Nemenyi CD = 1.657 at N = 4, so only NSGA-II vs PSO (rank
+  difference 2) exceeds it, not the adjacent pairs (1). Source: `results/tables/X1_friedman_subregion_blocks.csv`.
+- **Gap to the exact f1 optimum, synthetic illustration** [post hoc (review); synthetic_medium, not Muğla]: MILP
+  optimum f1 = 20.455 (HiGHS, proven, 162 s). Median over 20 seeds of each run's best f1 at B = 50,000: NSGA-II
+  +0.19 % above the optimum (4 of 20 runs at it), GA +0.95 % (0 of 20), PSO +3.9 % (0 of 20); greedy +0.26 %;
+  greedy + swap reaches the optimum with 7,092 evaluations; the equal-budget multi-start swap search reaches it in
+  20 of 20 runs. GA and PSO spend about one fifth of B on the f1-heavy weight vector, so their f1 gap partly
+  reflects the weighted-sum design. Source: `results/tables/X3_synthetic_medium_f1_gap.csv`.
+- **Gap to the exact f1 optimum on the 12 test instances** [post hoc (review)]: the f1 MILP solved all 12 instances
+  to proven optimality in 65–167 s each (HiGHS, one core). Median over 20 seeds of each run's best f1, gap to the
+  optimum across the 12 instances (min / median / max): NSGA-II 0.00 / 0.06 / 0.28 %, GA 0.24 / 0.53 / 0.77 %,
+  PSO 0.85 / 1.44 / 2.39 %; greedy 0.23 / 1.11 / 4.51 %. Runs whose best f1 is the optimum: NSGA-II 60 of 240,
+  GA 4, PSO 1. Greedy + swap (one deterministic run, 2,000–8,000 evaluations) 0.00 / 0.03 / 3.05 % (R1_base 3.05 %,
+  R2_low 0.51 %, R2_high 0.32 %, the other 9 within 0.08 %). The equal-budget multi-start swap search
+  (B = 50,000): 0.00 / 0.00 / 0.08 %, at the optimum in 154 of 240 runs, and no worse than NSGA-II's median on 11
+  of 12 instances (R2_high 0.08 % vs 0.03 %). Reading: among the three metaheuristics NSGA-II is also the best on f1
+  alone, but at sub-region size f1 can be solved exactly in minutes, so a metaheuristic is not needed for f1; the
+  case for metaheuristics rests on the bi-objective front (f1, f2) and the province scale. Source:
+  `results/tables/X2_f1_optimality_gap.csv`, `results/summary/review_baselines.json`.
+- **Additional limitations raised in the review**: (1) the existing layout uses 28 towers and K_a = 30 for the
+  province, while the Governor of Muğla reported 36 towers (17 with cameras), 5 more camera points and 93 fire
+  engines on 2026-07-20, so the gain over the existing layout is likely an upper bound; (2) VIIRS S-NPP detected
+  1.3 % of OGM-recorded fires under 1 ha and 25.6 % of those over 10 ha in Türkiye (Coşkuner 2022, iForest,
+  doi 10.3832/ifor3754-015), so validation events stand for larger, escaped fires rather than ignitions; (3) OGM's
+  documented initial-attack target is 10 min, the 15 min threshold is the model's planning value
+  (`configs/scenarios.yaml` notes); (4) no wind, no resource capacity and no simultaneous fires.
