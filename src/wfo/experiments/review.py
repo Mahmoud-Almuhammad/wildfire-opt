@@ -4,21 +4,25 @@ result was known; they add context and do not replace any pre-registered result.
     python -m wfo.experiments.review friedman
         Friedman and Nemenyi with the 4 sub-regions as blocks (the 12 instances share data within a sub-region),
         from results/tables/S3_hv_descriptive.csv; exact Friedman p by enumeration. No run files needed.
-        -> results/tables/X1_friedman_subregion_blocks.{csv,md}
+        -> results/review/X1_friedman_subregion_blocks.{csv,md}
 
     python -m wfo.experiments.review baselines [--instances R1_base ...] [--time-limit 1800] [--seeds 100 101 ...]
         Exact f1 optimum (MILP, HiGHS via scipy), greedy + swap local search and an equal-budget multi-start swap
         search on the Phase 6 test instances; gap of every method's best f1 to the optimum, with GA / PSO / NSGA-II
-        taken from results/summary/phase6b_sanity.csv (median over 20 seeds of each run's best f1).
+        taken from results/summary/phase6b_sanity.csv (main arm; median over 20 seeds of each run's best f1).
         Needs the instance files under data/processed (git-ignored).
-        -> results/tables/X2_f1_optimality_gap.{csv,md}, results/summary/review_baselines.json
+        -> results/review/X2_f1_optimality_gap.{csv,md}, results/review/review_baselines.json
 
     python -m wfo.experiments.review synthetic [--seeds ...]
         The same f1 gap comparison on synthetic_medium (generated on the fly, no data files needed); GA, PSO and
         NSGA-II are rerun with the tuned settings. Illustration only, not a result about Muğla.
-        -> results/tables/X3_synthetic_medium_f1_gap.{csv,md}
+        -> results/review/X3_synthetic_medium_f1_gap.{csv,md}
 
-Every command records its output in results/summary/review_summary.json.
+    python -m wfo.experiments.review report
+        Rebuilds X1, X2 and X3 from results/tables/S3_hv_descriptive.csv, results/review/review_baselines.json and
+        results/review/review_summary.json without solving anything again.
+
+Every computing command records its output in results/review/review_summary.json.
 """
 
 from __future__ import annotations
@@ -40,8 +44,12 @@ log = logging.getLogger(__name__)
 
 LABEL = "post hoc (review 2026-12-14)"
 MAIN_ALGS = ("nsga2", "ga", "pso")
-SUMMARY = "results/summary/review_summary.json"
-BASELINES_JSON = "results/summary/review_baselines.json"
+OUT_DIR = "results/review"
+SUMMARY = f"{OUT_DIR}/review_summary.json"
+BASELINES_JSON = f"{OUT_DIR}/review_baselines.json"
+# arm of results/summary/phase6b_sanity.csv that each method is read from (the NSGA-II greedy-seeded arm has its
+# own rows with algorithm = nsga2 and is never used here)
+SANITY_ARM = {"nsga2": "main", "ga": "main", "pso": "main", "greedy": "greedy", "random_search": "random"}
 
 
 # ---------------------------------------------------------------- Friedman with sub-region blocks
@@ -144,7 +152,7 @@ def cmd_friedman(cfg, args) -> int:
              f"Nemenyi CD at N = 4: {summary['notes']['cd_n4']:.3f}; with N = 4 a Wilcoxon or sign test cannot reach "
              f"p < {summary['notes']['min_two_sided_p_wilcoxon_or_sign_n4']:.3f} (two-sided)"]
     info = write_table(cfg, "X1_friedman_subregion_blocks", rows,
-                       "Friedman and Nemenyi with the 4 sub-regions as blocks (review)", notes)
+                       "Friedman and Nemenyi with the 4 sub-regions as blocks (review)", notes, directory=OUT_DIR)
     _update(cfg, "friedman_subregion_blocks", {**summary, "table": info})
     print(json.dumps(summary, indent=1))
     return 0
@@ -154,14 +162,19 @@ def cmd_friedman(cfg, args) -> int:
 
 
 def _sanity(cfg) -> dict:
+    """Median best f1 per (instance, algorithm, arm) from results/summary/phase6b_sanity.csv."""
     import csv
 
     path = cfg.path("results/summary/phase6b_sanity.csv")
     out = {}
     for r in csv.DictReader(path.open(encoding="utf-8")):
         if r["f1_min_median"]:
-            out[(r["instance"], r["algorithm"])] = float(r["f1_min_median"])
+            out[(r["instance"], r["algorithm"], r["arm"])] = float(r["f1_min_median"])
     return out
+
+
+def _phase6_medians(sanity: dict, name: str) -> dict:
+    return {a: sanity.get((name, a, SANITY_ARM[a])) for a in MAIN_ALGS + ("greedy", "random_search")}
 
 
 def _run_f1(cfg, name: str) -> dict:
@@ -201,7 +214,7 @@ def run_baselines(cfg, instances, time_limit_s, seeds, budget) -> list[dict]:
                        "feasible": r["best"]["feasible"] if r["best"] else None, "n_starts": r["n_starts"],
                        "time_s": r["time_s"]})
         rec["multistart_swap"] = ms
-        rec["phase6_f1_min_median"] = {a: sanity.get((name, a)) for a in MAIN_ALGS + ("greedy", "random_search")}
+        rec["phase6_f1_min_median"] = _phase6_medians(sanity, name)
         rec["phase6_f1_min_per_seed"] = _run_f1(cfg, name)
         results.append(rec)
     return results
@@ -234,9 +247,33 @@ def gap_rows(results: list[dict]) -> list[dict]:
     return rows
 
 
-def cmd_baselines(cfg, args) -> int:
+def write_x2(cfg, results: list[dict], seeds: list[int], budget: int) -> tuple[list[dict], dict]:
+    """X2 from baseline records (as written to review_baselines.json); GA/PSO/NSGA-II/greedy medians are read
+    again from results/summary/phase6b_sanity.csv (main arm), so the table never depends on how a record was made."""
     from wfo.experiments.phase7 import write_table
 
+    sanity = _sanity(cfg)
+    results = [{**rec, "phase6_f1_min_median": _phase6_medians(sanity, rec["instance"])} for rec in results]
+    rows = gap_rows(results)
+    notes = [LABEL + "; f1 only (the risk-weighted mean response time, min); the comparison of GA/PSO/NSGA-II in the "
+             "paper is on archive HV and stays as pre-registered",
+             "f1_opt_or_best: f1 of the MILP solution (HiGHS via scipy.optimize.milp, mip_rel_gap 1e-6); optimal if "
+             "milp_optimal, otherwise the best found within the time limit, with f1_lower_bound",
+             "milp_time_s: solver wall time on the machine that ran the command (see review_summary.json)",
+             "gap_pct = 100 (f1 - lower bound) / lower bound; the lower bound is the optimum when milp_optimal",
+             "ga/pso/nsga2/greedy_median: median over 20 seeds of each run's best f1, from "
+             "results/summary/phase6b_sanity.csv (main arm for GA/PSO/NSGA-II, B = 50,000; 6 decimals)",
+             "greedy_swap: greedy + best-improvement same-type swaps to a local optimum (Teitz and Bart 1968)",
+             f"multistart_swap_median: greedy + swaps, then random starts + swaps until B = {budget} evaluations; "
+             f"median over seeds {list(seeds)}",
+             "runs_at_optimum_*: runs whose best f1 equals the proven optimum (relative tolerance 1e-9); GA/PSO/NSGA-II "
+             "from the run files results/runs/phase6/main (empty if the run files are absent)"]
+    info = write_table(cfg, "X2_f1_optimality_gap", rows, "Gap to the exact f1 optimum (review)", notes,
+                       directory=OUT_DIR)
+    return rows, info
+
+
+def cmd_baselines(cfg, args) -> int:
     instances = args.instances or [i.name for i in cfg.phase6.instances]
     budget = cfg.scenarios.experiment.budget_evaluations
     t0 = time.perf_counter()
@@ -244,23 +281,11 @@ def cmd_baselines(cfg, args) -> int:
     out = cfg.path(BASELINES_JSON)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(results, indent=1, default=float), encoding="utf-8")
-    rows = gap_rows(results)
-    notes = [LABEL + "; f1 only (the risk-weighted mean response time, min); the comparison of GA/PSO/NSGA-II in the "
-             "paper is on archive HV and stays as pre-registered",
-             "f1_opt_or_best: f1 of the MILP solution (HiGHS via scipy.optimize.milp, mip_rel_gap 1e-6); optimal if "
-             "milp_optimal, otherwise the best found within the time limit, with f1_lower_bound",
-             "gap_pct = 100 (f1 - lower bound) / lower bound; the lower bound is the optimum when milp_optimal",
-             "ga/pso/nsga2/greedy_median: median over 20 seeds of each run's best f1, from "
-             "results/summary/phase6b_sanity.csv (main arm, B = 50,000)",
-             "greedy_swap: greedy + best-improvement same-type swaps to a local optimum (Teitz and Bart 1968)",
-             f"multistart_swap_median: greedy + swaps, then random starts + swaps until B = {budget} evaluations; "
-             f"median over seeds {list(args.seeds)}",
-             "runs_at_optimum_*: runs whose best f1 equals the proven optimum (relative tolerance 1e-9); GA/PSO/NSGA-II "
-             "from the run files results/runs/phase6/main (empty if the run files are absent)"]
-    info = write_table(cfg, "X2_f1_optimality_gap", rows, "Gap to the exact f1 optimum (review)", notes)
+    rows, info = write_x2(cfg, results, list(args.seeds), budget)
     _update(cfg, "f1_optimality_gap", {"label": LABEL, "instances": instances, "time_limit_s": args.time_limit,
                                        "seeds": list(args.seeds), "budget": budget, "table": info,
-                                       "details": cfg.rel(out), "wall_time_s": time.perf_counter() - t0})
+                                       "details": cfg.rel(out), "wall_time_s": time.perf_counter() - t0,
+                                       "machine": _machine()})
     print(json.dumps(rows, indent=1, default=float))
     return 0
 
@@ -318,16 +343,61 @@ def cmd_synthetic(cfg, args) -> int:
              "are deterministic (budget column = their evaluation count)",
              f"milp_f1: HiGHS via scipy.optimize.milp, status '{opt['message'][:60]}', solve time "
              f"{opt['time_solve_s']:.0f} s; gap_pct = 100 (f1 - optimum) / optimum"]
-    info = write_table(cfg, "X3_synthetic_medium_f1_gap", rows, "f1 gap to the exact optimum on synthetic_medium "
-                       "(review)", notes)
+    info = write_x3(cfg, rows, notes)
     _update(cfg, "synthetic_medium_f1_gap", {"label": LABEL, "milp": {k: opt.get(k) for k in (
         "optimal", "f1", "f1_lower_bound", "mip_gap", "time_solve_s", "n_variables", "n_constraints")},
-        "rows": rows, "table": info, "wall_time_s": time.perf_counter() - t0})
+        "rows": rows, "notes": notes, "table": info, "wall_time_s": time.perf_counter() - t0,
+        "machine": _machine()})
     print(json.dumps(rows, indent=1, default=float))
     return 0
 
 
+def write_x3(cfg, rows: list[dict], notes: list[str]) -> dict:
+    from wfo.experiments.phase7 import write_table
+
+    return write_table(cfg, "X3_synthetic_medium_f1_gap", rows, "f1 gap to the exact optimum on synthetic_medium "
+                       "(review)", notes, directory=OUT_DIR)
+
+
+# ---------------------------------------------------------------- report from stored records
+
+
+def cmd_report(cfg, args) -> int:
+    """X1 from S3, X2 from review_baselines.json, X3 from the rows stored in review_summary.json."""
+    cmd_friedman(cfg, args)
+    stored = json.loads(cfg.path(SUMMARY).read_text(encoding="utf-8"))
+    gap = stored["f1_optimality_gap"]
+    results = json.loads(cfg.path(BASELINES_JSON).read_text(encoding="utf-8"))
+    write_x2(cfg, results, gap["seeds"], gap["budget"])
+    syn = stored.get("synthetic_medium_f1_gap")
+    if syn:
+        write_x3(cfg, syn["rows"], syn["notes"])
+    print(f"rebuilt X1, X2{', X3' if syn else ''} in {OUT_DIR}")
+    return 0
+
+
 # ---------------------------------------------------------------- helpers / CLI
+
+
+def _machine() -> dict:
+    """phase6c.machine_info() plus the number of logical CPUs the process may use (1 when pinned to one core)."""
+    import os
+
+    from wfo.experiments.phase6c import machine_info
+
+    info = machine_info()
+    info["process_cpus"] = None
+    if sys.platform == "win32":
+        import ctypes
+
+        proc, sysm = ctypes.c_size_t(), ctypes.c_size_t()
+        if ctypes.windll.kernel32.GetProcessAffinityMask(ctypes.windll.kernel32.GetCurrentProcess(),
+                                                         ctypes.byref(proc), ctypes.byref(sysm)):
+            info["process_cpus"] = bin(proc.value).count("1")
+    elif hasattr(os, "sched_getaffinity"):
+        info["process_cpus"] = len(os.sched_getaffinity(0))
+    return info
+
 
 
 def _update(cfg, key: str, value) -> None:
@@ -353,10 +423,12 @@ def main(argv: list[str] | None = None) -> int:
     sy = sub.add_parser("synthetic")
     sy.add_argument("--time-limit", type=float, default=1800.0, help="MILP time limit, seconds")
     sy.add_argument("--seeds", type=int, nargs="*", default=list(range(100, 120)))
+    sub.add_parser("report")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     cfg = load_all(args.config_dir)
-    return {"friedman": cmd_friedman, "baselines": cmd_baselines, "synthetic": cmd_synthetic}[args.cmd](cfg, args)
+    return {"friedman": cmd_friedman, "baselines": cmd_baselines, "synthetic": cmd_synthetic,
+            "report": cmd_report}[args.cmd](cfg, args)
 
 
 if __name__ == "__main__":

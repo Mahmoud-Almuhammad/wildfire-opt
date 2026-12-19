@@ -539,12 +539,12 @@ def _fmt(v, key: str = "") -> str:
 
 
 def write_table(cfg, name: str, rows: list[dict], title: str, notes: list[str], columns: list[str] | None = None,
-                md_rows: list[dict] | None = None) -> dict:
+                md_rows: list[dict] | None = None, directory: str | None = None) -> dict:
     """results/tables/<name>.csv (full precision) and <name>.md (formatted, with title, label and source notes;
-    ``md_rows`` = a compact version for the Markdown file only)."""
+    ``md_rows`` = a compact version for the Markdown file only; ``directory`` = another repo-relative folder)."""
     from wfo.experiments.phase6c import _write_csv
 
-    d = cfg.path(cfg.paths.outputs.tables_dir)
+    d = cfg.path(directory or cfg.paths.outputs.tables_dir)
     d.mkdir(parents=True, exist_ok=True)
     columns = columns or list(dict.fromkeys(k for r in rows for k in r))
     _write_csv(d / f"{name}.csv", rows, columns)

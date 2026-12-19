@@ -159,3 +159,21 @@ def test_gap_rows():
     assert row["gap_pct_nsga2_median"] == pytest.approx(1.0)
     assert row["gap_pct_greedy_swap"] == pytest.approx(0.0)
     assert row["gap_pct_multistart_swap_median"] == pytest.approx(1.0)
+
+
+def test_sanity_reads_main_arm_not_greedy_seeded_arm():
+    """phase6b_sanity.csv has two nsga2 rows per instance (main and nsga2_greedy_seeded); the review must use main."""
+    import csv
+
+    from wfo.config import load_all
+    from wfo.experiments.review import _phase6_medians, _sanity
+
+    cfg = load_all()
+    rows = list(csv.DictReader(cfg.path("results/summary/phase6b_sanity.csv").open(encoding="utf-8")))
+    sanity = _sanity(cfg)
+    for name in {r["instance"] for r in rows}:
+        want = {r["arm"]: float(r["f1_min_median"]) for r in rows if r["instance"] == name and r["algorithm"] == "nsga2"}
+        got = _phase6_medians(sanity, name)
+        assert got["nsga2"] == want["main"]
+        assert got["greedy"] == next(float(r["f1_min_median"]) for r in rows
+                                     if r["instance"] == name and r["arm"] == "greedy")
